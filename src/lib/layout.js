@@ -141,7 +141,21 @@ export const FACING_FIXES = {
   'IS-102': 0,
   'IS-103': 0,
   'IS-115': 0,
-  'IS-116': 0
+  'IS-116': 0,
+  // In "Garage Space Shuttle" turned by hand, these needed no half turn either.
+  // Every cockpit window seen so far (6 of 9) did, so all nine are here.
+  'IS-044': 0,
+  'IS-070': 0,
+  'IS-072': 0,
+  'IS-073': 0,
+  'IS-074': 0,
+  'IS-076': 0,
+  'IS-077': 0,
+  'IS-106': 0,
+  'IS-109': 0,
+  'IS-112': 0,
+  'IS-113': 0,
+  'IS-114': 0
 };
 
 // Whole sets whose STLs face the other way from the rest, found the same way:
