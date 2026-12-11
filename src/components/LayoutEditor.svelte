@@ -222,10 +222,29 @@
   let paletteText = $state('');
   const paletteVersions = $derived(catalog.models.flatMap((model) => versionsOf(model).filter((version) => version.id === model.id || version.versionSet !== 'CLASSIC')));
   const paletteIndex = $derived(paletteVersions.map((version) => ({ version, text: searchText(version, setNames.get(version.set)) })));
-  const paletteResults = $derived.by(() => {
+  // Browsing: a set, a purpose and the search words narrow the catalog, shown as pictures.
+  const PALETTE_PAGE = 90;
+  let paletteTab = $state('browse'); // 'browse' | 'used'
+  let paletteSet = $state('');
+  let palettePurpose = $state('');
+  let paletteLimit = $state(PALETTE_PAGE);
+  const paletteMatches = $derived.by(() => {
     const words = paletteText.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    return paletteIndex.filter((entry) => words.every((word) => entry.text.includes(word))).slice(0, 80).map((entry) => entry.version);
+    return paletteIndex
+      .filter(({ version, text }) => (!paletteSet || version.set === paletteSet) && (!palettePurpose || version.purposes.includes(palettePurpose)) && words.every((word) => text.includes(word)))
+      .map((entry) => entry.version);
+  });
+  const paletteResults = $derived(paletteMatches.slice(0, paletteLimit));
+  // The purposes the chosen set has, so the chips only offer what narrows something.
+  const palettePurposes = $derived.by(() => {
+    const present = new Set(paletteVersions.filter((version) => !paletteSet || version.set === paletteSet).flatMap((version) => version.purposes));
+    return catalog.purposes.filter((purpose) => present.has(purpose.id));
+  });
+  $effect(() => {
+    paletteText;
+    paletteSet;
+    palettePurpose;
+    paletteLimit = PALETTE_PAGE;
   });
   // Blocks already in the layout, most used first, for quick picking.
   const usedVersions = $derived(list.map((entry) => entry.version));
@@ -670,19 +689,52 @@
         {#if brush}
           <p class="le-brush">Placing <strong>{modelCode(brush) || brush.name}</strong> {brush.name} · {brushTurn * 90}°</p>
         {/if}
-        <input type="search" placeholder="Find a block, such as “UD wall” or “MT1-012”" bind:value={paletteText} aria-label="Find a block" />
-        <ul class="le-palette-list">
-          {#each paletteText.trim() ? paletteResults : usedVersions as version (version.id)}
-            <li>
-              <button type="button" class:current={brush?.id === version.id} onclick={() => pick(version)}>
-                {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
-                <span><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}{#if version.variant} <span class="muted">({version.variant})</span>{/if}<br /><span class="muted small">{version.footprint} · {version.height}</span></span>
-              </button>
-            </li>
-          {:else}
-            <li class="muted small">{paletteText.trim() ? 'No blocks match.' : 'Search the catalog for a block to place.'}</li>
-          {/each}
-        </ul>
+        <div class="segmented le-palette-tabs" role="tablist">
+          <button type="button" role="tab" class:active={paletteTab === 'browse'} aria-selected={paletteTab === 'browse'} onclick={() => (paletteTab = 'browse')}>Browse</button>
+          <button type="button" role="tab" class:active={paletteTab === 'used'} aria-selected={paletteTab === 'used'} onclick={() => (paletteTab = 'used')}>In this map <span class="chip-count">{usedVersions.length}</span></button>
+        </div>
+
+        {#if paletteTab === 'browse'}
+          <input type="search" placeholder="Find a block, such as “wall” or “MT1-012”" bind:value={paletteText} aria-label="Find a block" />
+          <select bind:value={paletteSet} aria-label="Set">
+            <option value="">All sets</option>
+            {#each catalog.sets as set (set.code)}<option value={set.code}>{set.name}</option>{/each}
+          </select>
+          <div class="chips le-palette-purposes">
+            {#each palettePurposes as purpose (purpose.id)}
+              <button type="button" class="chip" class:active={palettePurpose === purpose.id} aria-pressed={palettePurpose === purpose.id} onclick={() => (palettePurpose = palettePurpose === purpose.id ? '' : purpose.id)}>{purpose.label}</button>
+            {/each}
+          </div>
+          <p class="muted small le-palette-count">{paletteMatches.length.toLocaleString()} blocks</p>
+          <ul class="le-palette-grid">
+            {#each paletteResults as version (version.id)}
+              <li>
+                <button type="button" class:current={brush?.id === version.id} onclick={() => pick(version)} title={`${modelCode(version) || setNames.get(version.set)} ${version.name}${version.variant ? ` (${version.variant})` : ''} · ${version.footprint} · ${version.height}`}>
+                  {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" decoding="async" />{:else}<span class="le-thumb-empty"></span>{/if}
+                  <span class="le-palette-code" data-set={version.set}>{modelCode(version) || version.name}</span>
+                </button>
+              </li>
+            {:else}
+              <li class="muted small le-palette-none">No blocks match.</li>
+            {/each}
+          </ul>
+          {#if paletteResults.length < paletteMatches.length}
+            <button class="button ghost small le-palette-more" type="button" onclick={() => (paletteLimit += PALETTE_PAGE)}>Show more ({(paletteMatches.length - paletteResults.length).toLocaleString()} left)</button>
+          {/if}
+        {:else}
+          <ul class="le-palette-list">
+            {#each usedVersions as version (version.id)}
+              <li>
+                <button type="button" class:current={brush?.id === version.id} onclick={() => pick(version)}>
+                  {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
+                  <span><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}{#if version.variant} <span class="muted">({version.variant})</span>{/if}<br /><span class="muted small">{version.footprint} · {version.height}</span></span>
+                </button>
+              </li>
+            {:else}
+              <li class="muted small">No blocks placed yet.</li>
+            {/each}
+          </ul>
+        {/if}
       </section>
     </aside>
   </div>
