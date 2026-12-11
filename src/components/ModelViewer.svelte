@@ -12,10 +12,13 @@
   import { colorizeJob, startColorize } from '../lib/colorize.js';
   import { formatTimeLeft, secondsLeft } from '../lib/colorizeProgress.js';
   import { createViewer } from '../lib/viewer.js';
+  import { savePicture } from '../lib/localApi.js';
 
   // `versions` lists every version of this block (see versionsOf). `onversion`
   // receives the id of the version the reader picks.
-  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion } = $props();
+  // `canEditPictures` is true under `npm start`, which can save custom pictures;
+  // `onpicture` is called after one is saved or removed.
+  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture } = $props();
 
   let viewerElement = $state(null);
   let status = $state('loading'); // 'loading' | 'ready' | 'error'
@@ -47,6 +50,35 @@
   ];
 
   const standardVersion = $derived(versions[0] ?? model);
+  // A block without a picture from its set PDF can have a custom one (see tools/custom-pictures.js).
+  const canSetPicture = $derived(canEditPictures && model.id === standardVersion.id && (!model.picture || model.customPicture));
+  let pictureInput = $state(null);
+  let pictureSaving = $state(false);
+  let pictureError = $state('');
+
+  async function changePicture(file) {
+    if (!canSetPicture || pictureSaving) return;
+    if (file && !file.type.startsWith('image/')) {
+      pictureError = 'That file is not an image.';
+      return;
+    }
+    pictureSaving = true;
+    pictureError = '';
+    const result = await savePicture(model.id, file);
+    pictureSaving = false;
+    if (result.ok) await onpicture?.();
+    else pictureError = result.message;
+  }
+
+  // A picture pasted while the viewer is open becomes the custom picture.
+  function pastePicture(event) {
+    if (!canSetPicture) return;
+    const file = [...(event.clipboardData?.files ?? [])].find((item) => item.type.startsWith('image/'));
+    if (!file) return;
+    event.preventDefault();
+    changePicture(file);
+  }
+
   const classicVersion = $derived(versions.find((version) => isClassicGrid(version)) ?? null);
   const canColorize = $derived(Boolean(standardVersion.picture));
   // The colored version that matches the version on screen: 'standard', 'classic', or null for another version.
@@ -200,7 +232,7 @@
   const code = $derived(modelCode(model));
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onpaste={pastePicture} />
 
 <div class="overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && onclose()}>
   <div class="viewer-dialog" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
@@ -294,10 +326,26 @@
       {/if}
 
       {#if model.picture}
-        <button class="info-picture" type="button" onclick={() => (showPicture = !showPicture)} title="Show the painted picture over the 3D view">
+        <button class="info-picture" type="button" onclick={() => (showPicture = !showPicture)} title="Show the picture over the 3D view">
           <img src={libraryUrl(model.picture)} alt="" />
-          <span>{showPicture ? 'Hide painted picture' : 'Show painted picture'}</span>
+          <span>{showPicture ? 'Hide picture' : 'Show picture'}</span>
         </button>
+      {/if}
+
+      {#if canSetPicture}
+        <section class="custom-picture">
+          <input bind:this={pictureInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onchange={(event) => { changePicture(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ''; }} />
+          <div class="custom-picture-buttons">
+            <button class="button ghost" type="button" disabled={pictureSaving} onclick={() => pictureInput.click()}>
+              {pictureSaving ? 'Saving…' : model.picture ? 'Replace picture' : 'Add picture'}
+            </button>
+            {#if model.picture}
+              <button class="link" type="button" disabled={pictureSaving} onclick={() => changePicture(null)}>Remove</button>
+            {/if}
+          </div>
+          <p class="muted small">Or paste an image. It is saved next to the STL file.</p>
+          {#if pictureError}<p class="error small">{pictureError}</p>{/if}
+        </section>
       {/if}
 
       <dl class="facts">

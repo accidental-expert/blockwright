@@ -61,6 +61,7 @@ import {
 import { checkStlFolder, loadConfig } from './config.js';
 import { FILE_MAP_NAME } from './library-files.js';
 import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, writeFileAtomic } from './pdf-pictures.js';
+import { customPictureFor, removeUnusedPictures } from './custom-pictures.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { convertBlocks } from './regrid-pool.js';
 import { METHOD_VERSION } from './regrid.js';
@@ -589,8 +590,11 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   const usedIds = new Set();
   const entryFor = (file) => {
     const { set: setCode, number, noLock, name } = file.parsed;
-    const picture = pictureFor.get(file.libraryPath) ?? null;
-    const section = picture ? sectionFor.get(picture) : null;
+    const pdfPicture = pictureFor.get(file.libraryPath) ?? null;
+    const section = pdfPicture ? sectionFor.get(pdfPicture) : null;
+    // A block without a picture from its set PDF may have one next to its STL (see custom-pictures.js).
+    const customPicture = pdfPicture || dryRun ? null : customPictureFor(library, file);
+    const picture = pdfPicture ?? customPicture;
     let id = slugify(`${setCode}-${number ?? ''}-${name}${file.variant ? `-${file.variant}` : ''}`);
     while (usedIds.has(id)) id += '-x';
     usedIds.add(id);
@@ -612,7 +616,8 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       footprint: footprintFor(file.size[0], file.size[1]),
       purposes: purposesFor(name, section ?? '', setCode),
       tags: tagsFor(name),
-      picture
+      picture,
+      ...(customPicture ? { customPicture: true } : {})
     };
   };
 
@@ -687,6 +692,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   // How the server makes the pictures and classic grid blocks that are not in the library yet.
   // Only the pictures of models in the catalog are listed.
   const used = new Set([...entries, ...alternates].map((entry) => entry.picture).filter(Boolean));
+  if (!dryRun) removeUnusedPictures(library, used);
   const onDemandPictures = Object.fromEntries(Object.entries(listed.onDemand).filter(([path]) => used.has(path)));
   mkdirSync(join(library, '.cache'), { recursive: true });
   writeFileAtomic(join(library, ON_DEMAND_FILE), JSON.stringify({ pictures: onDemandPictures, classic: classicSources }));

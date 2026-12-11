@@ -37,3 +37,47 @@ export async function saveSettings(settings) {
   if (response.ok) return { ok: true, status: body };
   return { ok: false, message: body.message ?? `The settings were not saved (HTTP ${response.status}).`, errors: body.errors ?? {} };
 }
+
+const PICTURE_URL = './api/picture';
+// Pictures are made at most this many pixels on their longer side before they are sent.
+const PICTURE_MAX_SIDE = 1200;
+
+// Shrinks an image file to PICTURE_MAX_SIDE and encodes it as WebP, which keeps
+// transparency. Returns a data URL.
+async function shrinkPicture(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PICTURE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9));
+  if (!blob) throw new Error('the browser could not encode the picture');
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Sets the custom picture of block `id` from an image File, or removes it when
+// `file` is null. Returns { ok: true, picture } or { ok: false, message }.
+export async function savePicture(id, file) {
+  let body;
+  try {
+    body = file ? { id, image: await shrinkPicture(file) } : { id, remove: true };
+  } catch (error) {
+    return { ok: false, message: `The picture could not be read (${error.message}). Try a JPEG, PNG or WebP image.` };
+  }
+  let response;
+  try {
+    response = await fetch(PICTURE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}). Is npm start still running?` };
+  }
+  const answer = await response.json().catch(() => ({}));
+  if (response.ok) return { ok: true, picture: answer.picture };
+  return { ok: false, message: answer.message ?? `The picture was not saved (HTTP ${response.status}).` };
+}

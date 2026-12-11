@@ -3,12 +3,14 @@
 //   GET  /api/status    the settings, whether a library exists, and the build progress
 //   POST /api/settings  checks { stlFolder, organize, libraryFolder }, writes them to the
 //                       config file, and starts a library build
+//   POST /api/picture   { id, image } sets the custom picture of a block without one from
+//                       its set PDF; image is a JPEG, PNG or WebP image as base64 or a data
+//                       URL. { id, remove: true } removes it. See custom-pictures.js.
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
 // for /api/status and then loads the library directly.
 //
-// POST /api/settings tells the server which folders to read and write, so it
-// only accepts a request that:
+// The POST routes write files, so they only accept a request that:
 //   - comes from this computer (a loopback address), even when the server is open to the network
 //   - has an Origin header that matches the server, so other web sites cannot send it
 //   - is JSON, which a cross-site form cannot send without a CORS preflight
@@ -16,8 +18,11 @@
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validateSettings } from './config.js';
+import { MAX_PICTURE_BYTES, setCustomPicture } from './custom-pictures.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
+// Base64 makes an image a third larger.
+const MAX_PICTURE_BODY_BYTES = Math.ceil(MAX_PICTURE_BYTES * 1.4) + 1024;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 function catalogTime(libraryFolder) {
@@ -61,13 +66,13 @@ function send(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-function readBody(request) {
+function readBody(request, limit = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     request.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > limit) {
         reject(new Error('too large'));
         request.destroy();
       } else chunks.push(chunk);
@@ -79,10 +84,10 @@ function readBody(request) {
 
 // Returns the reason to refuse a POST, or null to accept it.
 export function refusalFor(request) {
-  if (!LOOPBACK.has(request.socket?.remoteAddress)) return [403, 'Settings can only be changed from the computer that runs the catalog.'];
+  if (!LOOPBACK.has(request.socket?.remoteAddress)) return [403, 'Changes can only be made from the computer that runs the catalog.'];
   const origin = request.headers.origin;
   if (!origin || origin !== `http://${request.headers.host}`) return [403, 'This request did not come from the catalog page.'];
-  if (!/^application\/json\b/i.test(request.headers['content-type'] ?? '')) return [415, 'Send the settings as JSON.'];
+  if (!/^application\/json\b/i.test(request.headers['content-type'] ?? '')) return [415, 'Send the request as JSON.'];
   return null;
 }
 
@@ -118,6 +123,34 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       }
       runner.start(values);
       return send(response, 200, readStatus(configPath, runner));
+    }
+
+    if (path === '/picture') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      if (runner.running) return send(response, 409, { message: 'The library is being built. Wait for it to finish, then try again.' });
+
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, MAX_PICTURE_BODY_BYTES));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON, or the picture is larger than 10 MB.' });
+      }
+      if (typeof input?.id !== 'string') return send(response, 400, { message: 'Say which block the picture is for.' });
+      let bytes = null;
+      if (input.remove !== true) {
+        if (typeof input.image !== 'string') return send(response, 400, { message: 'Send the picture as base64.' });
+        bytes = Buffer.from(input.image.replace(/^data:[^,]*,/, ''), 'base64');
+      }
+
+      let result;
+      try {
+        result = setCustomPicture(loadConfig(configPath).libraryFolder, input.id, bytes);
+      } catch (error) {
+        return send(response, 500, { message: `The picture was not saved: ${error.message}` });
+      }
+      return result.ok ? send(response, 200, result.model) : send(response, result.status, { message: result.message });
     }
 
     next();

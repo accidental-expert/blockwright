@@ -1282,6 +1282,20 @@ svg {
   margin: 0;
 }
 
+.custom-picture {
+  margin: 0 0 1rem;
+}
+
+.custom-picture-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.custom-picture p {
+  margin: 0.4rem 0 0;
+}
+
 .info-picture {
   display: flex;
   align-items: center;

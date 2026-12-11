@@ -332,6 +332,8 @@
     onclose={() => (viewingId = null)}
     ontoggle={() => cart.toggle(viewing.id)}
     onstep={stepViewing}
+    canEditPictures={!!local}
+    onpicture={loadCatalog}
   />
 {/if}
 

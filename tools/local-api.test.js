@@ -170,3 +170,36 @@ describe('GET /api/status', () => {
 it('passes other paths on', async () => {
   expect((await call({ url: '/other' })).status).toBe('next');
 });
+
+describe('POST /api/picture', () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  let library;
+
+  beforeEach(() => {
+    library = join(root, 'library');
+    mkdirSync(library);
+    writeFileSync(configPath, JSON.stringify({ stlFolder, libraryFolder: library }));
+    writeFileSync(join(library, 'files.json'), JSON.stringify({ source: stlFolder, files: { 'sets/mt1/stl/MT1-001-Ground.stl': 'Grounds/MT1-001-Ground.stl' } }));
+    writeFileSync(join(library, 'catalog.json'), JSON.stringify({ models: [{ id: 'mt1-001-ground', file: 'sets/mt1/stl/MT1-001-Ground.stl', picture: null }] }));
+  });
+
+  const postPicture = (body, overrides = {}) => call({ method: 'POST', url: '/picture', headers: GOOD_HEADERS, body: JSON.stringify(body), ...overrides });
+
+  it('saves a picture sent as a data URL next to the STL', async () => {
+    const answer = await postPicture({ id: 'mt1-001-ground', image: `data:image/jpeg;base64,${JPEG.toString('base64')}` });
+    expect(answer.status).toBe(200);
+    expect(answer.body.customPicture).toBe(true);
+    expect(readFileSync(join(stlFolder, 'Grounds', 'MT1-001-Ground.jpg'))).toEqual(JPEG);
+    const removed = await postPicture({ id: 'mt1-001-ground', remove: true });
+    expect(removed.body.picture).toBeNull();
+  });
+
+  it('refuses other computers, a running build, a missing id and a file that is not an image', async () => {
+    const image = JPEG.toString('base64');
+    expect((await postPicture({ id: 'mt1-001-ground', image }, { socket: { remoteAddress: '10.0.0.5' } })).status).toBe(403);
+    expect((await postPicture({ image })).status).toBe(400);
+    expect((await postPicture({ id: 'mt1-001-ground', image: Buffer.from('hello').toString('base64') })).status).toBe(415);
+    runner.running = true;
+    expect((await postPicture({ id: 'mt1-001-ground', image })).status).toBe(409);
+  });
+});
