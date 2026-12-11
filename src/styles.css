@@ -489,6 +489,13 @@ svg {
   color: inherit;
 }
 
+/* The filter panel's toggles are squarer than the pills used elsewhere. */
+.filters .chip,
+.filters .segmented,
+.filters .segmented button {
+  border-radius: 5px;
+}
+
 /* ---------- Results ---------- */
 
 .results-bar {
