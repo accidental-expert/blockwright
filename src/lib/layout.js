@@ -112,7 +112,26 @@ export const MODEL_TURN_OFFSET = 2;
 //   RR-055, RR-076, RR-160, RR-162: overlap their neighbours in the builder's
 //   designs as modelled and fit exactly a quarter turn round. Which way round
 //   they face is not yet checked by eye.
-export const FACING_FIXES = { 'MH-040': 2, 'UD-019': 1, 'RR-055': 1, 'RR-076': 1, 'RR-160': 1, 'RR-162': 1 };
+//   UD angles: turned by hand to match the builder in "-MIX-CATACOMBS", every
+//   one a quarter turn clockwise (UD-013, 014, 033, 071, 101, 106; 12 tiles),
+//   while the walls, grounds and doors needed nothing. UD-012 Corridor was seen
+//   a quarter turn off; UD-073 Small Angle is UD-071's twin.
+export const FACING_FIXES = {
+  'MH-040': 2,
+  'UD-019': 1,
+  'RR-055': 1,
+  'RR-076': 1,
+  'RR-160': 1,
+  'RR-162': 1,
+  'UD-012': 1,
+  'UD-013': 1,
+  'UD-014': 1,
+  'UD-033': 1,
+  'UD-071': 1,
+  'UD-073': 1,
+  'UD-101': 1,
+  'UD-106': 1
+};
 
 // Whole sets whose STLs face the other way from the rest, found the same way:
 //   LC The Lost Cave: nearly every tile a half turn off in "Redbrand Hideout".
