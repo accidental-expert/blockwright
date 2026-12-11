@@ -193,6 +193,8 @@ describe('drawn turns', () => {
     expect(anchorOffset(bridge, 1)).toEqual([-2, 0]);
     expect(drawnTurns(0, bridge)).toBe(3);
     expect(drawnTurns(0, { set: 'LC', number: '010', size: [35, 35, 50] })).toBe(0);
+    expect(drawnTurns(0, { set: 'RR', number: '095', size: [35, 35, 50] })).toBe(3);
+    expect(drawnTurns(0, { set: 'RR', number: '052', size: [70, 35, 50] })).toBe(2);
     const grid = { set: 'UD', number: '097', name: 'Level Grid 3X6', size: [210, 105, 25] };
     expect(tileSize(grid, 0)).toEqual([3, 6]);
     expect(tileSize({ ...grid, set: 'MT2', number: '936', size: [104.8, 209.6, 25] }, 0)).toEqual([3, 6]);

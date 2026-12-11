@@ -131,6 +131,8 @@ export const FACING_FIXES = {
   'UD-073': 1,
   'UD-101': 1,
   'UD-106': 1,
+  'UD-055': 1, // Prison Cell Angle: both a quarter turn in "Duergar Outpost"
+  'UD-056': 1,
   // In "ATTACK SPACESHIP" turned by hand, these IS blocks were left as they
   // were while the rest of the set needed a half turn (see SET_FACING_FIXES).
   'IS-052': 0,
@@ -169,8 +171,12 @@ export const FACING_FIXES = {
 //   LC The Lost Cave: nearly every tile a half turn off in "Redbrand Hideout".
 //   IS: in "ATTACK SPACESHIP" turned by hand, every one-sided block was turned
 //   a half turn (21 kinds, 52 tiles) but for the ones listed in FACING_FIXES.
+//   RR: in "Duergar Outpost" turned by hand, about 30 kinds of one-sided RR
+//   block (over 100 tiles) needed a quarter turn clockwise. A set's quarter
+//   turn is for blocks with square footprints only: a long block's cells
+//   would swap, so long RR blocks need their own entries.
 // A block's own entry in FACING_FIXES replaces its set's.
-export const SET_FACING_FIXES = { LC: 2, IS: 2 };
+export const SET_FACING_FIXES = { LC: 2, IS: 2, RR: 1 };
 
 // The builder's level grids lie long along y ("3X6" is 3 wide and 6 deep), and
 // most STLs do too. A few are modelled long along x (UD-097, RR-836, PS-923 and
@@ -183,7 +189,11 @@ function isCrosswiseGrid(version) {
 export function facingFix(version) {
   if (!version) return 0;
   if (isCrosswiseGrid(version)) return 1;
-  return (version.number ? FACING_FIXES[`${version.set}-${version.number}`] : undefined) ?? SET_FACING_FIXES[version.set] ?? 0;
+  const own = version.number ? FACING_FIXES[`${version.set}-${version.number}`] : undefined;
+  if (own !== undefined) return own;
+  const set = SET_FACING_FIXES[version.set] ?? 0;
+  if (set % 2 && cellsFor(version.size[0]) !== cellsFor(version.size[1])) return 0;
+  return set;
 }
 
 // The quarter turns to draw a tile's model with; `version` is its catalog version.
