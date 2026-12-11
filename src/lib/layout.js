@@ -159,7 +159,10 @@ export const FACING_FIXES = {
   // And in "Space Garage".
   'IS-110': 0,
   'IS-111': 0,
-  'IS-120': 0
+  'IS-120': 0,
+  // And in "Long Space Shuttle".
+  'IS-005': 0,
+  'IS-046': 0
 };
 
 // Whole sets whose STLs face the other way from the rest, found the same way:
