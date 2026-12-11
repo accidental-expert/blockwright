@@ -14,10 +14,6 @@ import { versionsOf } from './catalog.js';
 
 export const CELL_MM = 35;
 
-// How far a block sinks into the block or grid below it: its plug and part of
-// its skirt sit inside the socket. Measured from the grid profile (see
-// blockDimensions.js); close enough for a preview.
-
 // Builder codes that are not the code on the file.
 // "confirmed": checked against a build list the builder printed.
 // "inferred": from the order of the bonus blocks and their footprints in real designs.
@@ -29,6 +25,10 @@ export const BUILDER_CODES = {
   'UD-095': { code: 'UD-103', note: 'inferred: Stair Angle Without Bones' },
   'UD-096': { code: 'UD-105', note: 'confirmed: Wall Corner' },
   'UD-097': { code: 'UD-106', note: 'inferred: Wall Diagonal' },
+  // The next bonus block after UD-106 (UD-107 and UD-108 have their own codes
+  // above). Read as the file UD-098, Border Straight Line, it overlapped the
+  // walls beside it in every design; as a 1x1 door it fits them all.
+  'UD-098': { code: 'UD-109', note: 'inferred: Prison Cell Door 2' },
   'UD-911': { code: 'UD-107', note: 'confirmed: Level Grid 1x1' },
   'UD-922': { code: 'UD-095', note: 'inferred: Level Grid 2X2' },
   'UD-923': { code: 'UD-096', note: 'inferred: Level Grid 2X3' },
