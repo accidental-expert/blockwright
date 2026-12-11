@@ -28,7 +28,7 @@ function libraryDir() {
   }
 }
 
-const CONTENT_TYPES = { '.json': 'application/json', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.stl': 'model/stl' };
+const CONTENT_TYPES = { '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf', '.stl': 'model/stl' };
 
 // How often the server looks for missing files to make while it is idle.
 const FILL_MS = 15000;
