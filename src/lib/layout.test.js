@@ -266,3 +266,13 @@ describe('builder anchors', () => {
     expect(tileOrigin(long, 1, 1, -5)).toEqual({ x: 2, y: -5 });
   });
 });
+
+describe('base cells', () => {
+  it('counts only the cells an overhanging block stands on', async () => {
+    const { tileSize, drawnTurns } = await import('./layout.js');
+    const arch = { set: 'RR', number: '072', size: [69.8, 35.1, 103.7] };
+    expect(tileSize(arch, 0)).toEqual([1, 1]);
+    expect(drawnTurns(0, arch)).toBe(3); // the RR set's quarter turn applies: its base is square
+    expect(tileSize({ set: 'RR', number: '162', size: [69, 105, 90] }, 1)).toEqual([2, 2]);
+  });
+});

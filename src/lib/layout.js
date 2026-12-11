@@ -109,7 +109,7 @@ export const MODEL_TURN_OFFSET = 2;
 // the block's width and depth: the builder's model of it lies the other way.
 //   MH-040 Big Rock 2: turned by hand to match the builder in "Canyon Camp".
 //   UD-019 Bridge: seen a quarter turn off in "Redbrand Hideout".
-//   RR-055, RR-076, RR-160, RR-162: overlap their neighbours in the builder's
+//   RR-055, RR-076, RR-160: overlap their neighbours in the builder's
 //   designs as modelled and fit exactly a quarter turn round. Which way round
 //   they face is not yet checked by eye.
 //   UD angles: turned by hand to match the builder in "-MIX-CATACOMBS", every
@@ -122,7 +122,6 @@ export const FACING_FIXES = {
   'RR-055': 1,
   'RR-076': 1,
   'RR-160': 1,
-  'RR-162': 1,
   'UD-012': 1,
   'UD-013': 1,
   'UD-014': 1,
@@ -192,7 +191,10 @@ export function facingFix(version) {
   const own = version.number ? FACING_FIXES[`${version.set}-${version.number}`] : undefined;
   if (own !== undefined) return own;
   const set = SET_FACING_FIXES[version.set] ?? 0;
-  if (set % 2 && cellsFor(version.size[0]) !== cellsFor(version.size[1])) return 0;
+  if (set % 2) {
+    const [width, height] = modelCells(version);
+    if (width !== height) return 0;
+  }
   return set;
 }
 
@@ -201,10 +203,47 @@ export function drawnTurns(orientation, version = null) {
   return (orientation + MODEL_TURN_OFFSET + facingFix(version)) % 4;
 }
 
+// Blocks that reach past the cells they stand on, with the cells of their base
+// (x by y, as modelled). The builder counts only the base: an entrance arch
+// stands on one cell and hangs over the door beside it. Measured from the
+// STLs (the lowest 3 mm); in the builder's designs the base cells overlap
+// less than the box (RR-051 3 cells to 0, RR-074 4 to 1, RR-075 2 to 0,
+// RR-162 3 to 0, the rest 0 either way). The model is centred on its base
+// (see footprintCenter), so the overhang reaches over the next cell.
+export const BASE_CELLS = {
+  'RR-051': [1, 1], // Roofed Shelter
+  'RR-052': [1, 1],
+  'RR-072': [1, 1], // Entrance Arches
+  'RR-073': [1, 1],
+  'RR-074': [1, 1],
+  'RR-075': [1, 1],
+  'RR-162': [2, 2], // Tower Lowered Drawbridge
+  'DE1-124': [2, 3], // Dragon Skull
+  'PS-139': [1, 1], // Gangplank
+  'PS-146': [1, 2], // Captain Wheel Balcony
+  'PS-174': [2, 2], // Figureheads and sails
+  'PS-175': [2, 2],
+  'PS-176': [2, 2],
+  'PS-177': [2, 2],
+  'PS-178': [2, 2],
+  'PS-179': [2, 2],
+  'PS-180': [2, 2],
+  'PS-181': [2, 2],
+  'PS-182': [2, 2],
+  'PS-184': [2, 2],
+  'PS-185': [2, 2],
+  'PS-186': [2, 2]
+};
+
+// The block's width and depth in cells as modelled, counting only its base.
+function modelCells(version) {
+  const base = version.number ? BASE_CELLS[`${version.set}-${version.number}`] : undefined;
+  return base ?? [cellsFor(version.size[0]), cellsFor(version.size[1])];
+}
+
 // The block's width and depth in cells as the builder sees it, before turning.
 function builderCells(version) {
-  const width = cellsFor(version.size[0]);
-  const height = cellsFor(version.size[1]);
+  const [width, height] = modelCells(version);
   return facingFix(version) % 2 ? [height, width] : [width, height];
 }
 
