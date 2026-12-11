@@ -45,7 +45,7 @@
   // Values the generator dialog opens with, such as the size of a merged piece.
   let generatorValues = $state({});
   let mergeOpen = $state(false);
-  // `?layout` in the address opens the layout editor, so it can be bookmarked.
+  // `?layout` in the address opens the layout editor, and `?layout=<path>` a layout file, so they can be bookmarked.
   let layoutOpen = $state(new URLSearchParams(location.search).has('layout'));
   let filtersOpen = $state(false);
   let visibleCount = $state(PAGE_SIZE);
@@ -345,7 +345,7 @@
 {/if}
 
 {#if layoutOpen && catalog}
-  <LayoutEditor {catalog} hasServer={!!local} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
+  <LayoutEditor {catalog} hasServer={!!local} initialPath={new URLSearchParams(location.search).get('layout') || null} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
 {/if}
 
 {#if mergeOpen && catalog}

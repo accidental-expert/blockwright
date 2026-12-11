@@ -32,7 +32,8 @@
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
   import { listLayoutFiles, readLayoutFile, saveLayoutFile } from '../lib/localApi.js';
 
-  let { catalog, hasServer = false, onclose, onqueue } = $props();
+  // `initialPath` opens a layout file from the STL folder instead of the draft.
+  let { catalog, hasServer = false, initialPath = null, onclose, onqueue } = $props();
 
   const DRAFT_KEY = 'dblocks-layout-draft-v1';
   const HISTORY_LIMIT = 200;
@@ -281,6 +282,16 @@
     });
     observer.observe(canvasBox);
     refreshFiles();
+    if (initialPath && hasServer) {
+      readLayoutFile(initialPath).then(
+        (data) => open(data, initialPath),
+        (error) => say(`${initialPath} did not open: ${error.message}`, true)
+      );
+      return () => {
+        observer.disconnect();
+        blocks.destroy();
+      };
+    }
     // Opens the draft from last time.
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
