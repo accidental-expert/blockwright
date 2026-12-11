@@ -495,7 +495,8 @@ svg {
 .filters .segmented button,
 .layout-editor .chip,
 .layout-editor .segmented,
-.layout-editor .segmented button {
+.layout-editor .segmented button,
+.le-toolbar .button {
   border-radius: 5px;
 }
 
