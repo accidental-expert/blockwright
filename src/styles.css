@@ -334,6 +334,22 @@ svg {
   border-bottom: 0;
 }
 
+.filters .section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+}
+
+.filters .section-head h3 {
+  margin: 0;
+}
+
+.filters .section-head .link {
+  font-size: 0.75rem;
+}
+
 .filters h3 {
   margin: 0 0 0.6rem;
   color: var(--text-muted);

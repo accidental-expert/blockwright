@@ -20,6 +20,21 @@
 
   const setNames = $derived(new Map(catalog.sets.map((set) => [set.code, set.name])));
 
+  // Ticks every option of a group, or clears the group when all are ticked already.
+  function selectAll(group, values) {
+    const all = values.length > 0 && values.every((value) => filters[group].has(value));
+    onchange({ ...filters, [group]: all ? new Set() : new Set(values) });
+  }
+
+  const groupValues = $derived({
+    sets: catalog.sets.map((set) => set.code),
+    purposes: catalog.purposes.map((purpose) => purpose.id),
+    heights: catalog.heights.map((height) => height.id),
+    footprints: footprints
+  });
+
+  const allSelected = (group) => groupValues[group].length > 0 && groupValues[group].every((value) => filters[group].has(value));
+
   function choose(group, value) {
     onchange({ ...filters, [group]: filters[group] === value ? 'any' : value });
   }
@@ -38,7 +53,10 @@
   </div>
 
   <section>
-    <h3>Set</h3>
+    <div class="section-head">
+      <h3>Set</h3>
+      <button class="link" type="button" onclick={() => selectAll('sets', groupValues.sets)}>{allSelected('sets') ? 'Clear' : 'Select all'}</button>
+    </div>
     <ul class="option-list">
       {#each catalog.sets as set (set.code)}
         {@const count = counts.sets.get(set.code) ?? 0}
@@ -65,7 +83,10 @@
   {/each}
 
   <section>
-    <h3>Purpose</h3>
+    <div class="section-head">
+      <h3>Purpose</h3>
+      <button class="link" type="button" onclick={() => selectAll('purposes', groupValues.purposes)}>{allSelected('purposes') ? 'Clear' : 'Select all'}</button>
+    </div>
     <div class="chips">
       {#each catalog.purposes as purpose (purpose.id)}
         {@const count = counts.purposes.get(purpose.id) ?? 0}
@@ -84,7 +105,10 @@
   </section>
 
   <section>
-    <h3>Height</h3>
+    <div class="section-head">
+      <h3>Height</h3>
+      <button class="link" type="button" onclick={() => selectAll('heights', groupValues.heights)}>{allSelected('heights') ? 'Clear' : 'Select all'}</button>
+    </div>
     <div class="chips">
       {#each catalog.heights as height (height.id)}
         {@const count = counts.heights.get(height.id) ?? 0}
@@ -104,7 +128,10 @@
   </section>
 
   <section>
-    <h3>Footprint <span class="hint">in 35 mm squares</span></h3>
+    <div class="section-head">
+      <h3>Footprint <span class="hint">in 35 mm squares</span></h3>
+      <button class="link" type="button" onclick={() => selectAll('footprints', groupValues.footprints)}>{allSelected('footprints') ? 'Clear' : 'Select all'}</button>
+    </div>
     <div class="chips">
       {#each footprints as footprint (footprint)}
         {@const count = counts.footprints.get(footprint) ?? 0}
