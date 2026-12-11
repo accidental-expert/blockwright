@@ -130,13 +130,26 @@ export const FACING_FIXES = {
   'UD-071': 1,
   'UD-073': 1,
   'UD-101': 1,
-  'UD-106': 1
+  'UD-106': 1,
+  // In "ATTACK SPACESHIP" turned by hand, these IS blocks were left as they
+  // were while the rest of the set needed a half turn (see SET_FACING_FIXES).
+  'IS-052': 0,
+  'IS-054': 0,
+  'IS-071': 0,
+  'IS-075': 0,
+  'IS-078': 0,
+  'IS-102': 0,
+  'IS-103': 0,
+  'IS-115': 0,
+  'IS-116': 0
 };
 
 // Whole sets whose STLs face the other way from the rest, found the same way:
 //   LC The Lost Cave: nearly every tile a half turn off in "Redbrand Hideout".
+//   IS: in "ATTACK SPACESHIP" turned by hand, every one-sided block was turned
+//   a half turn (21 kinds, 52 tiles) but for the ones listed in FACING_FIXES.
 // A block's own entry in FACING_FIXES replaces its set's.
-export const SET_FACING_FIXES = { LC: 2 };
+export const SET_FACING_FIXES = { LC: 2, IS: 2 };
 
 // The builder's level grids lie long along y ("3X6" is 3 wide and 6 deep), and
 // most STLs do too. A few are modelled long along x (UD-097, RR-836, PS-923 and
