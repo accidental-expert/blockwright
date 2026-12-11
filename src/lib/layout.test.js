@@ -11,7 +11,6 @@ import {
   readLayout,
   removeLevel,
   removeTile,
-  STACK_SINK_MM,
   stackHeights,
   tileAt,
   tileSize,
@@ -140,12 +139,12 @@ describe('placing, listing and stacking', () => {
     ]);
   });
 
-  it('stacks each level on the tops below it', () => {
+  it('stands blocks whose STL is still loading on the tops below them', () => {
     const heights = stackHeights(placed);
     expect(heights[0]).toBe(0);
-    expect(heights[1]).toBeCloseTo(13.8 - STACK_SINK_MM);
+    expect(heights[1]).toBeCloseTo(13.8);
     const third = placed.findIndex((item) => item.level === 2);
-    expect(heights[third]).toBeCloseTo(13.8 - STACK_SINK_MM + 49.6 - STACK_SINK_MM);
+    expect(heights[third]).toBeCloseTo(13.8 + 49.6);
   });
 
   it('knows when a footprint would cover a tile of the same level', () => {
@@ -185,28 +184,48 @@ describe('drawn turns', () => {
   });
 });
 
-describe('pegs', () => {
-  // A 35 mm block body from z 12 to 50 on a 26 mm peg from z 0 to 12.
-  const box = { min: [0, 0, 0], max: [35, 35, 50] };
-  const points = [
-    [4.5, 4.5, 0], [30.5, 30.5, 0], [4.5, 30.5, 12],
-    [0, 0, 12], [35, 35, 12], [0, 35, 50], [35, 0, 50]
-  ];
-  const triangles = new Float32Array(points.flat());
+describe('stacking by contact', () => {
+  // Flat rectangles, two triangles each, seen from above or below; walls do not matter.
+  const rect = (x0, y0, x1, y1, z) => [x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z];
+  const mesh = (...parts) => {
+    const triangles = new Float32Array(parts.flat());
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < triangles.length; i += 3) for (let a = 0; a < 3; a++) {
+      min[a] = Math.min(min[a], triangles[i + a]);
+      max[a] = Math.max(max[a], triangles[i + a]);
+    }
+    return { triangles, box: { min, max } };
+  };
+  // A grid cell 20 mm high with a 26 mm socket whose floor is `floor` mm up.
+  const socket = (floor) =>
+    mesh(rect(-17.5, -17.5, 17.5, 17.5, 0), rect(-17.5, -17.5, 17.5, -13, 20), rect(-17.5, 13, 17.5, 17.5, 20), rect(-17.5, -13, -13, 13, 20), rect(13, -13, 17.5, 13, 20), rect(-13, -13, 13, 13, floor));
+  // A block with a 24 mm peg 12 mm long under a body 38 mm high.
+  const pegged = mesh(rect(-12, -12, 12, 12, 0), rect(-17.5, -17.5, 17.5, -12, 12), rect(-17.5, 12, 17.5, 17.5, 12), rect(-17.5, -12, -12, 12, 12), rect(12, -12, 17.5, 12, 12), rect(-17.5, -17.5, 17.5, 17.5, 50));
 
-  it('measures how far the peg reaches below the body', async () => {
-    const { pegDepth } = await import('./layout.js');
-    expect(pegDepth(triangles, box)).toBe(12);
-    expect(pegDepth(new Float32Array([0, 0, 0, 35, 35, 0, 0, 35, 20]), { min: [0, 0, 0], max: [35, 35, 20] })).toBe(0);
+  const stand = async (lower) => {
+    const { stackHeights, surfaceMaps } = await import('./layout.js');
+    const surfaces = new Map([['lower', surfaceMaps(lower.triangles, lower.box)], ['upper', surfaceMaps(pegged.triangles, pegged.box)]]);
+    const tile = (id, level) => ({ level, x: 0, y: 0, width: 1, height: 1, tile: { orientation: 0 }, version: { id, size: [35, 35, 50] } });
+    return stackHeights([tile('lower', 1), tile('upper', 4)], (item) => surfaces.get(item.version.id))[1];
+  };
+
+  it('rests the body on the cell when the socket is deep enough for the peg', async () => {
+    expect(await stand(socket(6))).toBeCloseTo(8);
   });
 
-  it('sinks a block by its peg, or by the default without one', async () => {
-    const { stackHeights, STACK_SINK_MM } = await import('./layout.js');
-    const version = { id: 'v', size: [35, 35, 30] };
-    const item = (level) => ({ level, x: 0, y: 0, width: 1, height: 1, version });
-    const placed = [item(1), item(4)];
-    expect(stackHeights(placed, (entry) => (entry.level === 4 ? 12 : null))).toEqual([0, 18]);
-    expect(stackHeights(placed)).toEqual([0, 30 - STACK_SINK_MM]);
+  it('rests the peg on the socket floor when the socket is shallow', async () => {
+    expect(await stand(socket(10))).toBeCloseTo(10);
+  });
+
+  it('maps top and bottom surfaces, leaving out the edges of steps', async () => {
+    const { surfaceMaps } = await import('./layout.js');
+    const { half, size, top, bottom } = surfaceMaps(pegged.triangles, pegged.box);
+    const at = (x, y) => (y + half) * size + (x + half);
+    expect(top[at(0, 0)]).toBeCloseTo(50);
+    expect(bottom[at(0, 0)]).toBeCloseTo(0);
+    expect(bottom[at(15, 0)]).toBeCloseTo(12);
+    expect(Number.isNaN(bottom[at(12, 0)])).toBe(true);
   });
 });
 

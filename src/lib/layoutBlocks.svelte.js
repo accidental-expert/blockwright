@@ -3,17 +3,17 @@
 
 import { SvelteMap } from 'svelte/reactivity';
 import { libraryUrl } from './catalog.js';
-import { pegDepth } from './layout.js';
+import { surfaceMaps } from './layout.js';
 import { parseStl } from './stl.js';
 import { createTopViewRenderer } from './topView.js';
 
 const PARALLEL = 4;
 
 // Returns:
-//   blocks    SvelteMap of version id -> { triangles, box, top, peg } once loaded, where
+//   blocks    SvelteMap of version id -> { triangles, box, top, surface } once loaded, where
 //             box is { min: [x, y, z], max: [x, y, z] } and top is an ImageBitmap
 //             looking straight down with +Y up, square, around the box centre,
-//             and peg is how far its peg reaches below its body (see pegDepth)
+//             and surface is its top and bottom surfaces, for stacking (see surfaceMaps)
 //   errors    SvelteMap of version id -> message
 //   load(version)   queues a block; asking again does nothing
 //   pending   the number of blocks still loading
@@ -47,7 +47,7 @@ export function createLayoutBlocks() {
       return renderer.render(triangles);
     }));
     const top = await createImageBitmap(blob);
-    return { triangles, box: { min, max }, top, peg: pegDepth(triangles, { min, max }) };
+    return { triangles, box: { min, max }, top, surface: surfaceMaps(triangles, { min, max }) };
   }
 
   function pump() {
