@@ -119,8 +119,17 @@ export const FACING_FIXES = { 'MH-040': 2, 'UD-019': 1, 'RR-055': 1, 'RR-076': 1
 // A block's own entry in FACING_FIXES replaces its set's.
 export const SET_FACING_FIXES = { LC: 2 };
 
+// The builder's level grids lie long along y ("3X6" is 3 wide and 6 deep), and
+// most STLs do too. A few are modelled long along x (UD-097, RR-836, PS-923 and
+// six MT1 grids): those get a quarter turn. A grid looks the same either way
+// round, so the direction does not matter.
+function isCrosswiseGrid(version) {
+  return /level grid/i.test(version.name ?? '') && cellsFor(version.size[0]) > cellsFor(version.size[1]);
+}
+
 export function facingFix(version) {
   if (!version) return 0;
+  if (isCrosswiseGrid(version)) return 1;
   return (version.number ? FACING_FIXES[`${version.set}-${version.number}`] : undefined) ?? SET_FACING_FIXES[version.set] ?? 0;
 }
 
