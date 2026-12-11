@@ -98,6 +98,18 @@ export function layoutCodeFor(version, index) {
 // 35 mm per cell, and borders stick out past their cells.
 export const cellsFor = (mm) => Math.max(1, Math.round(mm / CELL_MM - 0.25));
 
+// The STLs face the other way from the builder's orientation 0: a block drawn
+// with the file's orientation alone faces backwards. Checked against the
+// official MT2 "House Interior" design, where every block with a clear front
+// was off by exactly a half turn. Only the drawing is turned: the files keep
+// the builder's values, so designs go to and from the builder unchanged.
+export const MODEL_TURN_OFFSET = 2;
+
+// The quarter turns to draw a tile's model with.
+export function drawnTurns(orientation) {
+  return (orientation + MODEL_TURN_OFFSET) % 4;
+}
+
 // The cells a tile covers: [width, height] in cells after its quarter turns.
 export function tileSize(version, orientation = 0) {
   const width = cellsFor(version.size[0]);

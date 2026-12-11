@@ -7,7 +7,7 @@
 // `view` is { cell, x, y }: the size of one cell in CSS pixels, and the CSS
 // pixel position of cell (0, 0)'s top left corner.
 
-import { CELL_MM } from './layout.js';
+import { CELL_MM, drawnTurns } from './layout.js';
 
 const BELOW_ALPHA = 0.32;
 
@@ -33,7 +33,7 @@ function drawTile(ctx, view, item, block, colorFor) {
     const side = (Math.max(max[0] - min[0], max[1] - min[1]) / CELL_MM) * view.cell;
     ctx.save();
     ctx.translate(left + width / 2, top + height / 2);
-    ctx.rotate((item.tile.orientation * Math.PI) / 2);
+    ctx.rotate((drawnTurns(item.tile.orientation) * Math.PI) / 2);
     ctx.drawImage(block.top, -side / 2, -side / 2, side, side);
     ctx.restore();
     return;
@@ -63,7 +63,7 @@ function facing(ctx, view, item) {
   const size = Math.min(8, view.cell / 5);
   ctx.save();
   ctx.translate(left + width / 2, top + height / 2);
-  ctx.rotate((item.tile.orientation * Math.PI) / 2);
+  ctx.rotate((drawnTurns(item.tile.orientation) * Math.PI) / 2);
   const [w, h] = item.tile.orientation % 2 ? [height, width] : [width, height];
   ctx.beginPath();
   ctx.moveTo(-size, h / 2 - 1);

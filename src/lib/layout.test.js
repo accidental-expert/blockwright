@@ -177,3 +177,10 @@ describe('editing', () => {
     expect(removeLevel(removeLevel(turned, 2), 0).levels).toEqual([{ index: 0, tiles: [] }]);
   });
 });
+
+describe('drawn turns', () => {
+  it('draws models a half turn from the builder orientation', async () => {
+    const { drawnTurns } = await import('./layout.js');
+    expect([0, 1, 2, 3].map(drawnTurns)).toEqual([2, 3, 0, 1]);
+  });
+});
