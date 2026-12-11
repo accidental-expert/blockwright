@@ -58,6 +58,7 @@
   let brushTurn = $state(0);
   let selected = $state.raw(null); // { level, position }
   let hover = $state.raw(null); // { x, y } cell under the pointer
+  let highlightChoice = $state(null); // a version id from the build list, shown in both views
   let show3d = $state(true);
   let hideAbove = $state(false);
 
@@ -68,6 +69,15 @@
   const levels = $derived(layout.levels.map((entry) => ({ index: entry.index, count: entry.tiles.length })));
   const selectedItem = $derived(selected ? placed.find((item) => item.level === selected.level && item.position === selected.position) ?? null : null);
   const totalBlocks = $derived(list.reduce((sum, entry) => sum + entry.count, 0));
+  // Gone when the last of that block is removed.
+  const highlight = $derived(highlightChoice && list.some((entry) => entry.version.id === highlightChoice) ? highlightChoice : null);
+  // The levels the highlighted block is on, with how many on each: [[level, count]].
+  const highlightLevels = $derived.by(() => {
+    if (!highlight) return [];
+    const counts = new Map();
+    for (const item of placed) if (item.version?.id === highlight) counts.set(item.level, (counts.get(item.level) ?? 0) + 1);
+    return [...counts].sort((a, b) => a[0] - b[0]);
+  });
 
   const blocks = createLayoutBlocks();
   $effect(() => {
@@ -285,7 +295,7 @@
   function theme() {
     const style = getComputedStyle(document.documentElement);
     const get = (name) => style.getPropertyValue(name).trim();
-    return { grid: `color-mix(in srgb, ${get('--line')} 55%, transparent)`, gridStrong: get('--line'), accent: get('--accent'), danger: get('--danger'), facing: get('--accent') };
+    return { grid: `color-mix(in srgb, ${get('--line')} 55%, transparent)`, gridStrong: get('--line'), accent: get('--accent'), danger: get('--danger'), facing: get('--accent'), highlight: '#3fb6d4', highlightFill: 'rgba(63, 182, 212, 0.22)' };
   }
 
   // Fits both views: the grid and the 3D camera.
@@ -369,7 +379,7 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     // Reading blocks.blocks.size redraws as pictures arrive.
     blocks.blocks.size;
-    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghost, selected: selectedItem, colorFor, theme: theme() });
+    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghost, selected: selectedItem, highlight, colorFor, theme: theme() });
   });
 
   // ---- Pointer and keys ----
@@ -535,7 +545,8 @@
     else if (key === 'escape') {
       // Escape never closes the map builder: that is easy to do by accident.
       if (tool !== 'select') tool = 'select';
-      else selected = null;
+      else if (selected) selected = null;
+      else highlightChoice = null;
     } else if (key === 'v') tool = 'select';
     else if (key === 'b' && brush) tool = 'place';
     else if (key === 'e') tool = 'erase';
@@ -575,7 +586,7 @@
   $effect(() => {
     if (!sceneReady || !scene) return;
     blocks.blocks.size;
-    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, selected });
+    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, selected, highlight });
   });
 
   // A tile clicked in the 3D view is selected, on its level, as if clicked in the grid.
@@ -668,12 +679,23 @@
         {/if}
         <ul>
           {#each list as { version, count } (version.id)}
-            <li>
-              <button type="button" onclick={() => pick(version)} title={`Place more ${version.name}`}>
-                {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
-                <span class="le-list-name"><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}</span>
-                <span class="count">×{count}</span>
-              </button>
+            <li class:current={highlight === version.id}>
+              <div class="le-list-row">
+                <button type="button" class:current={highlight === version.id} aria-pressed={highlight === version.id} onclick={() => (highlightChoice = highlight === version.id ? null : version.id)} title={highlight === version.id ? 'Stop showing these (Esc)' : `Show every ${version.name} in the map`}>
+                  {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
+                  <span class="le-list-name"><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}</span>
+                  <span class="count">×{count}</span>
+                </button>
+                <button class="le-list-place" type="button" onclick={() => pick(version)} title={`Place more ${version.name}`} aria-label={`Place more ${version.name}`}>+</button>
+              </div>
+              {#if highlight === version.id}
+                <div class="le-list-levels">
+                  <span class="muted small">On level</span>
+                  {#each highlightLevels as [index, n] (index)}
+                    <button type="button" class:active={index === level} onclick={() => goLevel(index)} title={`Go to level ${index}`}>{index} <span class="muted">×{n}</span></button>
+                  {/each}
+                </div>
+              {/if}
             </li>
           {/each}
         </ul>

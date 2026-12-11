@@ -84,9 +84,11 @@ function facing(ctx, view, item) {
 //   level        the level being edited
 //   ghost        a tile to preview where it would go: { x, y, width, height, tile, version, blocked }
 //   selected     the placed item that is selected, or null
+//   highlight    a version id whose tiles are outlined: solid on the edited
+//                level and below it, dashed above it (where tiles are hidden)
 //   colorFor     version -> CSS color or null
 //   showFacing   draw the facing notch on tiles of the edited level
-export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = null, selected = null, colorFor = () => null, showFacing = true, theme }) {
+export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = null, selected = null, highlight = null, colorFor = () => null, showFacing = true, theme }) {
   const { width, height } = size;
   ctx.clearRect(0, 0, width, height);
 
@@ -125,6 +127,25 @@ export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = nul
   if (showFacing && view.cell >= 18) {
     ctx.fillStyle = theme.facing;
     for (const item of placed) if (item.level === level && visible(item)) facing(ctx, view, item);
+  }
+
+  if (highlight) {
+    ctx.strokeStyle = theme.highlight;
+    for (const item of placed) {
+      if (item.version?.id !== highlight || !visible(item)) continue;
+      const left = view.x + item.x * view.cell;
+      const top = view.y + item.y * view.cell;
+      const width = item.width * view.cell;
+      const height = item.height * view.cell;
+      if (item.level === level) {
+        ctx.fillStyle = theme.highlightFill;
+        ctx.fillRect(left, top, width, height);
+      }
+      ctx.lineWidth = item.level === level ? 3 : 1.5;
+      ctx.setLineDash(item.level > level ? [4, 4] : []);
+      ctx.strokeRect(left + 1.5, top + 1.5, width - 3, height - 3);
+    }
+    ctx.setLineDash([]);
   }
 
   if (selected) {
