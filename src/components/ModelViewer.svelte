@@ -70,6 +70,19 @@
     else pictureError = result.message;
   }
 
+  // Uses the 3D view, as the owner has turned it, as the custom picture.
+  async function captureView() {
+    if (!view || status !== 'ready' || pictureSaving) return;
+    let file;
+    try {
+      file = await view.capture();
+    } catch (error) {
+      pictureError = `The view could not be captured (${error.message}).`;
+      return;
+    }
+    await changePicture(file);
+  }
+
   // A picture pasted while the viewer is open becomes the custom picture.
   function pastePicture(event) {
     if (!canSetPicture) return;
@@ -339,11 +352,14 @@
             <button class="button ghost" type="button" disabled={pictureSaving} onclick={() => pictureInput.click()}>
               {pictureSaving ? 'Saving…' : model.picture ? 'Replace picture' : 'Add picture'}
             </button>
+            <button class="button ghost" type="button" disabled={pictureSaving || status !== 'ready'} onclick={captureView} title="Turn and zoom the block in the 3D view, then use the view as its picture">
+              Use this view
+            </button>
             {#if model.picture}
               <button class="link" type="button" disabled={pictureSaving} onclick={() => changePicture(null)}>Remove</button>
             {/if}
           </div>
-          <p class="muted small">Or paste an image. It is saved next to the STL file.</p>
+          <p class="muted small">Turn the block to the angle you want, then "Use this view". Or paste an image. It is saved next to the STL file.</p>
           {#if pictureError}<p class="error small">{pictureError}</p>{/if}
         </section>
       {/if}
