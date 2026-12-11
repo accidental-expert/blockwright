@@ -212,10 +212,28 @@ describe('picturesFromPositions', () => {
     expect(picturesFromPositions(null, pdfPath, join(root, 'out'))).toEqual({ ok: false, reason: 'no stored picture positions' });
   });
 
-  it('refuses a different PDF and writes nothing', () => {
+  it('refuses a different PDF without the stored page images and writes nothing', () => {
     positions.pdf.sha256 = 'other';
+    positions.pages[1].image = 'missing';
     expect(picturesFromPositions(positions, pdfPath, join(root, 'out'))).toMatchObject({ ok: false, reason: expect.stringMatching(/not the one/) });
     expect(() => readFileSync(join(root, 'out', 'thumbs.json'))).toThrow();
+  });
+
+  it('accepts a different PDF that holds the stored page images', () => {
+    positions.pdf.sha256 = 'other';
+    expect(picturesFromPositions(positions, pdfPath, join(root, 'out'))).toEqual({ ok: true, count: 2 });
+  });
+
+  it('cuts only the pages a different PDF holds, and leaves out the other pictures', () => {
+    positions.pdf.sha256 = 'other';
+    positions.pages.push({ page: 3, image: 'missing' });
+    positions.pictures.push({ number: '002', caption: 'Wall', section: 'BASIC', page: 3, file: '002.jpg', crop: [0, 0, 1, 1], hide: [] });
+    const check = checkPdf(positions, readFileSync(pdfPath));
+    expect(check.partial).toEqual({ pages: 1, of: 2, dropped: 1 });
+    expect(picturesFromPositions(positions, pdfPath, join(root, 'out'))).toEqual({ ok: true, count: 2 });
+    const records = JSON.parse(readFileSync(join(root, 'out', 'thumbs.json'), 'utf8'));
+    expect(records.map((record) => record.file)).toEqual(['001.jpg', '001-2.jpg']);
+    expect(() => readFileSync(join(root, 'out', '002.jpg'))).toThrow();
   });
 
   it('refuses when a page image is missing from the PDF', () => {
@@ -288,8 +306,8 @@ describe('listPictures', () => {
       pictures: [{ number: '004', caption: 'Pipe', section: '', page: 1, file: '004.jpg', crop: [0, 0, 1, 1], hide: [] }]
     };
     writeFileSync(join(positionsDir, `${ts.slug}.json`), JSON.stringify(tsPositions));
-    // LC's positions belong to another PDF.
-    writeFileSync(join(positionsDir, `${lc.slug}.json`), JSON.stringify({ ...tsPositions, pdf: { sha256: 'other' } }));
+    // LC's positions belong to another PDF, with none of its page images.
+    writeFileSync(join(positionsDir, `${lc.slug}.json`), JSON.stringify({ ...tsPositions, pdf: { sha256: 'other' }, pages: [{ page: 1, image: 'missing' }] }));
 
     const library = join(root, 'library');
     vi.spyOn(console, 'log').mockImplementation(() => {});

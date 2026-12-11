@@ -396,6 +396,52 @@ describe('findSetPdfs', () => {
   });
 });
 
+describe('findSetPdfs fallbacks', () => {
+  const sets = [
+    { code: 'UD', name: 'The Ultimate Dungeon', pdf: 'Ultimate Dungeon PDF.pdf' },
+    { code: 'TS', name: 'The Toxic Sewer', pdf: 'ToBuild/TS-PDF.pdf' },
+    { code: 'MT2', name: 'Medieval Town II', pdf: 'MT2 PDF.pdf' },
+    { code: 'MH', name: 'Majestic Highlands', pdf: 'MH-PDF (HD).pdf' }
+  ];
+  const sizes = { '/src/UD/01-Ultimate Dungeon-PDF V2.pdf': 100, '/src/UD/Builder Code (Ultimate Dungeon).pdf': 100, '/src/TS/Toxic Sewer-PDF.pdf': 7, '/src/MT2/MT2-PDF.pdf': 8, '/src/MH/MH-Builder Code.pdf': 9 };
+  const hashes = { '/src/UD/01-Ultimate Dungeon-PDF V2.pdf': 'ud', '/src/UD/Builder Code (Ultimate Dungeon).pdf': 'other' };
+  const options = { stored: (set) => (set.code === 'UD' ? { bytes: 100, sha256: 'ud' } : null), sizeOf: (path) => sizes[path], hashOf: (path) => hashes[path] ?? 'x' };
+
+  it('finds a renamed PDF by its stored size and hash, and others by set code or name, but not builder code PDFs', () => {
+    const found = findSetPdfs(sets, '/src', Object.keys(sizes), options);
+    expect(Object.fromEntries(found)).toEqual({
+      UD: '/src/UD/01-Ultimate Dungeon-PDF V2.pdf',
+      TS: '/src/TS/Toxic Sewer-PDF.pdf',
+      MT2: '/src/MT2/MT2-PDF.pdf'
+    });
+  });
+
+  it('prefers the exact stored PDF under another name over an older PDF with the expected name', () => {
+    const paths = ['/src/MT1/MT1-PDF V2.pdf', '/src/MT1/04-Medieval Town 1-PDF V2.pdf'];
+    const found = findSetPdfs([{ code: 'MT1', name: 'Medieval Town Part I', pdf: 'MT1-PDF V2.pdf' }], '/src', paths, {
+      stored: () => ({ bytes: 5, sha256: 'new' }),
+      sizeOf: () => 5,
+      hashOf: (path) => (path.includes('04-') ? 'new' : 'old')
+    });
+    expect(found.get('MT1')).toBe('/src/MT1/04-Medieval Town 1-PDF V2.pdf');
+  });
+
+  it('picks the name match that gives the most pictures', () => {
+    const paths = ['/src/RR/RR-PDF.pdf', '/src/RR/08-Ramparts & Ruins-PDF V2.pdf'];
+    const found = findSetPdfs([{ code: 'RR', name: 'Ramparts & Ruins', pdf: 'RR-PDF V2.pdf' }], '/src', paths, {
+      sizeOf: () => 1,
+      score: (set, path) => (path.includes('V2') ? 180 : 163)
+    });
+    expect(found.get('RR')).toBe('/src/RR/08-Ramparts & Ruins-PDF V2.pdf');
+  });
+
+  it('hashes only PDFs of the stored size', () => {
+    const hashed = [];
+    findSetPdfs(sets, '/src', Object.keys(sizes), { ...options, hashOf: (path) => { hashed.push(path); return hashes[path] ?? 'x'; } });
+    expect(hashed).toEqual(['/src/UD/01-Ultimate Dungeon-PDF V2.pdf']);
+  });
+});
+
 describe('fileMapFor', () => {
   it('maps library paths of STL files and PDFs to paths relative to the source folder', () => {
     const source = join('/', 'downloads', 'stls');

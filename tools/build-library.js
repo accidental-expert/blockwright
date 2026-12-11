@@ -110,16 +110,55 @@ export function findSourceStls(source) {
   return findFiles(source, /\.stl$/i).filter((path) => !basename(path).toLowerCase().endsWith(made));
 }
 
-// Finds each set's PDF among `pdfPaths`. The path in sets.js is tried first;
-// otherwise any PDF with the same file name counts, so the download folder
-// can be laid out in any way. Returns a map from set code to PDF path.
-export function findSetPdfs(sets, source, pdfPaths) {
+// Finds each set's PDF among `pdfPaths`. The exact PDF that the set's stored
+// picture positions were made from is tried first, by size and SHA-256 under
+// any name (`stored(set)` gives { bytes, sha256 } or null). Then the path in
+// sets.js, then any PDF with the same file name, so the download folder can be
+// laid out in any way.
+// Last, a PDF whose name starts with the set code or name and says "PDF" counts,
+// such as "MT2-PDF.pdf" or "Toxic Sewer-PDF.pdf", since another version of a set
+// PDF still gives the pictures of its matching pages. Builder code PDFs do not.
+// When several such PDFs fit, `score(set, path)` picks the one with the most pictures.
+// Returns a map from set code to PDF path.
+export function findSetPdfs(sets, source, pdfPaths, { stored = () => null, score = () => 0, sizeOf = (path) => statSync(path).size, hashOf = (path) => createHash('sha256').update(readFileSync(path)).digest('hex') } = {}) {
   const found = new Map();
+  const claimed = new Set();
+  const take = (set, path) => {
+    found.set(set.code, path);
+    claimed.add(path);
+  };
   for (const set of sets) {
     if (!set.pdf) continue;
+    const want = stored(set);
+    if (!want?.bytes || !want?.sha256) continue;
+    const path = pdfPaths.find((candidate) => !claimed.has(candidate) && sizeOf(candidate) === want.bytes && hashOf(candidate) === want.sha256);
+    if (path) take(set, path);
+  }
+  for (const set of sets) {
+    if (!set.pdf || found.has(set.code)) continue;
     const exact = join(source, set.pdf);
-    const path = pdfPaths.includes(exact) ? exact : pdfPaths.find((candidate) => basename(candidate) === basename(set.pdf));
-    if (path) found.set(set.code, path);
+    const path = pdfPaths.includes(exact) && !claimed.has(exact) ? exact : pdfPaths.find((candidate) => !claimed.has(candidate) && basename(candidate) === basename(set.pdf));
+    if (path) take(set, path);
+  }
+  for (const set of sets) {
+    if (!set.pdf || found.has(set.code)) continue;
+    const prefixes = [set.code, set.name, set.name?.replace(/^the\s+/i, '')].filter(Boolean).map((prefix) => prefix.toLowerCase());
+    const candidates = pdfPaths.filter((candidate) => {
+      if (claimed.has(candidate)) return false;
+      const name = basename(candidate).toLowerCase().replace(/^\d+[-_ ]+/, '');
+      if (!name.includes('pdf') || name.includes('builder code')) return false;
+      return prefixes.some((prefix) => name.startsWith(`${prefix}-`) || name.startsWith(`${prefix} `));
+    });
+    // With several, the one that gives the most pictures wins; the first on a tie.
+    let best = candidates[0];
+    if (candidates.length > 1) {
+      let bestScore = -1;
+      for (const candidate of candidates) {
+        const value = score(set, candidate);
+        if (value > bestScore) [best, bestScore] = [candidate, value];
+      }
+    }
+    if (best) take(set, best);
   }
   return found;
 }
@@ -303,7 +342,8 @@ export function listPictures(pdfFor, library, { force = false, positionsDir } = 
       const check = checkPdf(positions, readFileSync(pdfFor.get(set.code)));
       if (check.ok) {
         if (force) rmSync(imagesDir, { recursive: true, force: true });
-        records = pictureRecords(positions);
+        if (check.partial) console.log(`  ${set.code}: another version of the PDF; ${check.partial.pages} of ${check.partial.of} picture pages match, ${check.partial.dropped} pictures left out`);
+        records = pictureRecords(check.positions);
         result.toCut.push(set);
         for (const record of records) {
           result.onDemand[`sets/${set.slug}/images/${record.file}`] = { pdfPath: pdfFor.get(set.code), positionsPath: positionsPath(set, positionsDir), page: record.page };
@@ -505,7 +545,13 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   if (copy) console.log(`  copied ${copied} new or changed files`);
 
   console.log(copy ? 'Copying PDFs' : 'Listing PDFs');
-  const pdfFor = findSetPdfs([...SETS, ...ALTERNATE_SETS], source, findFiles(source, /\.pdf$/i));
+  const pdfFor = findSetPdfs([...SETS, ...ALTERNATE_SETS], source, findFiles(source, /\.pdf$/i), {
+    stored: (set) => loadPositions(set, positionsDir)?.pdf ?? null,
+    score: (set, path) => {
+      const check = checkPdf(loadPositions(set, positionsDir), readFileSync(path));
+      return check.ok ? check.positions.pictures.length : 0;
+    }
+  });
   const pdfs = [...SETS, ...ALTERNATE_SETS].filter((set) => pdfFor.has(set.code)).map((set) => ({ libraryPath: libraryPdfPath(set), path: pdfFor.get(set.code) }));
   for (const pdf of pdfs) {
     if (copy && !dryRun) copyIfChanged(pdf.path, join(library, pdf.libraryPath));

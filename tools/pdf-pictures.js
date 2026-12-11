@@ -181,12 +181,15 @@ export function drawLayers(entry, images) {
   return page;
 }
 
-// Checks that `pdf` (the file's bytes) is the PDF the positions were made from,
-// and that it holds the image of every page with a picture.
-// Returns { ok: true, images } with the images by SHA-256, or { ok: false, reason }.
+// Checks that `pdf` (the file's bytes) holds the page images the positions need.
+// The exact PDF the positions were made from must hold every page with a picture.
+// Another version of the PDF is accepted page by page: the pages whose stored
+// images it holds are used, and the pictures of the other pages are dropped.
+// Returns { ok: true, images, positions, partial } with the images by SHA-256 and
+// the positions of the pictures it can cut, or { ok: false, reason }.
 export function checkPdf(positions, pdf) {
   if (!positions) return { ok: false, reason: 'no stored picture positions' };
-  if (sha256(pdf) !== positions.pdf.sha256) return { ok: false, reason: 'the PDF is not the one the stored picture positions were made from' };
+  const exact = sha256(pdf) === positions.pdf.sha256;
   const images = new Map(findImages(pdf).map((image) => [image.sha256, image.bytes]));
   const entryFor = new Map(positions.pages.map((entry) => [entry.page, entry]));
   const pages = [...new Set(positions.pictures.map((picture) => picture.page))];
@@ -194,8 +197,16 @@ export function checkPdf(positions, pdf) {
     const hashes = imagesOfPage(entryFor.get(page));
     return !hashes || hashes.some((hash) => !images.has(hash));
   });
-  if (missing.length > 0) return { ok: false, reason: `the PDF has no stored image for page ${missing.join(', ')}` };
-  return { ok: true, images };
+  if (missing.length === 0) return { ok: true, images, positions, partial: null };
+  if (exact) return { ok: false, reason: `the PDF has no stored image for page ${missing.join(', ')}` };
+  if (missing.length === pages.length) return { ok: false, reason: 'the PDF is not the one the stored picture positions were made from' };
+  const kept = positions.pictures.filter((picture) => !missing.includes(picture.page));
+  return {
+    ok: true,
+    images,
+    positions: { ...positions, pictures: kept },
+    partial: { pages: pages.length - missing.length, of: pages.length, dropped: positions.pictures.length - kept.length }
+  };
 }
 
 // Cuts every picture on one page into `outDir`. `images` maps SHA-256 to JPEG
@@ -221,8 +232,9 @@ export function picturesFromPositions(positions, pdfPath, outDir) {
   if (!positions) return { ok: false, reason: 'no stored picture positions' };
   const check = checkPdf(positions, readFileSync(pdfPath));
   if (!check.ok) return check;
-  for (const pageNumber of new Set(positions.pictures.map((picture) => picture.page))) cutPage(positions, check.images, pageNumber, outDir);
-  const records = pictureRecords(positions);
+  const usable = check.positions;
+  for (const pageNumber of new Set(usable.pictures.map((picture) => picture.page))) cutPage(usable, check.images, pageNumber, outDir);
+  const records = pictureRecords(usable);
   writeFileAtomic(join(outDir, 'thumbs.json'), JSON.stringify(records, null, 2));
   return { ok: true, count: records.length };
 }
