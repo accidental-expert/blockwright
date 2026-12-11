@@ -6,6 +6,7 @@ import {
   layoutBounds,
   layoutCodeFor,
   missingCodes,
+  overlaps,
   placeTiles,
   readLayout,
   removeLevel,
@@ -145,6 +146,16 @@ describe('placing, listing and stacking', () => {
     expect(heights[1]).toBeCloseTo(13.8 - STACK_SINK_MM);
     const third = placed.findIndex((item) => item.level === 2);
     expect(heights[third]).toBeCloseTo(13.8 - STACK_SINK_MM + 49.6 - STACK_SINK_MM);
+  });
+
+  it('knows when a footprint would cover a tile of the same level', () => {
+    expect(overlaps(placed, 1, 0, 0, 1, 1)).toBe(true);
+    expect(overlaps(placed, 1, 3, 3, 1, 1)).toBe(false);
+    expect(overlaps(placed, 3, 0, 0, 1, 1)).toBe(false);
+    const long = placed.find((item) => item.tile.element === 'UD-050');
+    expect(overlaps(placed, 1, long.x, long.y, long.width, long.height, long)).toBe(false);
+    expect(overlaps(placed, 1, 1, 1, 1, 1)).toBe(false);
+    expect(overlaps(placed, 1, 0, 2, 1, 1)).toBe(true);
   });
 
   it('finds the tile under a cell and the bounds', () => {

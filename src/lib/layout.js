@@ -225,6 +225,22 @@ export function layoutBounds(placed) {
   return { minX, minY, maxX, maxY };
 }
 
+// True when a tile of `width` x `height` cells at (x, y) would cover a cell that
+// a tile of the same level covers. `skip` is a placed item to leave out, such
+// as the tile being moved.
+export function overlaps(placed, levelIndex, x, y, width, height, skip = null) {
+  return placed.some(
+    (item) =>
+      item !== skip &&
+      !(skip && item.level === skip.level && item.position === skip.position) &&
+      item.level === levelIndex &&
+      x < item.x + item.width &&
+      item.x < x + width &&
+      y < item.y + item.height &&
+      item.y < y + height
+  );
+}
+
 // The tile of level `levelIndex` that covers cell (x, y), the one placed last, or null.
 export function tileAt(placed, levelIndex, x, y) {
   for (let i = placed.length - 1; i >= 0; i--) {

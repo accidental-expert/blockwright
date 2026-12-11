@@ -17,6 +17,7 @@
     emptyLayout,
     layoutBounds,
     layoutCodeFor,
+    overlaps,
     missingCodes,
     placeTiles,
     readLayout,
@@ -289,10 +290,15 @@
     view = { cell, x: (size.width - (bounds.maxX - bounds.minX) * cell) / 2 - bounds.minX * cell, y: (size.height - (bounds.maxY - bounds.minY) * cell) / 2 - bounds.minY * cell };
   }
 
+  // Shift lets a tile overlap the tiles of its level, as some builder designs do
+  // (pieces on a Majestic Highlands level). Without it, a covered cell is refused.
+  let shiftHeld = $state(false);
+
   const ghost = $derived.by(() => {
     if (tool !== 'place' || !brush || !hover) return null;
     const [width, height] = tileSize(brush, brushTurn);
-    return { x: hover.x, y: hover.y, width, height, version: brush, tile: { element: layoutCodeFor(brush, index), orientation: brushTurn } };
+    const blocked = !shiftHeld && overlaps(placed, level, hover.x, hover.y, width, height);
+    return { x: hover.x, y: hover.y, width, height, version: brush, blocked, tile: { element: layoutCodeFor(brush, index), orientation: brushTurn } };
   });
 
   onMount(() => {
@@ -369,8 +375,12 @@
     if (event.button !== 0) return;
     if (tool === 'place' && brush) {
       const [width, height] = tileSize(brush, brushTurn);
-      change(addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn }));
       drag = { kind: 'paint', last: `${cell.x},${cell.y}`, width, height };
+      if (!event.shiftKey && overlaps(placed, level, cell.x, cell.y, width, height)) {
+        say('That spot is taken on this level. Hold Shift to place a block over another.', true);
+        return;
+      }
+      change(addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn }));
       return;
     }
     const item = tileAt(placed, level, cell.x, cell.y);
@@ -391,13 +401,16 @@
   function onpointermove(event) {
     const cell = pointerCell(event);
     if (!hover || hover.x !== cell.x || hover.y !== cell.y) hover = cell;
+    if (shiftHeld !== event.shiftKey) shiftHeld = event.shiftKey;
     if (!drag) return;
     if (drag.kind === 'pan') {
       view = { ...drag.view, x: drag.view.x + event.clientX - drag.startX, y: drag.view.y + event.clientY - drag.startY };
     } else if (drag.kind === 'move') {
       const dx = cell.x - drag.start.x;
       const dy = cell.y - drag.start.y;
-      if (dx || dy || drag.moved) {
+      // A tile is not moved onto another; it waits at its last free spot.
+      const blocked = !event.shiftKey && overlaps(placed, drag.item.level, drag.item.tile.x + dx, drag.item.tile.y + dy, drag.item.width, drag.item.height, drag.item);
+      if ((dx || dy || drag.moved) && !blocked) {
         const next = updateTile(drag.before, drag.item.level, drag.item.position, { x: drag.item.tile.x + dx, y: drag.item.tile.y + dy });
         if (!drag.moved) {
           undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), drag.before];
@@ -411,7 +424,7 @@
       // Dragging with a brush paints more tiles, one footprint apart, on free cells.
       const key = `${cell.x},${cell.y}`;
       const lastCell = drag.last.split(',').map(Number);
-      if (key !== drag.last && (Math.abs(cell.x - lastCell[0]) >= drag.width || Math.abs(cell.y - lastCell[1]) >= drag.height) && !tileAt(placed, level, cell.x, cell.y)) {
+      if (key !== drag.last && (Math.abs(cell.x - lastCell[0]) >= drag.width || Math.abs(cell.y - lastCell[1]) >= drag.height) && (event.shiftKey || !overlaps(placed, level, cell.x, cell.y, drag.width, drag.height))) {
         layout = addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn });
         drag.last = key;
       }
@@ -447,9 +460,18 @@
     view = { cell, x: px - (px - view.x) * scale, y: py - (py - view.y) * scale };
   }
 
-  function turn() {
+  function turn(force = false) {
     if (tool === 'place' && brush) brushTurn = (brushTurn + 1) % 4;
-    else if (selectedItem) change(updateTile(layout, selectedItem.level, selectedItem.position, { orientation: (selectedItem.tile.orientation + 1) % 4 }));
+    else if (selectedItem) {
+      // A long tile turned in place must not end up over its neighbours.
+      const orientation = (selectedItem.tile.orientation + 1) % 4;
+      const [width, height] = selectedItem.version ? tileSize(selectedItem.version, orientation) : [1, 1];
+      if (!force && overlaps(placed, selectedItem.level, selectedItem.x, selectedItem.y, width, height, selectedItem)) {
+        say('Turned, this block would cover another on this level. Hold Shift and press R to turn it anyway.', true);
+        return;
+      }
+      change(updateTile(layout, selectedItem.level, selectedItem.position, { orientation }));
+    }
   }
 
   function deleteSelected() {
@@ -478,6 +500,7 @@
   }
 
   function onkeydown(event) {
+    if (event.key === 'Shift') shiftHeld = true;
     if (event.target.closest?.('input, textarea, select')) return;
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && key === 'z') {
@@ -489,7 +512,7 @@
     } else if ((event.ctrlKey || event.metaKey) && key === 's') {
       event.preventDefault();
       save();
-    } else if (key === 'r') turn();
+    } else if (key === 'r') turn(event.shiftKey);
     else if (key === 'delete' || key === 'backspace') deleteSelected();
     else if (key === 'escape') {
       if (tool !== 'select') tool = 'select';
@@ -504,6 +527,7 @@
     else if (selectedItem && key.startsWith('arrow')) {
       event.preventDefault();
       const [dx, dy] = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+      if (!event.shiftKey && overlaps(placed, selectedItem.level, selectedItem.x + dx, selectedItem.y + dy, selectedItem.width, selectedItem.height, selectedItem)) return;
       change(updateTile(layout, selectedItem.level, selectedItem.position, { x: selectedItem.tile.x + dx, y: selectedItem.tile.y + dy }));
     }
   }
@@ -542,7 +566,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onkeyup={(event) => event.key === 'Shift' && (shiftHeld = false)} />
 
 <div class="layout-editor" role="dialog" aria-modal="true" aria-label="Map builder">
   <header class="le-bar">
@@ -635,7 +659,7 @@
           <button type="button" class:active={tool === 'place'} disabled={!brush} onclick={() => (tool = 'place')} title="Place the chosen block (B)">Place</button>
           <button type="button" class:active={tool === 'erase'} onclick={() => (tool = 'erase')} title="Erase tiles (E)">Erase</button>
         </div>
-        <button class="button ghost small" type="button" onclick={turn} title="Turn the block (R)">Turn</button>
+        <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)} title="Turn the block (R)">Turn</button>
         <button class="button ghost small" type="button" onclick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)">Undo</button>
         <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
         <button class="button ghost small" type="button" onclick={fitView} title="Fit the layout in view (F)">Fit</button>
@@ -656,7 +680,7 @@
             {onwheel}
             oncontextmenu={(event) => event.preventDefault()}
           ></canvas>
-          <p class="le-hint">Level {level} · Scroll to zoom · Drag empty space or right-drag to pan · R turns · PageUp/PageDown change level</p>
+          <p class="le-hint">Level {level} · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
         </div>
         {#if show3d}
           <div class="le-3d" bind:this={sceneBox}><p class="le-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p></div>
@@ -677,7 +701,7 @@
           {/if}
           <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · level {selectedItem.level}</p>
           <div class="le-selected-actions">
-            <button class="button ghost small" type="button" onclick={turn}>Turn</button>
+            <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)}>Turn</button>
             <button class="button ghost small" type="button" onclick={deleteSelected}>Delete</button>
             {#if selectedItem.version}<button class="button ghost small" type="button" onclick={() => pick(selectedItem.version)}>Place more</button>{/if}
           </div>
