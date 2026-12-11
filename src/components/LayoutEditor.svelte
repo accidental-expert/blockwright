@@ -127,6 +127,7 @@
     level = next.levels.find((entry) => entry.tiles.length)?.index ?? 0;
     fitView();
     fitPending = true;
+    scene?.fitNext();
     const unknown = missingCodes(placeTiles(next, index));
     say(unknown.size ? `Opened “${next.title}”. ${[...unknown.values()].reduce((a, b) => a + b, 0)} tiles use blocks the catalog does not have.` : `Opened “${next.title}”.`);
     return true;
@@ -281,6 +282,12 @@
     const style = getComputedStyle(document.documentElement);
     const get = (name) => style.getPropertyValue(name).trim();
     return { grid: `color-mix(in srgb, ${get('--line')} 55%, transparent)`, gridStrong: get('--line'), accent: get('--accent'), danger: get('--danger'), facing: get('--accent') };
+  }
+
+  // Fits both views: the grid and the 3D camera.
+  function fitBoth() {
+    fitView();
+    scene?.fit();
   }
 
   function fitView() {
@@ -529,7 +536,7 @@
     else if (key === 'e') tool = 'erase';
     else if (key === 'pageup') goLevel(levels.find((entry) => entry.index > level)?.index ?? level);
     else if (key === 'pagedown') goLevel([...levels].reverse().find((entry) => entry.index < level)?.index ?? level);
-    else if (key === 'f') fitView();
+    else if (key === 'f') fitBoth();
     else if (selectedItem && key.startsWith('arrow')) {
       event.preventDefault();
       const [dx, dy] = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
@@ -668,7 +675,7 @@
         <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)} title="Turn the block (R)">Turn <kbd>R</kbd></button>
         <button class="button ghost small" type="button" onclick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)">Undo <kbd>Ctrl Z</kbd></button>
         <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z or Ctrl+Y)">Redo <kbd>Ctrl Y</kbd></button>
-        <button class="button ghost small" type="button" onclick={fitView} title="Fit the layout in view (F)">Fit <kbd>F</kbd></button>
+        <button class="button ghost small" type="button" onclick={fitBoth} title="Fit the layout in both views (F)">Fit <kbd>F</kbd></button>
         <label class="le-check"><input type="checkbox" bind:checked={show3d} /> 3D view</label>
         {#if show3d}<label class="le-check"><input type="checkbox" bind:checked={hideAbove} /> Hide levels above</label>{/if}
         {#if blocks.pending}<span class="muted small">Loading {blocks.pending} blocks…</span>{/if}

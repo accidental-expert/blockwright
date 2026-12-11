@@ -12,7 +12,8 @@ import { CELL_MM } from './layout.js';
 const DEFAULT_COLOR = 0xc4a066;
 const MISSING_COLOR = 0xc0392b;
 
-// Returns { update(placed, heights, blocks, options), fit(), destroy() }.
+// Returns { update(placed, heights, blocks, options), fit(), fitNext(), destroy() }.
+// fitNext() fits the camera again after the next update, for a newly opened layout.
 // `blocks` is the layout block loader's map (see layoutBlocks.svelte.js).
 // options: { colorFor(version) -> CSS color or null, highlightLevel, dimAbove }
 export function createLayoutScene(element) {
@@ -134,5 +135,5 @@ export function createLayoutScene(element) {
     renderer.domElement.remove();
   }
 
-  return { update, fit, destroy };
+  return { update, fit, fitNext: () => (fitted = false), destroy };
 }
