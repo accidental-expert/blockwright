@@ -122,11 +122,12 @@ export const FACING_FIXES = {
   'RR-055': 1,
   'RR-076': 1,
   'RR-160': 1,
-  // RR-162 Tower Lowered Drawbridge: in "Watchtower's Drawbridge" only a quarter
-  // turn back puts both housings on their towers and both decks in the gate
-  // between, meeting in the middle. Its lowest part is the deck, not a base, so
-  // it is centred on its box (BOX_CENTERED).
-  'RR-162': 3,
+  // RR-162 Tower Lowered Drawbridge: a 2x3 piece turned a quarter, which in
+  // "Watchtower's Drawbridge" puts both housings on the outer towers and both
+  // decks across the gate (a quarter turn back put the housings in the middle,
+  // seen by eye). Its lowest part is the deck, not a base, so it is centred on
+  // its box (BOX_CENTERED).
+  'RR-162': 1,
   // These face a quarter turn on from the rest of RR (a half turn in all).
   // RR-093: all 8 in "Watchtower's Drawbridge" turned by hand, and the second
   // corrected "Duergar Outpost". RR-092: "Duergar Outpost". RR-094 is RR-093's
