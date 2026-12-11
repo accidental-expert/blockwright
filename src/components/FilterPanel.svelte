@@ -135,13 +135,13 @@
   </section>
 
   <section>
-    <h3>Lock slot</h3>
+    <h3>Logo</h3>
     <div class="segmented">
-      <button type="button" class:active={filters.lock === 'nolock'} onclick={() => choose('lock', 'nolock')} title="“NL” files have no slot for the locking key">
-        No lock <span class="chip-count">{counts.lock.get('nolock') ?? 0}</span>
+      <button type="button" class:active={filters.lock === 'nolock'} onclick={() => choose('lock', 'nolock')} title="“NL” (No Logo) files have no logo on the bottom">
+        No logo <span class="chip-count">{counts.lock.get('nolock') ?? 0}</span>
       </button>
-      <button type="button" class:active={filters.lock === 'lock'} onclick={() => choose('lock', 'lock')}>
-        Other <span class="chip-count">{counts.lock.get('lock') ?? 0}</span>
+      <button type="button" class:active={filters.lock === 'lock'} onclick={() => choose('lock', 'lock')} title="Files not marked NL, which can have the logo on the bottom">
+        Not marked <span class="chip-count">{counts.lock.get('lock') ?? 0}</span>
       </button>
     </div>
   </section>

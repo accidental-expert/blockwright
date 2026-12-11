@@ -77,7 +77,7 @@ describe('filterModels', () => {
     expect(ids(filterModels(indexed, { ...emptyFilters(), footprints: new Set(['4x4']) }))).toEqual(['grid']);
   });
 
-  it('filters by scale and lock slot', () => {
+  it('filters by scale and logo', () => {
     expect(ids(filterModels(indexed, { ...emptyFilters(), scale: 'xl' }))).toEqual(['xl-wall']);
     expect(ids(filterModels(indexed, { ...emptyFilters(), lock: 'nolock' }))).toEqual(['door', 'path']);
     expect(ids(filterModels(indexed, { ...emptyFilters(), lock: 'lock' }))).toEqual(['xl-wall', 'grid']);

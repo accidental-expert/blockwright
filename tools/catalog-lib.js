@@ -12,8 +12,8 @@ const SET_BY_CODE = new Map([...SETS, ...ALTERNATE_SETS].map((set) => [set.code,
 //   "LC-Level Grid 3X6.stl"       -> { set: "LC",  number: null,  noLock: false, name: "Level Grid 3X6" }
 //   "Grid 4x4.stl"                -> { set: "BASE", number: null, noLock: false, name: "Grid 4x4" }
 //
-// "NL" in a file name marks the "no lock" version of a block, which has no
-// slot for the locking key that joins blocks together.
+// "NL" in a file name marks the No Logo version of a block, which has no logo
+// on the bottom (the set folders say "No Logo"). The field is still `noLock`.
 export function parseFileName(fileName) {
   const override = FILE_OVERRIDES[fileName];
   if (override) {

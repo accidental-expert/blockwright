@@ -57,7 +57,7 @@ Every other path, such as a picture, comes from the library folder.
 - **Height**: from the measured STL height. The limits are `HEIGHTS` in `tools/catalog-lib.js`.
 - **Footprint**: the measured width and depth in 35 mm grid squares. An XL block is 3x3.
 - **Scale**: XL for the Colossal Dungeon and Majestic Highlands sets, and for basics with "XL" in the name.
-- **Lock slot**: "NL" in a file name marks a block without a slot for the locking key.
+- **Logo**: "NL" (No Logo) in a file name, or "No Logo-" before the number, marks a block without the logo on the bottom. Other files can have the logo; some, such as level grids, have none either.
 
 ### Alternate versions
 

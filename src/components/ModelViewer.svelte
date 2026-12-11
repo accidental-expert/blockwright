@@ -304,7 +304,7 @@
         <dt>Size</dt><dd>{formatSize(model.size)}</dd>
         <dt>Footprint</dt><dd>{model.footprint ?? '--'} squares</dd>
         <dt>Height</dt><dd class="capitalize">{model.height ?? '--'}</dd>
-        <dt>Lock slot</dt><dd>{model.noLock ? 'None (NL)' : 'Standard'}</dd>
+        <dt>Logo</dt><dd>{model.noLock ? 'No logo (NL)' : 'Not marked NL'}</dd>
         <dt>Triangles</dt><dd>{model.triangles.toLocaleString()}</dd>
         <dt>File</dt><dd class="file-name">{fileNameOf(model)} · {formatBytes(model.bytes)}</dd>
       </dl>
