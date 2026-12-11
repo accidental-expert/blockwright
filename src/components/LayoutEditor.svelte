@@ -521,9 +521,9 @@
     } else if (key === 'r') turn(event.shiftKey);
     else if (key === 'delete' || key === 'backspace') deleteSelected();
     else if (key === 'escape') {
+      // Escape never closes the map builder: that is easy to do by accident.
       if (tool !== 'select') tool = 'select';
-      else if (selected) selected = null;
-      else onclose();
+      else selected = null;
     } else if (key === 'v') tool = 'select';
     else if (key === 'b' && brush) tool = 'place';
     else if (key === 'e') tool = 'erase';
