@@ -489,10 +489,13 @@ svg {
   color: inherit;
 }
 
-/* The filter panel's toggles are squarer than the pills used elsewhere. */
+/* The filter panel's and the map builder's toggles are squarer than the pills used elsewhere. */
 .filters .chip,
 .filters .segmented,
-.filters .segmented button {
+.filters .segmented button,
+.layout-editor .chip,
+.layout-editor .segmented,
+.layout-editor .segmented button {
   border-radius: 5px;
 }
 
