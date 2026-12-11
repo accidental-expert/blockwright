@@ -246,6 +246,18 @@ describe('resolveDuplicates', () => {
       { fileName: 'HG2-035-NL-Obelisk.stl', hash: 'alt', mtimeMs: 5 }
     ]);
     expect(files.map((file) => file.fileName)).toEqual(['HG-001-NL-Ground 1.stl', 'HG2-035-NL-Obelisk.stl']);
+    expect(files[0].aliases).toEqual(['HG2-001']);
+  });
+
+  it('keeps the codes of dropped copies as aliases, once each', () => {
+    const files = resolveDuplicates([
+      { fileName: 'Key.stl', hash: 'key', mtimeMs: 1 },
+      { fileName: 'UD-108-Key 2.stl', hash: 'key', mtimeMs: 2 },
+      { fileName: 'UD-No Logo-108-Key 2.stl', hash: 'key', mtimeMs: 3 },
+      { fileName: 'Key.stl', hash: 'key', mtimeMs: 4 }
+    ]);
+    expect(files).toHaveLength(1);
+    expect(files[0].aliases).toEqual(['UD-108']);
   });
 });
 

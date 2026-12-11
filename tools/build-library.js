@@ -263,6 +263,10 @@ function verifyMeasurements(source, cachePath) {
 // Drops byte-identical copies, and renames older copies that share a file
 // name with a newer, different file. Returns one entry per distinct model.
 //
+// The block codes of dropped copies, such as "UD-108" for a copy of the basic
+// Key, are kept in the remaining file's `aliases`, so a layout that names the
+// dropped code still finds the block.
+//
 // When a regular set file and an alternate set file are byte-identical, the
 // regular set keeps it. So an HG2 block that matches its HG block is dropped,
 // and only the HG2 blocks that differ become alternates.
@@ -271,7 +275,17 @@ export function resolveDuplicates(measured) {
   const ordered = [...measured].sort((a, b) => alternateLast(a) - alternateLast(b));
   const byHash = new Map();
   for (const file of ordered) {
-    if (!byHash.has(file.hash)) byHash.set(file.hash, file);
+    const kept = byHash.get(file.hash);
+    if (!kept) {
+      byHash.set(file.hash, file);
+      continue;
+    }
+    const { set, number } = parseFileName(file.fileName);
+    const code = number ? `${set}-${number}` : null;
+    const keptParsed = parseFileName(kept.fileName);
+    if (code && code !== `${keptParsed.set}-${keptParsed.number}`) {
+      kept.aliases = [...new Set([...(kept.aliases ?? []), code])];
+    }
   }
   const unique = [...byHash.values()];
 
@@ -617,7 +631,8 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       purposes: purposesFor(name, section ?? '', setCode),
       tags: tagsFor(name),
       picture,
-      ...(customPicture ? { customPicture: true } : {})
+      ...(customPicture ? { customPicture: true } : {}),
+      ...(file.aliases?.length ? { aliases: file.aliases } : {})
     };
   };
 
