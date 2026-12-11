@@ -135,6 +135,15 @@ export const FACING_FIXES = {
   'RR-092': 2, // Rampart Flag
   'RR-093': 2, // Rampart Light Lit
   'RR-094': 2, // Rampart Light Unlit
+  // Water edges: a quarter turn on from the rest of RR in "Watchtower's
+  // Drawbridge" (RR-045, 046, 048, 050, 8 tiles). RR-047 and RR-049 are
+  // their twins; plain water (RR-042 to 044) looks alike every way round.
+  'RR-045': 2,
+  'RR-046': 2,
+  'RR-047': 2,
+  'RR-048': 2,
+  'RR-049': 2,
+  'RR-050': 2,
   'UD-012': 1,
   'UD-013': 1,
   'UD-014': 1,
