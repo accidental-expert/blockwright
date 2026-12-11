@@ -184,3 +184,28 @@ describe('drawn turns', () => {
     expect([0, 1, 2, 3].map(drawnTurns)).toEqual([2, 3, 0, 1]);
   });
 });
+
+describe('pegs', () => {
+  // A 35 mm block body from z 12 to 50 on a 26 mm peg from z 0 to 12.
+  const box = { min: [0, 0, 0], max: [35, 35, 50] };
+  const points = [
+    [4.5, 4.5, 0], [30.5, 30.5, 0], [4.5, 30.5, 12],
+    [0, 0, 12], [35, 35, 12], [0, 35, 50], [35, 0, 50]
+  ];
+  const triangles = new Float32Array(points.flat());
+
+  it('measures how far the peg reaches below the body', async () => {
+    const { pegDepth } = await import('./layout.js');
+    expect(pegDepth(triangles, box)).toBe(12);
+    expect(pegDepth(new Float32Array([0, 0, 0, 35, 35, 0, 0, 35, 20]), { min: [0, 0, 0], max: [35, 35, 20] })).toBe(0);
+  });
+
+  it('sinks a block by its peg, or by the default without one', async () => {
+    const { stackHeights, STACK_SINK_MM } = await import('./layout.js');
+    const version = { id: 'v', size: [35, 35, 30] };
+    const item = (level) => ({ level, x: 0, y: 0, width: 1, height: 1, version });
+    const placed = [item(1), item(4)];
+    expect(stackHeights(placed, (entry) => (entry.level === 4 ? 12 : null))).toEqual([0, 18]);
+    expect(stackHeights(placed)).toEqual([0, 30 - STACK_SINK_MM]);
+  });
+});

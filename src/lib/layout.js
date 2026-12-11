@@ -190,7 +190,27 @@ export function buildList(placed) {
 // The height each placed tile starts at, in mm, in the order of `placed`.
 // Levels are stacked in order: a tile sits on the highest tile below it, sunk
 // into that tile's socket. Tiles in the same level do not stack on each other.
-export function stackHeights(placed) {
+// How far a block's peg reaches below its body: the height of the lowest point
+// near the edge of any of its cells. A block stands in the one below on that
+// peg (12 mm for blocks, 5 mm for ground tiles); 0 means a flat bottom.
+// `triangles` is a flat array of x, y, z; `box` its { min, max }.
+export function pegDepth(triangles, box) {
+  const { min, max } = box;
+  const cellX = (max[0] - min[0]) / Math.max(1, Math.round((max[0] - min[0]) / CELL_MM));
+  const cellY = (max[1] - min[1]) / Math.max(1, Math.round((max[1] - min[1]) / CELL_MM));
+  const EDGE_MM = 4;
+  let lowest = Infinity;
+  for (let i = 0; i < triangles.length; i += 3) {
+    const offX = Math.abs(((triangles[i] - min[0]) % cellX) - cellX / 2);
+    const offY = Math.abs(((triangles[i + 1] - min[1]) % cellY) - cellY / 2);
+    if (offX > cellX / 2 - EDGE_MM || offY > cellY / 2 - EDGE_MM) lowest = Math.min(lowest, triangles[i + 2] - min[2]);
+  }
+  return Number.isFinite(lowest) && lowest > 1 ? lowest : 0;
+}
+
+// `pegFor(item)` gives a block's peg depth (see pegDepth), or null while it is
+// unknown; a block without a peg sinks STACK_SINK_MM into the one below.
+export function stackHeights(placed, pegFor = () => null) {
   const top = new Map(); // "x,y" -> height of the highest top so far
   const heights = new Array(placed.length).fill(0);
   const order = placed.map((item, i) => i).sort((a, b) => placed[a].level - placed[b].level);
@@ -204,7 +224,7 @@ export function stackHeights(placed) {
       const item = placed[i];
       let below = 0;
       for (const cell of cellsOf(item)) below = Math.max(below, top.get(cell) ?? 0);
-      heights[i] = below > 0 ? below - STACK_SINK_MM : 0;
+      heights[i] = below > 0 ? below - (pegFor(item) || STACK_SINK_MM) : 0;
       if (item.version) updates.push([item, heights[i] + item.version.size[2]]);
     }
     for (const [item, height] of updates) {

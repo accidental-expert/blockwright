@@ -61,7 +61,7 @@
   let hideAbove = $state(false);
 
   const placed = $derived(placeTiles(layout, index));
-  const heights = $derived(stackHeights(placed));
+  const heights = $derived(stackHeights(placed, (item) => (item.version ? blocks.blocks.get(item.version.id)?.peg : null)));
   const list = $derived(buildList(placed));
   const missing = $derived(missingCodes(placed));
   const levels = $derived(layout.levels.map((entry) => ({ index: entry.index, count: entry.tiles.length })));
