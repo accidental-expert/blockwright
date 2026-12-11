@@ -17,6 +17,7 @@
     emptyLayout,
     layoutBounds,
     layoutCodeFor,
+    tileOrigin,
     overlaps,
     missingCodes,
     placeTiles,
@@ -396,7 +397,7 @@
         say('That spot is taken on this level. Hold Shift to place a block over another.', true);
         return;
       }
-      change(addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn }));
+      change(addTile(layout, level, { element: layoutCodeFor(brush, index), ...tileOrigin(brush, brushTurn, cell.x, cell.y), orientation: brushTurn }));
       return;
     }
     const item = tileAt(placed, level, cell.x, cell.y);
@@ -425,7 +426,7 @@
       const dx = cell.x - drag.start.x;
       const dy = cell.y - drag.start.y;
       // A tile is not moved onto another; it waits at its last free spot.
-      const blocked = !event.shiftKey && overlaps(placed, drag.item.level, drag.item.tile.x + dx, drag.item.tile.y + dy, drag.item.width, drag.item.height, drag.item);
+      const blocked = !event.shiftKey && overlaps(placed, drag.item.level, drag.item.x + dx, drag.item.y + dy, drag.item.width, drag.item.height, drag.item);
       if ((dx || dy || drag.moved) && !blocked) {
         const next = updateTile(drag.before, drag.item.level, drag.item.position, { x: drag.item.tile.x + dx, y: drag.item.tile.y + dy });
         if (!drag.moved) {
@@ -441,7 +442,7 @@
       const key = `${cell.x},${cell.y}`;
       const lastCell = drag.last.split(',').map(Number);
       if (key !== drag.last && (Math.abs(cell.x - lastCell[0]) >= drag.width || Math.abs(cell.y - lastCell[1]) >= drag.height) && (event.shiftKey || !overlaps(placed, level, cell.x, cell.y, drag.width, drag.height))) {
-        layout = addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn });
+        layout = addTile(layout, level, { element: layoutCodeFor(brush, index), ...tileOrigin(brush, brushTurn, cell.x, cell.y), orientation: brushTurn });
         drag.last = key;
       }
     } else if (drag.kind === 'erase') {
@@ -486,7 +487,8 @@
         say('Turned, this block would cover another on this level. Hold Shift and press R to turn it anyway.', true);
         return;
       }
-      change(updateTile(layout, selectedItem.level, selectedItem.position, { orientation }));
+      // The block turns in place: the top-left of its cells stays put.
+      change(updateTile(layout, selectedItem.level, selectedItem.position, { orientation, ...tileOrigin(selectedItem.version, orientation, selectedItem.x, selectedItem.y) }));
     }
   }
 

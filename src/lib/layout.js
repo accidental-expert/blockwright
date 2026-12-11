@@ -117,6 +117,30 @@ export function tileSize(version, orientation = 0) {
   return orientation % 2 ? [height, width] : [width, height];
 }
 
+// A tile's x and y name the cell of its own top-left corner, and turning swings
+// the block clockwise around that cell, as in dungeonblocksbuilder.com. (Found
+// from the builder's designs: of 724 long blocks, this rule leaves 32 cells
+// overlapping, mostly where a design really does overlap; keeping the top-left
+// of the turned footprint fixed left 490.)
+// Returns how far the top-left of the covered cells is from the tile's x and y.
+export function anchorOffset(version, orientation = 0) {
+  if (!version) return [0, 0];
+  const width = cellsFor(version.size[0]);
+  const height = cellsFor(version.size[1]);
+  return [
+    [0, 0],
+    [1 - height, 0],
+    [1 - width, 1 - height],
+    [0, 1 - width]
+  ][orientation % 4];
+}
+
+// The tile x and y that put the top-left of a block's covered cells at (x, y).
+export function tileOrigin(version, orientation, x, y) {
+  const [dx, dy] = anchorOffset(version, orientation);
+  return { x: x - dx, y: y - dy };
+}
+
 // Checks a parsed design file and returns a clean layout, or throws an Error that says what is wrong.
 export function readLayout(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.levels)) throw new Error('This is not a layout: it has no levels.');
@@ -162,7 +186,8 @@ export function placeTiles(layout, index) {
     level.tiles.forEach((tile, position) => {
       const version = index.get(tile.element) ?? null;
       const [width, height] = version ? tileSize(version, tile.orientation) : [1, 1];
-      placed.push({ level: level.index, position, tile, version, x: tile.x, y: tile.y, width, height });
+      const [dx, dy] = anchorOffset(version, tile.orientation);
+      placed.push({ level: level.index, position, tile, version, x: tile.x + dx, y: tile.y + dy, width, height });
     });
   }
   return placed;

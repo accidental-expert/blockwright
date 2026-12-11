@@ -209,3 +209,16 @@ describe('pegs', () => {
     expect(stackHeights(placed)).toEqual([0, 30 - STACK_SINK_MM]);
   });
 });
+
+describe('builder anchors', () => {
+  it('swings a long block clockwise around its own corner cell', async () => {
+    const { anchorOffset, placeTiles, tileOrigin } = await import('./layout.js');
+    const long = { id: 'm', size: [35, 70, 95] }; // 1 wide, 2 deep
+    expect([0, 1, 2, 3].map((o) => anchorOffset(long, o))).toEqual([[0, 0], [-1, 0], [0, -1], [0, 0]]);
+    // The Hidden Treasure: a mausoleum at (2, -5) facing 1 covers (1, -5) and (2, -5).
+    const layout = { levels: [{ index: 1, tiles: [{ element: 'M', x: 2, y: -5, orientation: 1 }] }] };
+    const [item] = placeTiles(layout, new Map([['M', long]]));
+    expect([item.x, item.y, item.width, item.height]).toEqual([1, -5, 2, 1]);
+    expect(tileOrigin(long, 1, 1, -5)).toEqual({ x: 2, y: -5 });
+  });
+});
