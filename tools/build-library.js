@@ -61,7 +61,7 @@ import {
 import { checkStlFolder, loadConfig } from './config.js';
 import { FILE_MAP_NAME } from './library-files.js';
 import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, writeFileAtomic } from './pdf-pictures.js';
-import { customPictureFor, removeUnusedPictures } from './custom-pictures.js';
+import { createSidecarFinder, customPictureFor, removeUnusedPictures } from './custom-pictures.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { convertBlocks } from './regrid-pool.js';
 import { METHOD_VERSION } from './regrid.js';
@@ -602,13 +602,14 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   const sectionFor = new Map(pictures.map((picture) => [picture.file, sectionLabel(picture.section)]));
 
   const usedIds = new Set();
+  const findSidecar = createSidecarFinder();
   const entryFor = (file) => {
     const { set: setCode, number, noLock, name } = file.parsed;
     const pdfPicture = pictureFor.get(file.libraryPath) ?? null;
     const section = pdfPicture ? sectionFor.get(pdfPicture) : null;
-    // A block without a picture from its set PDF may have one next to its STL (see custom-pictures.js).
-    const customPicture = pdfPicture || dryRun ? null : customPictureFor(library, file);
-    const picture = pdfPicture ?? customPicture;
+    // An image next to the STL wins over the PDF picture (see custom-pictures.js).
+    const customPicture = dryRun ? null : customPictureFor(library, file, findSidecar);
+    const picture = customPicture ?? pdfPicture;
     let id = slugify(`${setCode}-${number ?? ''}-${name}${file.variant ? `-${file.variant}` : ''}`);
     while (usedIds.has(id)) id += '-x';
     usedIds.add(id);
@@ -632,6 +633,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       tags: tagsFor(name),
       picture,
       ...(customPicture ? { customPicture: true } : {}),
+      ...(customPicture && pdfPicture ? { pdfPicture } : {}),
       ...(file.aliases?.length ? { aliases: file.aliases } : {})
     };
   };
@@ -707,6 +709,8 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   // How the server makes the pictures and classic grid blocks that are not in the library yet.
   // Only the pictures of models in the catalog are listed.
   const used = new Set([...entries, ...alternates].map((entry) => entry.picture).filter(Boolean));
+  // A PDF picture behind a custom one is still made, so removing the custom one shows it at once.
+  for (const entry of [...entries, ...alternates]) if (entry.pdfPicture) used.add(entry.pdfPicture);
   if (!dryRun) removeUnusedPictures(library, used);
   const onDemandPictures = Object.fromEntries(Object.entries(listed.onDemand).filter(([path]) => used.has(path)));
   mkdirSync(join(library, '.cache'), { recursive: true });

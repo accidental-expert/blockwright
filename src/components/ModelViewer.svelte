@@ -50,8 +50,8 @@
   ];
 
   const standardVersion = $derived(versions[0] ?? model);
-  // A block without a picture from its set PDF can have a custom one (see tools/custom-pictures.js).
-  const canSetPicture = $derived(canEditPictures && model.id === standardVersion.id && (!model.picture || model.customPicture));
+  // Any block can have a custom picture, which wins over one from its set PDF (see tools/custom-pictures.js).
+  const canSetPicture = $derived(canEditPictures && model.id === standardVersion.id);
   let pictureInput = $state(null);
   let pictureSaving = $state(false);
   let pictureError = $state('');
@@ -357,7 +357,9 @@
             </button>
           </div>
           {#if model.picture}
-            <button class="link custom-picture-remove" type="button" disabled={pictureSaving} onclick={() => changePicture(null)}>Remove picture</button>
+            {#if model.customPicture}
+              <button class="link custom-picture-remove" type="button" disabled={pictureSaving} onclick={() => changePicture(null)}>{model.pdfPicture ? 'Go back to the PDF picture' : 'Remove picture'}</button>
+            {/if}
           {/if}
           <p class="muted small">Turn the block to the angle you want, then "Use this view". Or paste an image. It is saved next to the STL file.</p>
           {#if pictureError}<p class="error small">{pictureError}</p>{/if}

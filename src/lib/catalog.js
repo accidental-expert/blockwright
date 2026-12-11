@@ -33,6 +33,7 @@ export function emptyFilters() {
     footprints: new Set(),
     scale: 'any', // 'any' | 'standard' | 'xl'
     lock: 'any', // 'any' | 'lock' | 'nolock'
+    picture: 'any', // 'any' | 'pdf' | 'custom' | 'none'
     // The alternate set codes, such as "HG2", whose versions to show in place of
     // the standard blocks. This chooses a version; it does not hide any model.
     versions: new Set()
@@ -77,7 +78,15 @@ export function matchesFilters(model, haystack, filters, ignore = null) {
   if (ignore !== 'scale' && filters.scale !== 'any' && model.scale !== filters.scale) return false;
   if (ignore !== 'lock' && filters.lock === 'nolock' && !model.noLock) return false;
   if (ignore !== 'lock' && filters.lock === 'lock' && model.noLock) return false;
+  if (ignore !== 'picture' && filters.picture !== 'any' && pictureKind(model) !== filters.picture) return false;
   return true;
+}
+
+// Where a model's picture comes from: 'pdf' (cut from its set PDF), 'custom'
+// (added by the owner, see tools/custom-pictures.js) or 'none'.
+export function pictureKind(model) {
+  if (!model.picture) return 'none';
+  return model.customPicture ? 'custom' : 'pdf';
 }
 
 // Prepares models for fast filtering: each gets its search text once.
@@ -191,6 +200,7 @@ export function filtersToHash(filters, viewing) {
   if (filters.footprints.size) params.set('foot', [...filters.footprints].join(','));
   if (filters.scale !== 'any') params.set('scale', filters.scale);
   if (filters.lock !== 'any') params.set('lock', filters.lock);
+  if (filters.picture !== 'any') params.set('picture', filters.picture);
   if (filters.versions.size) params.set('version', [...filters.versions].join(','));
   if (viewing) params.set('view', viewing);
   const text = params.toString();
@@ -208,6 +218,7 @@ export function filtersFromHash(hash) {
   filters.footprints = list('foot');
   filters.scale = ['standard', 'xl'].includes(params.get('scale')) ? params.get('scale') : 'any';
   filters.lock = ['lock', 'nolock'].includes(params.get('lock')) ? params.get('lock') : 'any';
+  filters.picture = ['pdf', 'custom', 'none'].includes(params.get('picture')) ? params.get('picture') : 'any';
   filters.versions = list('version');
   return { filters, viewing: params.get('view') };
 }

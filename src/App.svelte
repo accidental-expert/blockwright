@@ -16,6 +16,7 @@
     displayedVersion,
     emptyFilters,
     facetCounts,
+    pictureKind,
     filterModels,
     filtersFromHash,
     filtersToHash,
@@ -78,7 +79,8 @@
     heights: facetCounts(indexed, filters, 'heights', (model) => [model.height]),
     footprints: facetCounts(indexed, filters, 'footprints', (model) => [model.footprint]),
     scale: facetCounts(indexed, filters, 'scale', (model) => [model.scale]),
-    lock: facetCounts(indexed, filters, 'lock', (model) => [model.noLock ? 'nolock' : 'lock'])
+    lock: facetCounts(indexed, filters, 'lock', (model) => [model.noLock ? 'nolock' : 'lock']),
+    picture: facetCounts(indexed, filters, 'picture', (model) => [pictureKind(model)])
   });
 
   const footprints = $derived([...new Set((catalog?.models ?? []).map((model) => model.footprint).filter(Boolean))].sort(compareFootprints));

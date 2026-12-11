@@ -40,7 +40,7 @@
   }
 
   const hasFilters = $derived(
-    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size > 0 || filters.scale !== 'any' || filters.lock !== 'any'
+    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size > 0 || filters.scale !== 'any' || filters.lock !== 'any' || filters.picture !== 'any'
   );
 </script>
 
@@ -169,6 +169,21 @@
       </button>
       <button type="button" class:active={filters.lock === 'lock'} onclick={() => choose('lock', 'lock')} title="Files not marked NL, which can have the logo on the bottom">
         Not marked <span class="chip-count">{counts.lock.get('lock') ?? 0}</span>
+      </button>
+    </div>
+  </section>
+
+  <section>
+    <h3>Picture</h3>
+    <div class="segmented">
+      <button type="button" class:active={filters.picture === 'pdf'} onclick={() => choose('picture', 'pdf')} title="Pictures cut from the set PDFs">
+        PDF <span class="chip-count">{counts.picture.get('pdf') ?? 0}</span>
+      </button>
+      <button type="button" class:active={filters.picture === 'custom'} onclick={() => choose('picture', 'custom')} title="Pictures you added or captured">
+        Custom <span class="chip-count">{counts.picture.get('custom') ?? 0}</span>
+      </button>
+      <button type="button" class:active={filters.picture === 'none'} onclick={() => choose('picture', 'none')} title="Blocks without a picture">
+        None <span class="chip-count">{counts.picture.get('none') ?? 0}</span>
       </button>
     </div>
   </section>

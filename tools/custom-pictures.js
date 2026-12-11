@@ -1,5 +1,5 @@
-// Pictures that the owner adds to blocks the set PDFs have no picture for,
-// such as custom blocks and level grids.
+// Pictures that the owner adds to blocks: custom blocks and level grids that
+// the set PDFs have no picture for, or a better picture than the PDF's.
 //
 // A custom picture is kept as an image next to the block's STL file, with the
 // same name: "Custom Blocks/tower.stl" gets "Custom Blocks/tower.jpg" (or .png,
@@ -10,7 +10,8 @@
 //   sets/<set slug>/images/custom/<stl name>-<first 8 hex of its SHA-1>.<ext>
 // The hash changes with the image, so a browser never shows an old copy.
 //
-// A picture from a set PDF always wins over a custom one.
+// A custom picture wins over a picture from the set PDF. The catalog keeps the
+// PDF picture in `pdfPicture`, so removing the custom one brings it back.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -68,10 +69,36 @@ export function importPicture(library, libraryStlPath, sidecar) {
   return libraryPath;
 }
 
+// Returns sidecarIn(stlPath), which finds the image next to an STL like
+// sidecarFor, but reads each folder once. The build looks next to every STL,
+// and the folder may be a cloud drive where each lookup is slow.
+export function createSidecarFinder() {
+  const folders = new Map(); // folder -> Map(lowercase name -> name)
+  return (stlPath) => {
+    const folder = dirname(stlPath);
+    let names = folders.get(folder);
+    if (!names) {
+      names = new Map();
+      try {
+        for (const name of readdirSync(folder)) names.set(name.toLowerCase(), name);
+      } catch {
+        // A missing folder has no images.
+      }
+      folders.set(folder, names);
+    }
+    const stem = stemOf(stlPath).toLowerCase();
+    for (const extension of PICTURE_EXTENSIONS) {
+      const name = names.get(stem + extension);
+      if (name) return join(folder, name);
+    }
+    return null;
+  };
+}
+
 // The custom picture for a block: the image next to its source STL, or else the
 // image next to its copy in the library. Returns its library path or null.
-export function customPictureFor(library, file) {
-  const sidecar = sidecarFor(file.path) ?? sidecarFor(join(library, file.libraryPath));
+export function customPictureFor(library, file, findSidecar = sidecarFor) {
+  const sidecar = findSidecar(file.path) ?? findSidecar(join(library, file.libraryPath));
   return sidecar ? importPicture(library, file.libraryPath, sidecar) : null;
 }
 
@@ -108,7 +135,6 @@ export function setCustomPicture(library, id, bytes) {
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
   const model = catalog.models.find((entry) => entry.id === id);
   if (!model) return { ok: false, status: 404, message: 'There is no block with that id in the catalog.' };
-  if (model.picture && !model.customPicture) return { ok: false, status: 409, message: 'This block has a picture from its set PDF.' };
 
   let extension = null;
   if (bytes) {
@@ -121,15 +147,19 @@ export function setCustomPicture(library, id, bytes) {
   const base = join(dirname(stlPath), stemOf(stlPath));
   for (let sidecar = sidecarFor(stlPath); sidecar; sidecar = sidecarFor(stlPath)) rmSync(sidecar, { force: true });
 
+  // The PDF picture, kept so that removing the custom one brings it back.
+  const pdfPicture = model.customPicture ? (model.pdfPicture ?? null) : (model.picture ?? null);
+  delete model.pdfPicture;
   if (bytes) {
     // A plain write: the STL folder may be a cloud drive, and the page never reads this file.
     writeFileSync(base + extension, bytes);
     model.picture = importPicture(library, model.file, base + extension);
     model.customPicture = true;
+    if (pdfPicture) model.pdfPicture = pdfPicture;
   } else {
-    model.picture = null;
+    model.picture = pdfPicture;
     delete model.customPicture;
   }
   writeFileAtomic(catalogPath, JSON.stringify(catalog));
-  return { ok: true, model: { id: model.id, picture: model.picture, customPicture: Boolean(model.customPicture) } };
+  return { ok: true, model: { id: model.id, picture: model.picture, customPicture: Boolean(model.customPicture), pdfPicture: model.pdfPicture ?? null } };
 }

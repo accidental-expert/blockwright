@@ -13,6 +13,7 @@ import {
   indexVersions,
   libraryUrl,
   modelCode,
+  pictureKind,
   versionsOf
 } from './catalog.js';
 
@@ -234,5 +235,16 @@ describe('isClassicGrid', () => {
     expect(isClassicGrid({ set: 'CLASSIC' })).toBe(true);
     expect(isClassicGrid({ set: 'CD', versionSet: 'CD' })).toBe(false);
     expect(isClassicGrid({ set: 'HG', versionSet: 'HG2' })).toBe(false);
+  });
+});
+
+describe('picture filter', () => {
+  it('tells PDF, custom and missing pictures apart, and keeps the choice in the hash', () => {
+    expect(pictureKind({ picture: 'a.jpg' })).toBe('pdf');
+    expect(pictureKind({ picture: 'b.webp', customPicture: true })).toBe('custom');
+    expect(pictureKind({ picture: null })).toBe('none');
+    const filters = { ...emptyFilters(), picture: 'none' };
+    expect(filtersFromHash(filtersToHash(filters, null)).filters.picture).toBe('none');
+    expect(filtersFromHash('#picture=bogus').filters.picture).toBe('any');
   });
 });

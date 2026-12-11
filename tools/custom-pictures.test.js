@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { customPictureFor, imageExtension, libraryPicturePath, removeUnusedPictures, setCustomPicture, sidecarFor, stlPathFor } from './custom-pictures.js';
+import { createSidecarFinder, customPictureFor, imageExtension, libraryPicturePath, removeUnusedPictures, setCustomPicture, sidecarFor, stlPathFor } from './custom-pictures.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 9]);
@@ -102,11 +102,28 @@ describe('setCustomPicture', () => {
     expect(catalogModel('tower').customPicture).toBeUndefined();
   });
 
-  it('refuses a block with a picture from its set PDF, an unknown block and a file that is not an image', () => {
-    expect(setCustomPicture(library, 'ud-001-wall', JPEG)).toMatchObject({ ok: false, status: 409 });
+  it('replaces a PDF picture, and brings it back when the custom one is removed', () => {
+    const set = setCustomPicture(library, 'ud-001-wall', JPEG);
+    expect(set.model).toMatchObject({ customPicture: true, pdfPicture: 'sets/ud/images/001.jpg' });
+    expect(existsSync(join(source, 'UD', 'UD-001-Wall.jpg'))).toBe(true);
+    setCustomPicture(library, 'ud-001-wall', PNG);
+    expect(catalogModel('ud-001-wall').pdfPicture).toBe('sets/ud/images/001.jpg');
+    const removed = setCustomPicture(library, 'ud-001-wall', null);
+    expect(removed.model).toMatchObject({ picture: 'sets/ud/images/001.jpg', customPicture: false, pdfPicture: null });
+    expect(catalogModel('ud-001-wall').pdfPicture).toBeUndefined();
+  });
+
+  it('refuses an unknown block and a file that is not an image', () => {
     expect(setCustomPicture(library, 'nope', JPEG)).toMatchObject({ ok: false, status: 404 });
     expect(setCustomPicture(library, 'tower', Buffer.from('GIF89a'))).toMatchObject({ ok: false, status: 415 });
-    expect(existsSync(join(source, 'UD', 'UD-001-Wall.jpg'))).toBe(false);
+  });
+
+  it('finds images next to STLs in any letter case, reading each folder once', () => {
+    writeFileSync(join(source, 'Custom Blocks', 'tower.WEBP'), WEBP);
+    const find = createSidecarFinder();
+    expect(find(join(source, 'Custom Blocks', 'tower.stl'))).toBe(join(source, 'Custom Blocks', 'tower.WEBP'));
+    expect(find(join(source, 'UD', 'UD-001-Wall.stl'))).toBeNull();
+    expect(find(join(source, 'Nowhere', 'x.stl'))).toBeNull();
   });
 });
 
