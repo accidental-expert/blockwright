@@ -661,14 +661,14 @@
     <main class="le-main" class:split={show3d}>
       <div class="le-toolbar">
         <div class="segmented" role="group" aria-label="Tool">
-          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move tiles (V)">Select</button>
-          <button type="button" class:active={tool === 'place'} disabled={!brush} onclick={() => (tool = 'place')} title="Place the chosen block (B)">Place</button>
-          <button type="button" class:active={tool === 'erase'} onclick={() => (tool = 'erase')} title="Erase tiles (E)">Erase</button>
+          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move tiles (V)">Select <kbd>V</kbd></button>
+          <button type="button" class:active={tool === 'place'} disabled={!brush} onclick={() => (tool = 'place')} title="Place the chosen block (B)">Place <kbd>B</kbd></button>
+          <button type="button" class:active={tool === 'erase'} onclick={() => (tool = 'erase')} title="Erase tiles (E)">Erase <kbd>E</kbd></button>
         </div>
-        <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)} title="Turn the block (R)">Turn</button>
-        <button class="button ghost small" type="button" onclick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)">Undo</button>
-        <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
-        <button class="button ghost small" type="button" onclick={fitView} title="Fit the layout in view (F)">Fit</button>
+        <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)} title="Turn the block (R)">Turn <kbd>R</kbd></button>
+        <button class="button ghost small" type="button" onclick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)">Undo <kbd>Ctrl Z</kbd></button>
+        <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z or Ctrl+Y)">Redo <kbd>Ctrl Y</kbd></button>
+        <button class="button ghost small" type="button" onclick={fitView} title="Fit the layout in view (F)">Fit <kbd>F</kbd></button>
         <label class="le-check"><input type="checkbox" bind:checked={show3d} /> 3D view</label>
         {#if show3d}<label class="le-check"><input type="checkbox" bind:checked={hideAbove} /> Hide levels above</label>{/if}
         {#if blocks.pending}<span class="muted small">Loading {blocks.pending} blocks…</span>{/if}

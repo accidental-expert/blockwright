@@ -2186,6 +2186,15 @@ svg {
   border-bottom: 1px solid var(--line);
 }
 
+.le-toolbar kbd {
+  margin-left: 0.2rem;
+  padding: 0 0.3rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 0.65rem var(--font);
+  opacity: 0.6;
+}
+
 .le-check {
   display: flex;
   align-items: center;
