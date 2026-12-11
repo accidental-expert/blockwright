@@ -12,7 +12,7 @@
   import { colorizeJob, startColorize } from '../lib/colorize.js';
   import { formatTimeLeft, secondsLeft } from '../lib/colorizeProgress.js';
   import { createViewer } from '../lib/viewer.js';
-  import { saveNotes, savePicture } from '../lib/localApi.js';
+  import { revealBlock, saveNotes, savePicture } from '../lib/localApi.js';
 
   // `versions` lists every version of this block (see versionsOf). `onversion`
   // receives the id of the version the reader picks.
@@ -107,6 +107,13 @@
     await tick();
     notesMessage = 'Saved next to the STL file.';
     notesIsError = false;
+  }
+
+  let revealError = $state('');
+  async function reveal() {
+    revealError = '';
+    const result = await revealBlock(model.id);
+    if (!result.ok) revealError = result.message;
   }
 
   // Uses the 3D view, as the owner has turned it, as the custom picture.
@@ -437,6 +444,10 @@
         <dt>Triangles</dt><dd>{model.triangles.toLocaleString()}</dd>
         <dt>File</dt><dd class="file-name">{fileNameOf(model)} · {formatBytes(model.bytes)}</dd>
       </dl>
+      {#if canEditPictures && !isClassicGrid(model)}
+        <p class="reveal-file"><button class="link" type="button" onclick={reveal} title="Open the folder with this STL in the file manager">Show in folder</button></p>
+        {#if revealError}<p class="error small">{revealError}</p>{/if}
+      {/if}
 
       {#if model.tags.length}
         <ul class="tag-list">

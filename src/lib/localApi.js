@@ -124,3 +124,15 @@ export async function saveNotes(id, notes, name = null) {
     return { ok: false, message: `The catalog server did not answer (${error.message}).` };
   }
 }
+
+// Asks the server to show a block's STL in this computer's file manager.
+// Returns { ok: true } or { ok: false, message }.
+export async function revealBlock(id) {
+  try {
+    const response = await fetch('./api/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}

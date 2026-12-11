@@ -1282,6 +1282,11 @@ svg {
   margin: 0;
 }
 
+.reveal-file {
+  margin: -0.5rem 0 1rem;
+  font-size: 0.85rem;
+}
+
 .block-notes {
   display: flex;
   flex-direction: column;

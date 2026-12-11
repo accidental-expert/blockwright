@@ -8,6 +8,7 @@
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
 //   POST /api/notes     { id, notes, name } saves a block's notes, and a custom block's name
 //                       (see block-notes.js)
+//   POST /api/reveal    { id } shows the block's STL in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
 //   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
@@ -20,11 +21,12 @@
 //   - has an Origin header that matches the server, so other web sites cannot send it
 //   - is JSON, which a cross-site form cannot send without a CORS preflight
 
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validateSettings } from './config.js';
-import { MAX_PICTURE_BYTES, setCustomPicture } from './custom-pictures.js';
+import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
+import { revealFile } from './reveal-file.js';
 import { listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -176,6 +178,28 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
         return send(response, 200, { path: saveLayoutFile(stlFolder, input.path, input.layout) });
       } catch (error) {
         return send(response, 500, { message: `The layout was not saved: ${error.message}` });
+      }
+    }
+
+    if (path === '/reveal') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      try {
+        const library = loadConfig(configPath).libraryFolder;
+        const catalog = JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8'));
+        const model = catalog.models.flatMap((entry) => [entry, ...(entry.alternates ?? [])]).find((entry) => entry.id === input?.id);
+        if (!model) return send(response, 404, { message: 'There is no block with that id in the catalog.' });
+        const result = await revealFile(stlPathFor(library, model.file));
+        return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
+      } catch (error) {
+        return send(response, 500, { message: `The folder was not opened: ${error.message}` });
       }
     }
 
