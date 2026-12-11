@@ -105,21 +105,34 @@ export const cellsFor = (mm) => Math.max(1, Math.round(mm / CELL_MM - 0.25));
 export const MODEL_TURN_OFFSET = 2;
 
 // Blocks whose STL faces differently from the rest of the catalog, with the
-// extra quarter turns they need, by set and number. Each was found by turning
-// it by hand to match dungeonblocksbuilder.com:
-//   MH-040 Big Rock 2, in the official "Canyon Camp" design.
-export const FACING_FIXES = { 'MH-040': 2 };
+// extra quarter turns they need, by set and number. An odd number also swaps
+// the block's width and depth: the builder's model of it lies the other way.
+//   MH-040 Big Rock 2: turned by hand to match the builder in "Canyon Camp".
+//   UD-019 Bridge: seen a quarter turn off in "Redbrand Hideout".
+//   RR-055, RR-076, RR-160, RR-162: overlap their neighbours in the builder's
+//   designs as modelled and fit exactly a quarter turn round. Which way round
+//   they face is not yet checked by eye.
+export const FACING_FIXES = { 'MH-040': 2, 'UD-019': 1, 'RR-055': 1, 'RR-076': 1, 'RR-160': 1, 'RR-162': 1 };
+
+export function facingFix(version) {
+  return version?.number ? (FACING_FIXES[`${version.set}-${version.number}`] ?? 0) : 0;
+}
 
 // The quarter turns to draw a tile's model with; `version` is its catalog version.
 export function drawnTurns(orientation, version = null) {
-  const fix = version?.number ? (FACING_FIXES[`${version.set}-${version.number}`] ?? 0) : 0;
-  return (orientation + MODEL_TURN_OFFSET + fix) % 4;
+  return (orientation + MODEL_TURN_OFFSET + facingFix(version)) % 4;
+}
+
+// The block's width and depth in cells as the builder sees it, before turning.
+function builderCells(version) {
+  const width = cellsFor(version.size[0]);
+  const height = cellsFor(version.size[1]);
+  return facingFix(version) % 2 ? [height, width] : [width, height];
 }
 
 // The cells a tile covers: [width, height] in cells after its quarter turns.
 export function tileSize(version, orientation = 0) {
-  const width = cellsFor(version.size[0]);
-  const height = cellsFor(version.size[1]);
+  const [width, height] = builderCells(version);
   return orientation % 2 ? [height, width] : [width, height];
 }
 
@@ -131,8 +144,7 @@ export function tileSize(version, orientation = 0) {
 // Returns how far the top-left of the covered cells is from the tile's x and y.
 export function anchorOffset(version, orientation = 0) {
   if (!version) return [0, 0];
-  const width = cellsFor(version.size[0]);
-  const height = cellsFor(version.size[1]);
+  const [width, height] = builderCells(version);
   return [
     [0, 0],
     [1 - height, 0],

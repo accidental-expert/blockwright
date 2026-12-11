@@ -184,6 +184,15 @@ describe('drawn turns', () => {
     expect(drawnTurns(0, { set: 'MH', number: '040' })).toBe(0);
     expect(drawnTurns(1, { set: 'MH', number: '039' })).toBe(3);
   });
+
+  it('swaps the cells of a block whose builder model lies the other way', async () => {
+    const { tileSize, anchorOffset, drawnTurns } = await import('./layout.js');
+    const bridge = { set: 'UD', number: '019', size: [105, 35, 45] };
+    expect(tileSize(bridge, 0)).toEqual([1, 3]);
+    expect(tileSize(bridge, 1)).toEqual([3, 1]);
+    expect(anchorOffset(bridge, 1)).toEqual([-2, 0]);
+    expect(drawnTurns(0, bridge)).toBe(3);
+  });
 });
 
 describe('stacking by contact', () => {

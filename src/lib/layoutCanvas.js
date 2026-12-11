@@ -64,7 +64,7 @@ function facing(ctx, view, item) {
   ctx.save();
   ctx.translate(left + width / 2, top + height / 2);
   ctx.rotate((drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2);
-  const [w, h] = item.tile.orientation % 2 ? [height, width] : [width, height];
+  const [w, h] = drawnTurns(item.tile.orientation, item.version) % 2 ? [height, width] : [width, height];
   ctx.beginPath();
   ctx.moveTo(-size, h / 2 - 1);
   ctx.lineTo(size, h / 2 - 1);
