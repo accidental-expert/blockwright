@@ -136,9 +136,14 @@
     return !dirty || totalBlocks === 0 || confirm(`“${layout.title}” has changes that are not saved. Open another layout anyway?`);
   }
 
+  // Messages clear themselves after a minute; a new message starts the minute again.
+  const MESSAGE_MS = 60_000;
+  let messageTimer = null;
   function say(text, isError = false) {
     message = text;
     messageIsError = isError;
+    clearTimeout(messageTimer);
+    if (text) messageTimer = setTimeout(() => (message = ''), MESSAGE_MS);
   }
 
   // ---- Files ----
@@ -332,6 +337,7 @@
     return () => {
       observer.disconnect();
       blocks.destroy();
+      clearTimeout(messageTimer);
     };
   });
 
