@@ -72,9 +72,8 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     if (geometry) return geometry;
     geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(block.triangles, 3));
-    const { min, max } = block.box;
-    // Centred on its box in x and y, standing on z = 0.
-    geometry.translate(-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]);
+    // Centred on what it stands on (see footprintCenter), standing on z = 0.
+    geometry.translate(-block.center[0], -block.center[1], -block.box.min[2]);
     geometry.computeVertexNormals();
     geometries.set(id, geometry);
     return geometry;

@@ -3,16 +3,17 @@
 
 import { SvelteMap } from 'svelte/reactivity';
 import { libraryUrl } from './catalog.js';
-import { surfaceMaps } from './layout.js';
+import { footprintCenter, surfaceMaps } from './layout.js';
 import { parseStl } from './stl.js';
 import { createTopViewRenderer } from './topView.js';
 
 const PARALLEL = 4;
 
 // Returns:
-//   blocks    SvelteMap of version id -> { triangles, box, top, surface } once loaded, where
+//   blocks    SvelteMap of version id -> { triangles, box, center, top, surface } once loaded, where
 //             box is { min: [x, y, z], max: [x, y, z] } and top is an ImageBitmap
 //             looking straight down with +Y up, square, around the box centre,
+//             center is the [x, y] that goes over the middle of its cells (see footprintCenter),
 //             and surface is its top and bottom surfaces, for stacking (see surfaceMaps)
 //   errors    SvelteMap of version id -> message
 //   load(version)   queues a block; asking again does nothing
@@ -47,7 +48,8 @@ export function createLayoutBlocks() {
       return renderer.render(triangles);
     }));
     const top = await createImageBitmap(blob);
-    return { triangles, box: { min, max }, top, surface: surfaceMaps(triangles, { min, max }) };
+    const center = footprintCenter(triangles, { min, max });
+    return { triangles, box: { min, max }, center, top, surface: surfaceMaps(triangles, { min, max }, center) };
   }
 
   function pump() {

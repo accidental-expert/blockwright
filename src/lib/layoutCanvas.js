@@ -34,7 +34,12 @@ function drawTile(ctx, view, item, block, colorFor) {
     ctx.save();
     ctx.translate(left + width / 2, top + height / 2);
     ctx.rotate((drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2);
-    ctx.drawImage(block.top, -side / 2, -side / 2, side, side);
+    // The picture is centred on the box; the block's footprint centre goes over its cells.
+    // The picture has +y up, so a model y offset is drawn upside down.
+    const scale = view.cell / CELL_MM;
+    const offsetX = ((min[0] + max[0]) / 2 - block.center[0]) * scale;
+    const offsetY = -((min[1] + max[1]) / 2 - block.center[1]) * scale;
+    ctx.drawImage(block.top, offsetX - side / 2, offsetY - side / 2, side, side);
     ctx.restore();
     return;
   }

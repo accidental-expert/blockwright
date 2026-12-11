@@ -281,22 +281,43 @@ export function buildList(placed) {
 // Levels are stacked in order: a tile sits on the highest tile below it, sunk
 // into that tile's socket. Tiles in the same level do not stack on each other.
 // A block's top and bottom surfaces, sampled every SURFACE_STEP_MM on a grid
-// centred on its box (the 3D view centres each model the same way), with z
+// centred on its footprintCenter (the 3D view centres each model the same way), with z
 // from the bottom of its box:
 //   { half, size, top: Float32Array, bottom: Float32Array }
-// Sample (i, j), for i and j from -half to half, is at (i, j) * SURFACE_STEP_MM
-// and is stored at (j + half) * size + (i + half); NaN where the block has
-// nothing above or below that point.
+// Sample (i, j), for i and j from -half to half - 1, is at (i + 0.5, j + 0.5)
+// * SURFACE_STEP_MM and is stored at (j + half) * size + (i + half); NaN where
+// the block has nothing above or below that point. The half-step offset keeps
+// samples off the round-number edges of pegs and sockets, where a sample on a
+// wall's edge would seem to touch.
 // `triangles` is a flat array of x, y, z; `box` its { min, max }.
 export const SURFACE_STEP_MM = 1;
 const EDGE_GAP_MM = 0.75;
 
-export function surfaceMaps(triangles, box) {
+// The point of a block that sits over the middle of its cells: the middle of
+// what it stands on (its pegs, or its flat bottom), the lowest BASE_MM of it.
+// Usually the middle of its box too, but not when something sticks out past
+// its cells on one side, such as IS-115 Machine Gun's barrel (3.5 mm off).
+const BASE_MM = 3;
+export function footprintCenter(triangles, box) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < triangles.length; i += 3) {
+    if (triangles[i + 2] > box.min[2] + BASE_MM) continue;
+    minX = Math.min(minX, triangles[i]);
+    maxX = Math.max(maxX, triangles[i]);
+    minY = Math.min(minY, triangles[i + 1]);
+    maxY = Math.max(maxY, triangles[i + 1]);
+  }
+  if (!Number.isFinite(minX)) return [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2];
+  return [(minX + maxX) / 2, (minY + maxY) / 2];
+}
+
+// `center` is the block's footprintCenter: the maps are centred on it, as the 3D view centres the model.
+export function surfaceMaps(triangles, box, center = footprintCenter(triangles, box)) {
   const { min, max } = box;
-  const centerX = (min[0] + max[0]) / 2;
-  const centerY = (min[1] + max[1]) / 2;
-  const half = Math.ceil(Math.max(max[0] - min[0], max[1] - min[1]) / 2 / SURFACE_STEP_MM);
-  const size = half * 2 + 1;
+  const [centerX, centerY] = center;
+  const reach = Math.max(centerX - min[0], max[0] - centerX, centerY - min[1], max[1] - centerY);
+  const half = Math.ceil(reach / SURFACE_STEP_MM);
+  const size = half * 2;
   const top = new Float32Array(size * size).fill(NaN);
   const bottom = new Float32Array(size * size).fill(NaN);
   for (let t = 0; t < triangles.length; t += 9) {
@@ -305,14 +326,15 @@ export function surfaceMaps(triangles, box) {
     const x2 = (triangles[t + 6] - centerX) / SURFACE_STEP_MM, y2 = (triangles[t + 7] - centerY) / SURFACE_STEP_MM, z2 = triangles[t + 8] - min[2];
     const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
     if (Math.abs(den) < 1e-12) continue; // seen edge-on from above
-    const fromI = Math.max(-half, Math.ceil(Math.min(x0, x1, x2) - 1e-6));
-    const toI = Math.min(half, Math.floor(Math.max(x0, x1, x2) + 1e-6));
-    const fromJ = Math.max(-half, Math.ceil(Math.min(y0, y1, y2) - 1e-6));
-    const toJ = Math.min(half, Math.floor(Math.max(y0, y1, y2) + 1e-6));
+    const fromI = Math.max(-half, Math.ceil(Math.min(x0, x1, x2) - 0.5 - 1e-6));
+    const toI = Math.min(half - 1, Math.floor(Math.max(x0, x1, x2) - 0.5 + 1e-6));
+    const fromJ = Math.max(-half, Math.ceil(Math.min(y0, y1, y2) - 0.5 - 1e-6));
+    const toJ = Math.min(half - 1, Math.floor(Math.max(y0, y1, y2) - 0.5 + 1e-6));
     for (let j = fromJ; j <= toJ; j++) {
       for (let i = fromI; i <= toI; i++) {
-        const a = ((y1 - y2) * (i - x2) + (x2 - x1) * (j - y2)) / den;
-        const b = ((y2 - y0) * (i - x2) + (x0 - x2) * (j - y2)) / den;
+        const px = i + 0.5, py = j + 0.5;
+        const a = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / den;
+        const b = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / den;
         const c = 1 - a - b;
         if (a < -1e-6 || b < -1e-6 || c < -1e-6) continue;
         const z = a * z0 + b * z1 + c * z2;
@@ -322,40 +344,14 @@ export function surfaceMaps(triangles, box) {
       }
     }
   }
-  return { half, size, top: erode(top, size), bottom: erode(bottom, size) };
+  return { half, size, top, bottom };
 }
 
-// A sample on the edge of a peg, a socket or a step can catch the wall's top
-// or bottom edge and seem to touch where nothing does. So a sample next to
-// empty space, or next to a sudden step (more than STEP_EDGE_MM in one
-// sample), is left out. Gentle slopes, such as bevelled edges, are kept.
-const STEP_EDGE_MM = 3;
-function erode(map, size) {
-  const out = new Float32Array(map.length).fill(NaN);
-  for (let j = 1; j < size - 1; j++) {
-    for (let i = 1; i < size - 1; i++) {
-      const value = map[j * size + i];
-      if (value !== value) continue;
-      let keep = true;
-      for (let dj = -1; dj <= 1 && keep; dj++) {
-        for (let di = -1; di <= 1; di++) {
-          const near = map[(j + dj) * size + i + di];
-          if (!(Math.abs(near - value) <= STEP_EDGE_MM)) {
-            keep = false;
-            break;
-          }
-        }
-      }
-      if (keep) out[j * size + i] = value;
-    }
-  }
-  return out;
-}
 
 // A plain box of the block's size, for a block whose STL is still loading.
 function boxSurface(item) {
   const half = Math.floor((Math.min(item.width, item.height) * CELL_MM) / 2 / SURFACE_STEP_MM) - 1;
-  const size = half * 2 + 1;
+  const size = half * 2;
   return { half, size, top: new Float32Array(size * size).fill(item.version?.size[2] ?? 0), bottom: new Float32Array(size * size).fill(0), plain: true };
 }
 
@@ -380,9 +376,9 @@ export function stackHeights(placed, surfaceFor = () => null) {
     // not held up by the edge of the tile beside it.
     const reachX = (item.width * CELL_MM) / 2 - EDGE_GAP_MM;
     const reachY = (item.height * CELL_MM) / 2 - EDGE_GAP_MM;
-    for (let j = -half; j <= half; j++) {
-      for (let i = -half; i <= half; i++) {
-        let u = i, v = j;
+    for (let j = -half; j < half; j++) {
+      for (let i = -half; i < half; i++) {
+        let u = i + 0.5, v = j + 0.5;
         for (let turn = 0; turn < turns; turn++) [u, v] = [v, -u];
         if (Math.abs(u * SURFACE_STEP_MM) > reachX || Math.abs(v * SURFACE_STEP_MM) > reachY) continue;
         // Every tile's samples land on one lattice of whole steps, whatever its centre.

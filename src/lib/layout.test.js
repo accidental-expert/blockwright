@@ -233,14 +233,22 @@ describe('stacking by contact', () => {
     expect(await stand(socket(10))).toBeCloseTo(10);
   });
 
-  it('maps top and bottom surfaces, leaving out the edges of steps', async () => {
+  it('maps top and bottom surfaces on samples between whole millimetres', async () => {
     const { surfaceMaps } = await import('./layout.js');
     const { half, size, top, bottom } = surfaceMaps(pegged.triangles, pegged.box);
-    const at = (x, y) => (y + half) * size + (x + half);
+    // Sample (i, j) is at (i + 0.5, j + 0.5) mm from the centre.
+    const at = (i, j) => (j + half) * size + (i + half);
     expect(top[at(0, 0)]).toBeCloseTo(50);
     expect(bottom[at(0, 0)]).toBeCloseTo(0);
-    expect(bottom[at(15, 0)]).toBeCloseTo(12);
-    expect(Number.isNaN(bottom[at(12, 0)])).toBe(true);
+    expect(bottom[at(11, 0)]).toBeCloseTo(0); // 11.5 mm out: still on the peg
+    expect(bottom[at(12, 0)]).toBeCloseTo(12); // 12.5 mm out: under the body
+  });
+
+  it('centres a block on what it stands on, not on its box', async () => {
+    const { footprintCenter } = await import('./layout.js');
+    // A 35 mm block with a part sticking out 7 mm on +y above its bottom.
+    const block = mesh(rect(-17.5, -17.5, 17.5, 17.5, 0), rect(-17.5, -17.5, 17.5, 24.5, 50));
+    expect(footprintCenter(block.triangles, block.box)).toEqual([0, 0]);
   });
 });
 
