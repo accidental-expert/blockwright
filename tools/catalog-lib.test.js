@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { attachAlternates, footprintFor, heightFor, isAlternateSet, matchPictures, nameWords, parseFileName, purposesFor, slugify, stlStats, tagsFor } from './catalog-lib.js';
-import { classicGridAlternate, classicGridPath, fileMapFor, findSetPdfs, parseArgs, resolveDuplicates } from './build-library.js';
+import { classicGridAlternate, classicGridPath, fileMapFor, findSetPdfs, inNoLogoFolder, parseArgs, resolveDuplicates } from './build-library.js';
 
 // Builds a binary STL: 80-byte header, triangle count, 50 bytes per triangle.
 function binaryStl(triangles, header = 'binary') {
@@ -401,6 +401,15 @@ describe('findSetPdfs', () => {
       ['AA', '/src/ToBuild/AA-PDF.pdf'],
       ['BB', '/src/Sets/BB/BB PDF.pdf']
     ]);
+  });
+});
+
+describe('inNoLogoFolder', () => {
+  it('is true for files in a No Logo folder, and false for the folder name in the file name or elsewhere', () => {
+    expect(inNoLogoFolder('Ultimate Dungeon, The/No Logo Unsupported/UD-001-Wall.stl')).toBe(true);
+    expect(inNoLogoFolder('Lost Cave/LC-No Logo/LC-Level Grid 1X1.stl')).toBe(true);
+    expect(inNoLogoFolder('Ultimate Dungeon, The/Extras/Unsupported/UD-001-Wall.stl')).toBe(false);
+    expect(inNoLogoFolder('Ultimate Dungeon, The/UD-No Logo-101-Wall Round Angle.stl')).toBe(false);
   });
 });
 

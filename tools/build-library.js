@@ -163,6 +163,12 @@ export function findSetPdfs(sets, source, pdfPaths, { stored = () => null, score
   return found;
 }
 
+// True when a file sits in a "No Logo" folder, such as "Ultimate Dungeon, The/No Logo Unsupported/UD-001-Wall.stl".
+// Some sets name their No Logo files without "NL", so the folder says it instead.
+export function inNoLogoFolder(relativePath) {
+  return relativePath.split(/[\\/]/).slice(0, -1).some((folder) => /\bno logo\b/i.test(folder));
+}
+
 // Reads the stored measurements (see write-stored-data.js), or returns null.
 export function loadStoredMeasurements(path = STORED_MEASUREMENTS) {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
@@ -535,6 +541,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   let copied = 0;
   for (const file of files) {
     file.parsed = parseFileName(file.fileName);
+    if (!file.parsed.noLock && inNoLogoFolder(relative(source, file.path))) file.parsed = { ...file.parsed, noLock: true };
     const set = setForCode(file.parsed.set);
     file.libraryPath = `sets/${set.slug}/stl/${file.libraryName}`;
     if (copy && !dryRun && copyIfChanged(file.path, join(library, file.libraryPath))) {
