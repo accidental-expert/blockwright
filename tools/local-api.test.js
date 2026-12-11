@@ -203,3 +203,21 @@ describe('POST /api/picture', () => {
     expect((await postPicture({ id: 'mt1-001-ground', image })).status).toBe(409);
   });
 });
+
+describe('POST /api/reveal for a layout', () => {
+  beforeEach(() => {
+    writeFileSync(configPath, JSON.stringify({ stlFolder, libraryFolder: join(root, 'library') }));
+  });
+
+  const postReveal = (body, overrides = {}) => call({ method: 'POST', url: '/reveal', headers: GOOD_HEADERS, body: JSON.stringify(body), ...overrides });
+
+  it('only shows layout files inside the layout folders', async () => {
+    expect((await postReveal({ layout: '../dblocks.config.json' })).status).toBe(404);
+    expect((await postReveal({ layout: 'Layouts/../../secret.json' })).status).toBe(404);
+    expect((await postReveal({ layout: 'Layouts/map.txt' })).status).toBe(404);
+  });
+
+  it('refuses other sites', async () => {
+    expect((await postReveal({ layout: 'Layouts/map.json' }, { headers: { ...GOOD_HEADERS, origin: 'http://evil.example' } })).status).toBe(403);
+  });
+});

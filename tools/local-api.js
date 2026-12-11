@@ -8,7 +8,8 @@
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
 //   POST /api/notes     { id, notes, name, tags } saves a block's notes and tags, and a custom block's name
 //                       (see block-notes.js)
-//   POST /api/reveal    { id } shows the block's STL in this computer's file manager
+//   POST /api/reveal    { id } or { layout: path } shows the block's STL, or a layout file,
+//                       in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
 //   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
@@ -27,7 +28,7 @@ import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validat
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { revealFile } from './reveal-file.js';
-import { listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
+import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 // Base64 makes an image a third larger.
@@ -192,6 +193,13 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
         return send(response, 400, { message: 'The request was not valid JSON.' });
       }
       try {
+        if (typeof input?.layout === 'string') {
+          // Only a layout file inside the STL folder's layout folders (see layout-files.js).
+          const file = layoutPath(loadConfig(configPath).stlFolder, input.layout);
+          if (!file) return send(response, 404, { message: 'That is not a layout file.' });
+          const result = await revealFile(file);
+          return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
+        }
         const library = loadConfig(configPath).libraryFolder;
         const catalog = JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8'));
         const model = catalog.models.flatMap((entry) => [entry, ...(entry.alternates ?? [])]).find((entry) => entry.id === input?.id);

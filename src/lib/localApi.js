@@ -127,9 +127,18 @@ export async function saveNotes(id, notes, name = null, tags = []) {
 
 // Asks the server to show a block's STL in this computer's file manager.
 // Returns { ok: true } or { ok: false, message }.
-export async function revealBlock(id) {
+export function revealBlock(id) {
+  return reveal({ id });
+}
+
+// Shows a layout file (a path from listLayoutFiles or saveLayoutFile) in the file manager.
+export function revealLayout(path) {
+  return reveal({ layout: path });
+}
+
+async function reveal(request) {
   try {
-    const response = await fetch('./api/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    const response = await fetch('./api/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) });
     const body = await response.json().catch(() => ({}));
     return response.ok ? { ok: true } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
   } catch (error) {

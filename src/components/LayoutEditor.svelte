@@ -31,7 +31,7 @@
   } from '../lib/layout.js';
   import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
-  import { listLayoutFiles, readLayoutFile, saveLayoutFile } from '../lib/localApi.js';
+  import { listLayoutFiles, readLayoutFile, saveLayoutFile, revealLayout } from '../lib/localApi.js';
 
   // `initialPath` opens a layout file from the STL folder instead of the draft.
   let { catalog, hasServer = false, initialPath = null, onclose, onqueue } = $props();
@@ -140,8 +140,11 @@
   // Messages clear themselves after a minute; a new message starts the minute again.
   const MESSAGE_MS = 60_000;
   let messageTimer = null;
-  function say(text, isError = false) {
+  // A layout file the message can show in the file manager, or null.
+  let messageFile = $state(null);
+  function say(text, isError = false, file = null) {
     message = text;
+    messageFile = file;
     messageIsError = isError;
     clearTimeout(messageTimer);
     if (text) messageTimer = setTimeout(() => (message = ''), MESSAGE_MS);
@@ -202,7 +205,7 @@
     const copied = filePath && !filePath.startsWith('Layouts/');
     filePath = result.path;
     dirty = false;
-    say(copied ? `Saved a copy to ${result.path}. The builder design is unchanged.` : `Saved to ${result.path}.`);
+    say(copied ? `Saved a copy to ${result.path}. The builder design is unchanged.` : `Saved to ${result.path}.`, false, result.path);
     refreshFiles();
   }
 
@@ -601,7 +604,9 @@
   </header>
 
   {#if message}
-    <p class="le-message" class:error={messageIsError} role="status">{message} <button class="link" type="button" onclick={() => (message = '')}>Dismiss</button></p>
+    <p class="le-message" class:error={messageIsError} role="status">{message}
+      {#if messageFile}<button class="link" type="button" onclick={async () => { const result = await revealLayout(messageFile); if (!result.ok) say(result.message, true); }}>Show in folder</button>{/if}
+      <button class="link" type="button" onclick={() => (message = '')}>Dismiss</button></p>
   {/if}
 
   {#if filesOpen}
