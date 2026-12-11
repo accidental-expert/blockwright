@@ -180,7 +180,9 @@ describe('editing', () => {
 describe('drawn turns', () => {
   it('draws models a half turn from the builder orientation', async () => {
     const { drawnTurns } = await import('./layout.js');
-    expect([0, 1, 2, 3].map(drawnTurns)).toEqual([2, 3, 0, 1]);
+    expect([0, 1, 2, 3].map((o) => drawnTurns(o))).toEqual([2, 3, 0, 1]);
+    expect(drawnTurns(0, { set: 'MH', number: '040' })).toBe(0);
+    expect(drawnTurns(1, { set: 'MH', number: '039' })).toBe(3);
   });
 });
 

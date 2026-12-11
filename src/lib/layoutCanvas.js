@@ -33,7 +33,7 @@ function drawTile(ctx, view, item, block, colorFor) {
     const side = (Math.max(max[0] - min[0], max[1] - min[1]) / CELL_MM) * view.cell;
     ctx.save();
     ctx.translate(left + width / 2, top + height / 2);
-    ctx.rotate((drawnTurns(item.tile.orientation) * Math.PI) / 2);
+    ctx.rotate((drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2);
     ctx.drawImage(block.top, -side / 2, -side / 2, side, side);
     ctx.restore();
     return;
@@ -63,7 +63,7 @@ function facing(ctx, view, item) {
   const size = Math.min(8, view.cell / 5);
   ctx.save();
   ctx.translate(left + width / 2, top + height / 2);
-  ctx.rotate((drawnTurns(item.tile.orientation) * Math.PI) / 2);
+  ctx.rotate((drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2);
   const [w, h] = item.tile.orientation % 2 ? [height, width] : [width, height];
   ctx.beginPath();
   ctx.moveTo(-size, h / 2 - 1);

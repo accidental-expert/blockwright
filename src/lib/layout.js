@@ -104,9 +104,16 @@ export const cellsFor = (mm) => Math.max(1, Math.round(mm / CELL_MM - 0.25));
 // the builder's values, so designs go to and from the builder unchanged.
 export const MODEL_TURN_OFFSET = 2;
 
-// The quarter turns to draw a tile's model with.
-export function drawnTurns(orientation) {
-  return (orientation + MODEL_TURN_OFFSET) % 4;
+// Blocks whose STL faces differently from the rest of the catalog, with the
+// extra quarter turns they need, by set and number. Each was found by turning
+// it by hand to match dungeonblocksbuilder.com:
+//   MH-040 Big Rock 2, in the official "Canyon Camp" design.
+export const FACING_FIXES = { 'MH-040': 2 };
+
+// The quarter turns to draw a tile's model with; `version` is its catalog version.
+export function drawnTurns(orientation, version = null) {
+  const fix = version?.number ? (FACING_FIXES[`${version.set}-${version.number}`] ?? 0) : 0;
+  return (orientation + MODEL_TURN_OFFSET + fix) % 4;
 }
 
 // The cells a tile covers: [width, height] in cells after its quarter turns.
@@ -307,7 +314,7 @@ export function stackHeights(placed, surfaceFor = () => null) {
   function eachSample(item, surface, visit) {
     const { half, size } = surface;
     // The 3D view turns the model clockwise, seen from above, by drawnTurns; y is up in the model.
-    const turns = drawnTurns(item.tile.orientation);
+    const turns = drawnTurns(item.tile.orientation, item.version);
     const centerX = (item.x + item.width / 2) * CELL_MM;
     const centerY = -(item.y + item.height / 2) * CELL_MM;
     // Only the tile's own cells, a little inside their edges, so a tile is

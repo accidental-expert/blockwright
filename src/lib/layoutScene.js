@@ -83,7 +83,7 @@ export function createLayoutScene(element) {
       mesh.position.x = centerX;
       mesh.position.y = centerY;
       mesh.position.z += heights[i];
-      mesh.rotation.z = (-drawnTurns(item.tile.orientation) * Math.PI) / 2;
+      mesh.rotation.z = (-drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2;
       group.add(mesh);
     });
     bounds = new THREE.Box3().setFromObject(group);
