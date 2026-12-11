@@ -114,8 +114,14 @@ export const MODEL_TURN_OFFSET = 2;
 //   they face is not yet checked by eye.
 export const FACING_FIXES = { 'MH-040': 2, 'UD-019': 1, 'RR-055': 1, 'RR-076': 1, 'RR-160': 1, 'RR-162': 1 };
 
+// Whole sets whose STLs face the other way from the rest, found the same way:
+//   LC The Lost Cave: nearly every tile a half turn off in "Redbrand Hideout".
+// A block's own entry in FACING_FIXES replaces its set's.
+export const SET_FACING_FIXES = { LC: 2 };
+
 export function facingFix(version) {
-  return version?.number ? (FACING_FIXES[`${version.set}-${version.number}`] ?? 0) : 0;
+  if (!version) return 0;
+  return (version.number ? FACING_FIXES[`${version.set}-${version.number}`] : undefined) ?? SET_FACING_FIXES[version.set] ?? 0;
 }
 
 // The quarter turns to draw a tile's model with; `version` is its catalog version.

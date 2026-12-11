@@ -192,6 +192,7 @@ describe('drawn turns', () => {
     expect(tileSize(bridge, 1)).toEqual([3, 1]);
     expect(anchorOffset(bridge, 1)).toEqual([-2, 0]);
     expect(drawnTurns(0, bridge)).toBe(3);
+    expect(drawnTurns(0, { set: 'LC', number: '010', size: [35, 35, 50] })).toBe(0);
   });
 });
 
