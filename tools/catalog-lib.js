@@ -1,9 +1,10 @@
 // Pure functions that turn source files into catalog entries.
 // build-library.js does the file system work and calls these.
 
-import { ALTERNATE_SETS, BASICS, FILE_OVERRIDES, SETS } from './sets.js';
+import { ALTERNATE_SETS, BASICS, CUSTOM, FILE_OVERRIDES, SETS } from './sets.js';
 
 const SET_BY_CODE = new Map([...SETS, ...ALTERNATE_SETS].map((set) => [set.code, set]));
+const SPECIAL_SETS = new Map([CUSTOM].map((set) => [set.code, set]));
 
 // Parses an STL file name into its set, number, lock style and display name.
 //
@@ -41,7 +42,13 @@ export function parseFileName(fileName) {
 }
 
 export function setForCode(code) {
-  return SET_BY_CODE.get(code) ?? BASICS;
+  return SET_BY_CODE.get(code) ?? SPECIAL_SETS.get(code) ?? BASICS;
+}
+
+// True when a file's first folder below the STL folder is the custom blocks folder.
+export function inCustomFolder(relativePath) {
+  const folders = relativePath.split(/[\\/]/).slice(0, -1);
+  return folders.length > 0 && CUSTOM.folder.test(folders[0]);
 }
 
 // True when the set code belongs to an alternate set, such as HG2.

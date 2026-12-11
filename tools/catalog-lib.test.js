@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { attachAlternates, footprintFor, heightFor, isAlternateSet, matchPictures, nameWords, parseFileName, purposesFor, slugify, stlStats, tagsFor } from './catalog-lib.js';
+import { attachAlternates, footprintFor, heightFor, inCustomFolder, isAlternateSet, matchPictures, nameWords, parseFileName, purposesFor, setForCode, slugify, stlStats, tagsFor } from './catalog-lib.js';
 import { classicGridAlternate, classicGridPath, fileMapFor, findSetPdfs, inNoLogoFolder, parseArgs, resolveDuplicates } from './build-library.js';
 
 // Builds a binary STL: 80-byte header, triangle count, 50 bytes per triangle.
@@ -401,6 +401,19 @@ describe('findSetPdfs', () => {
       ['AA', '/src/ToBuild/AA-PDF.pdf'],
       ['BB', '/src/Sets/BB/BB PDF.pdf']
     ]);
+  });
+});
+
+describe('inCustomFolder', () => {
+  it('is true only below a Custom Blocks folder at the top of the STL folder', () => {
+    expect(inCustomFolder('Custom Blocks/reddit/MyWall1.stl')).toBe(true);
+    expect(inCustomFolder('Custom Blocks/tower.stl')).toBe(true);
+    expect(inCustomFolder('Haunted Graveyard/Extras/Basic Elements/Unsupported/Key.stl')).toBe(false);
+    expect(inCustomFolder('Pirate Ship/Custom Blocks/Thing.stl')).toBe(false);
+    expect(inCustomFolder('Custom Blocks.stl')).toBe(false);
+  });
+  it('has its own set', () => {
+    expect(setForCode('CUSTOM').name).toBe('Custom Blocks');
   });
 });
 

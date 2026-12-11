@@ -49,6 +49,9 @@ export const ALTERNATE_SETS = [
 // Grids, borders, keys and adaptors that are not part of one set.
 export const BASICS = { code: 'BASE', name: 'Bases & Grids', slug: 'basics', scale: 'standard', pdf: null };
 
+// Blocks made by the owner or the community, kept in a "Custom Blocks" folder at the top of the STL folder.
+export const CUSTOM = { code: 'CUSTOM', name: 'Custom Blocks', slug: 'custom', scale: 'standard', pdf: null, folder: /^custom blocks?$/i };
+
 // Files whose names do not follow the "<SET>-<number>-<name>" pattern but belong to a set.
 export const FILE_OVERRIDES = {
   'Torture Bed fixed.stl': { set: 'UD', number: '061', noLock: false, name: 'Torture Bed (fixed)' },

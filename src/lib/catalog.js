@@ -169,7 +169,7 @@ export function formatSize(size) {
 // A classic grid version has `codeSet`, and shows its XL block's code, such as "CD-013".
 export function modelCode(model) {
   const set = model.codeSet ?? model.versionSet ?? model.set;
-  return model.number ? `${set}-${model.number}` : set === 'BASE' ? '' : set;
+  return model.number ? `${set}-${model.number}` : set === 'BASE' || set === 'CUSTOM' ? '' : set;
 }
 
 // URLs in the library contain spaces and other characters, so each path part is encoded.

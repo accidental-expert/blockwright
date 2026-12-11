@@ -39,6 +39,7 @@
   --set-MN: #9cc8e0;
   --set-MJ: #2f8f4e;
   --set-BASE: #8a8a8a;
+  --set-CUSTOM: #b07cc6;
   color-scheme: dark;
 }
 
@@ -428,6 +429,7 @@ svg {
 [data-set='MJ'] { --set-color: var(--set-MJ); }
 [data-set='MN'] { --set-color: var(--set-MN); }
 [data-set='BASE'] { --set-color: var(--set-BASE); }
+[data-set='CUSTOM'] { --set-color: var(--set-CUSTOM); }
 
 .chips {
   display: flex;

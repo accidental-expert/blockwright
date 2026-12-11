@@ -46,6 +46,7 @@ import {
   attachAlternates,
   footprintFor,
   heightFor,
+  inCustomFolder,
   HEIGHTS,
   isAlternateSet,
   matchPictures,
@@ -63,7 +64,7 @@ import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positio
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { convertBlocks } from './regrid-pool.js';
 import { METHOD_VERSION } from './regrid.js';
-import { ALTERNATE_SETS, BASICS, CLASSIC_GRID, SETS } from './sets.js';
+import { ALTERNATE_SETS, BASICS, CLASSIC_GRID, CUSTOM, SETS } from './sets.js';
 
 const toolsDir = dirname(fileURLToPath(import.meta.url));
 export const STORED_MEASUREMENTS = join(toolsDir, 'stored', 'measurements.json');
@@ -542,6 +543,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   for (const file of files) {
     file.parsed = parseFileName(file.fileName);
     if (!file.parsed.noLock && inNoLogoFolder(relative(source, file.path))) file.parsed = { ...file.parsed, noLock: true };
+    if (file.parsed.set === BASICS.code && inCustomFolder(relative(source, file.path))) file.parsed = { ...file.parsed, set: CUSTOM.code };
     const set = setForCode(file.parsed.set);
     file.libraryPath = `sets/${set.slug}/stl/${file.libraryName}`;
     if (copy && !dryRun && copyIfChanged(file.path, join(library, file.libraryPath))) {
@@ -640,11 +642,11 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     classicSources[alternate.file] = files.find((file) => file.libraryPath === entry.file).path;
   }
 
-  // Sets appear in the order of SETS, with the basics last.
-  const setOrder = new Map([...SETS, BASICS].map((set, index) => [set.code, index]));
+  // Sets appear in the order of SETS, then the basics, then custom blocks.
+  const setOrder = new Map([...SETS, BASICS, CUSTOM].map((set, index) => [set.code, index]));
   entries.sort((a, b) => setOrder.get(a.set) - setOrder.get(b.set) || (a.number ?? '999').localeCompare(b.number ?? '999') || a.name.localeCompare(b.name));
 
-  const allSets = [...SETS, BASICS];
+  const allSets = [...SETS, BASICS, CUSTOM];
   const catalog = {
     generated: new Date().toISOString(),
     sets: allSets
