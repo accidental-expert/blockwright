@@ -248,10 +248,6 @@
     </label>
 
     <div class="topbar-actions">
-      <button class="button ghost grid-button" type="button" onclick={() => openGenerator(GENERATORS[0])} aria-label="Make a grid">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" /></svg>
-        <span>Make a grid</span>
-      </button>
       <button class="button ghost grid-button" type="button" onclick={() => (layoutOpen = true)} disabled={!catalog} aria-label="Map builder">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg>
         <span>Map builder</span>
@@ -259,6 +255,10 @@
       <button class="button ghost grid-button" type="button" onclick={() => (mergeOpen = true)} disabled={!catalog} aria-label="Merge blocks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v6H4zM6 14V8h5v6M13 14V5h5v9" /></svg>
         <span>Merge blocks</span>
+      </button>
+      <button class="button ghost grid-button" type="button" onclick={() => openGenerator(GENERATORS[0])} aria-label="Make a grid">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" /></svg>
+        <span>Make a grid</span>
       </button>
       {#if local && !showSetup}
         <button class="button ghost" type="button" onclick={() => (settingsOpen = true)}>Settings</button>
