@@ -161,7 +161,7 @@ export const FACING_FIXES = {
   'UD-073': 1,
   'UD-101': 1,
   'UD-106': 1,
-  'UD-055': 1, // read as the Angle extra, a quarter turn in "Duergar Outpost"; recheck as the Prison Cell Wall
+  'UD-055': 0, // Prison Cell Wall: as drawn, from "Redbrand Hideout" turned by hand (3 tiles)
   'UD-056': 1,
   // In "ATTACK SPACESHIP" turned by hand, these IS blocks were left as they
   // were while the rest of the set needed a half turn (see SET_FACING_FIXES).
