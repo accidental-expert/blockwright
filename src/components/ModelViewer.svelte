@@ -7,7 +7,7 @@
   // lib/colorize.js). The colored versions are PLY files that the same viewer
   // shows; the reader switches between plain, full color and filaments, and the
   // standard and classic grid versions keep their colors.
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { fileNameOf, formatBytes, formatSize, isClassicGrid, libraryUrl, modelCode } from '../lib/catalog.js';
   import { colorizeJob, startColorize } from '../lib/colorize.js';
   import { formatTimeLeft, secondsLeft } from '../lib/colorizeProgress.js';
@@ -100,10 +100,13 @@
       notesIsError = true;
       return;
     }
+    // Fill the boxes again only once the catalog has the saved notes; filling them
+    // from the block as it was before the save blanked them.
+    await onpicture?.();
+    notesFor = null;
+    await tick();
     notesMessage = 'Saved next to the STL file.';
     notesIsError = false;
-    notesFor = null;
-    await onpicture?.();
   }
 
   // Uses the 3D view, as the owner has turned it, as the custom picture.
