@@ -42,11 +42,20 @@ const LEVEL_GRID = /level grid\D*(\d)\s*x\s*(\d)\s*$/i;
 // the codes on the files, the codes of identical files the catalog dropped
 // (aliases), the alternate sets' codes (such as "HG2-035"), level grids by
 // size, and BUILDER_CODES.
+// Codes two blocks share, with the block the builder means. UD-055 is the
+// flat Prison Cell Wall; the "Prison Cell Angle" numbered 055 is an extra
+// (the set's own angle is UD-056).
+export const SHARED_CODES = { 'UD-055': 'ud-055-prison-cell-wall' };
+
 export function codeIndex(catalog) {
   const index = new Map();
   const add = (code, version) => {
     if (code && !index.has(code)) index.set(code, version);
   };
+  for (const model of catalog.models) {
+    const code = model.number && `${model.set}-${model.number}`;
+    if (code && SHARED_CODES[code] === model.id) add(code, versionsOf(model)[0]);
+  }
   for (const model of catalog.models) {
     const [standard, ...alternates] = versionsOf(model);
     if (model.number) add(`${model.set}-${model.number}`, standard);
@@ -152,7 +161,7 @@ export const FACING_FIXES = {
   'UD-073': 1,
   'UD-101': 1,
   'UD-106': 1,
-  'UD-055': 1, // Prison Cell Angle: both a quarter turn in "Duergar Outpost"
+  'UD-055': 1, // read as the Angle extra, a quarter turn in "Duergar Outpost"; recheck as the Prison Cell Wall
   'UD-056': 1,
   // In "ATTACK SPACESHIP" turned by hand, these IS blocks were left as they
   // were while the rest of the set needed a half turn (see SET_FACING_FIXES).

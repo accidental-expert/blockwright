@@ -276,3 +276,14 @@ describe('base cells', () => {
     expect(tileSize({ set: 'RR', number: '162', size: [70, 104.8, 68.8] }, 0)).toEqual([3, 2]);
   });
 });
+
+describe('shared codes', () => {
+  it('reads UD-055 as the Prison Cell Wall whichever comes first', async () => {
+    const { codeIndex } = await import('./layout.js');
+    const catalog = { models: [
+      { id: 'ud-055-prison-cell-angle', set: 'UD', number: '055', name: 'Prison Cell Angle', alternates: [] },
+      { id: 'ud-055-prison-cell-wall', set: 'UD', number: '055', name: 'Prison Cell Wall', alternates: [] },
+    ] };
+    expect(codeIndex(catalog).get('UD-055').id).toBe('ud-055-prison-cell-wall');
+  });
+});
