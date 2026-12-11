@@ -18,6 +18,7 @@ export const SETS = [
   { code: 'CS', name: 'Creepy Swamp', slug: 'cs-creepy-swamp', scale: 'standard', pdf: 'ToBuild/CS-PDF (HD).pdf' },
   { code: 'PS', name: 'Endless Pirate Ship', slug: 'ps-endless-pirate-ship', scale: 'standard', pdf: 'ToBuild/PS-PDF (HD).pdf' },
   { code: 'TS', name: 'The Toxic Sewer', slug: 'ts-toxic-sewer', scale: 'standard', pdf: 'ToBuild/TS-PDF.pdf' },
+  { code: 'IS', name: 'Infinite Spaceship', slug: 'is-infinite-spaceship', scale: 'standard', pdf: '06-Infinite Spaceship-PDF V3.pdf' },
   { code: 'MH', name: 'Majestic Highlands', slug: 'mh-majestic-highlands', scale: 'xl', pdf: 'MH-PDF (HD).pdf' },
   { code: 'MN', name: 'Mythic Northlands', slug: 'mn-mythic-northlands', scale: 'xl', pdf: 'ToBuild/MN-PDF (HD).pdf' },
   { code: 'CD', name: 'Colossal Dungeon', slug: 'cd-colossal-dungeon', scale: 'xl', pdf: 'CD-PDF.pdf' },

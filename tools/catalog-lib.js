@@ -26,6 +26,12 @@ export function parseFileName(fileName) {
     return { set: numbered[1], number: numbered[2], noLock: Boolean(numbered[3]), name: numbered[4].trim() };
   }
 
+  // Some bonus files spell the lock-slot marker out before the number: "UD-No Logo-101-Wall Round Angle".
+  const spelled = stem.match(/^([A-Z]+\d?)-No Logo-(\d{3})-(.+)$/i);
+  if (spelled && SET_BY_CODE.has(spelled[1])) {
+    return { set: spelled[1], number: spelled[2], noLock: true, name: spelled[3].trim() };
+  }
+
   const unnumbered = stem.match(/^([A-Z]+\d?)-(.+)$/);
   if (unnumbered && SET_BY_CODE.has(unnumbered[1])) {
     return { set: unnumbered[1], number: null, noLock: false, name: unnumbered[2].trim() };

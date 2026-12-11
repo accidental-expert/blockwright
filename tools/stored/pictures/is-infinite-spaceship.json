@@ -1,0 +1,2164 @@
+{
+  "set": "IS",
+  "pdf": {
+    "name": "06-Infinite Spaceship-PDF V3.pdf",
+    "bytes": 11294310,
+    "sha256": "3a86f4c0cc162d2d39e6415e61f950c95576c24eb96bbec888af07964caf0922"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "image": "b68e7f83329a2e62ee0508c47245e72e7879d889de91a20be22e30348afe314b"
+    },
+    {
+      "page": 2,
+      "image": "acff1bcd968968fc465d4ecbb52e9fa6dd48f85eb6204d2479e4dc32fb32f3da"
+    },
+    {
+      "page": 3,
+      "image": "78e7775e0289403f9f407efc7cce0b89aca28f6a8445b18daf16e9c3631ad366"
+    },
+    {
+      "page": 4,
+      "image": "a17f47244aa18cd19a9b61b281805fc86a956e8ea66d2e814a541c69cf4f8583"
+    },
+    {
+      "page": 5,
+      "image": "f3ce762c66a47e66df80da0d21ca37daa17e04246748637bfd9321defc557d4d"
+    },
+    {
+      "page": 6,
+      "image": "3169e31ca568a271428b9f296454b9a43d057b9bc3b8b0c096a184acfa673c52"
+    },
+    {
+      "page": 7,
+      "image": "d9206e764e8183c8538485b1065a163ac1f8727d3a4e2065188503e97ae04e77"
+    },
+    {
+      "page": 8,
+      "image": "0e2934a52838d8d9b9cebb0d6aeb87e7cb59b4132cd1b2abd74d42066b2def66"
+    },
+    {
+      "page": 9,
+      "image": "edb47c34842e7367a0206cf4ebdfaf1eeb04b8c7bd650113e5f98b72c0f33a84"
+    },
+    {
+      "page": 10,
+      "image": "2f6085e8e1a10d4c31d1a569854256da5bdb1b0fd1efe8e861f9a8450bfb45ff"
+    },
+    {
+      "page": 11,
+      "image": "edd59f45b4ddff934ac0007f9970f60db2f567f3288a41e4f358a6ab14d14db4"
+    },
+    {
+      "page": 12,
+      "image": "ad824db9ff3f29a823f9b235e4be3e647c52dee13c25929fa476e5b7f2ec8ae8"
+    },
+    {
+      "page": 13,
+      "image": "d8b76bf52280a99425b366fd8b9f44a58f37b43bf3dad0745873f7d5f440b7f7"
+    },
+    {
+      "page": 14,
+      "image": "159e1386aa970da266d1d30af33b087a7a8f0e462f63c27678aea76cf4f5468d"
+    },
+    {
+      "page": 15,
+      "image": "91848e09a4253d9d3eeb3b208efa9325edac572243661aec95fc22ab34649ff0"
+    },
+    {
+      "page": 16,
+      "image": "1f5cb42f18c20f1e46b005b553a50051ecd0bbee0fe89f19010ec198d9279e12"
+    },
+    {
+      "page": 17,
+      "image": "2edc6174bde7203c43c16a37a5a03c05659b811058c8eaffdc34ac49ca9186ff"
+    },
+    {
+      "page": 18,
+      "image": "46fc9cfe8d19783c613334ca7a69ae7209f2a2d4d9c5420c94b161bae7c09c73"
+    },
+    {
+      "page": 19,
+      "image": "bb345b58423d62d2a4224ecd3fd6085f10020a679a841163a718788668d85748"
+    },
+    {
+      "page": 20,
+      "image": "ff5ad6cbdb36e6cee701cfe61a7966a2a136db005aba1859ec7ab7875767783f"
+    },
+    {
+      "page": 21,
+      "image": "5e369962b8375ff934564839252fb3f1955b371f797323f1ed156a2adf353333"
+    },
+    {
+      "page": 22,
+      "image": "cbd2c13f7b3302707cddac46c888be8c263b48be4b17716795b0f643e7817222"
+    },
+    {
+      "page": 23,
+      "image": "5833d6390a389f1b1ce1252d453eccde3436d6d2e1cec2f5c5883ae1575fb599"
+    },
+    {
+      "page": 24,
+      "image": "6e883dd82e1151fd7fbede40ee52cd9211f0fb684f689de2ff9095266b59ad2e"
+    },
+    {
+      "page": 25,
+      "image": "25fd1f6596377511af4de4180f2be8c2f26f43067ae3f2d52972256943c3ed99"
+    },
+    {
+      "page": 26,
+      "image": "9bf55b55f8ee8b736e77555178f967399c1515d2a72005e2cb245c0e98cb8982"
+    },
+    {
+      "page": 27,
+      "image": "123b46e19c591a2a5fbdfcc875482ef5ef213c042398ef740dfd21490115c5a8"
+    }
+  ],
+  "pictures": [
+    {
+      "caption": "Ground",
+      "crop": [
+        0.045333,
+        0.120698,
+        0.255333,
+        0.151344
+      ],
+      "file": "001.jpg",
+      "hide": [],
+      "number": "001",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Wall 1",
+      "crop": [
+        0.368,
+        0.033475,
+        0.263333,
+        0.238567
+      ],
+      "file": "002.jpg",
+      "hide": [],
+      "number": "002",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Wall 2",
+      "crop": [
+        0.686667,
+        0.036304,
+        0.262667,
+        0.237152
+      ],
+      "file": "003.jpg",
+      "hide": [],
+      "number": "003",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Window",
+      "crop": [
+        0.054,
+        0.324847,
+        0.265333,
+        0.308817
+      ],
+      "file": "004.jpg",
+      "hide": [],
+      "number": "004",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Acid Wall",
+      "crop": [
+        0.368,
+        0.382838,
+        0.263333,
+        0.238567
+      ],
+      "file": "005.jpg",
+      "hide": [],
+      "number": "005",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Airing Wall",
+      "crop": [
+        0.686,
+        0.395097,
+        0.263333,
+        0.238567
+      ],
+      "file": "006.jpg",
+      "hide": [],
+      "number": "006",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Wall Light",
+      "crop": [
+        0.053333,
+        0.69637,
+        0.263333,
+        0.239038
+      ],
+      "file": "007.jpg",
+      "hide": [],
+      "number": "007",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Angle Light",
+      "crop": [
+        0.359333,
+        0.695427,
+        0.27,
+        0.239038
+      ],
+      "file": "008.jpg",
+      "hide": [],
+      "number": "008",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Angle",
+      "crop": [
+        0.668667,
+        0.69637,
+        0.27,
+        0.239038
+      ],
+      "file": "009.jpg",
+      "hide": [],
+      "number": "009",
+      "page": 2,
+      "section": ""
+    },
+    {
+      "caption": "Cables Wall",
+      "crop": [
+        0.062667,
+        0.142857,
+        0.263333,
+        0.238567
+      ],
+      "file": "010.jpg",
+      "hide": [],
+      "number": "010",
+      "page": 3,
+      "section": ""
+    },
+    {
+      "caption": "Cables Angle",
+      "crop": [
+        0.371333,
+        0.142386,
+        0.27,
+        0.239038
+      ],
+      "file": "011.jpg",
+      "hide": [],
+      "number": "011",
+      "page": 3,
+      "section": ""
+    },
+    {
+      "caption": "Acid Angle",
+      "crop": [
+        0.687333,
+        0.167845,
+        0.27,
+        0.213579
+      ],
+      "file": "012.jpg",
+      "hide": [],
+      "number": "012",
+      "page": 3,
+      "section": ""
+    },
+    {
+      "caption": "Acid Window",
+      "crop": [
+        0.041333,
+        0.528996,
+        0.264667,
+        0.309288
+      ],
+      "file": "013.jpg",
+      "hide": [],
+      "number": "013",
+      "page": 3,
+      "section": ""
+    },
+    {
+      "caption": "Wardrobe 1",
+      "crop": [
+        0.378,
+        0.52381,
+        0.263333,
+        0.314474
+      ],
+      "file": "014.jpg",
+      "hide": [],
+      "number": "014",
+      "page": 3,
+      "section": ""
+    },
+    {
+      "caption": "Wardrobe 2",
+      "crop": [
+        0.691333,
+        0.52381,
+        0.263333,
+        0.314474
+      ],
+      "file": "015.jpg",
+      "hide": [],
+      "number": "015",
+      "page": 3,
+      "section": ""
+    },
+    {
+      "caption": "Wardrobe 3",
+      "crop": [
+        0.057333,
+        0.09901,
+        0.263333,
+        0.314003
+      ],
+      "file": "016.jpg",
+      "hide": [],
+      "number": "016",
+      "page": 4,
+      "section": ""
+    },
+    {
+      "caption": "Lockers 1",
+      "crop": [
+        0.380667,
+        0.142386,
+        0.263333,
+        0.270627
+      ],
+      "file": "017.jpg",
+      "hide": [],
+      "number": "017",
+      "page": 4,
+      "section": ""
+    },
+    {
+      "caption": "Lockers 2",
+      "crop": [
+        0.697333,
+        0.142386,
+        0.264,
+        0.270627
+      ],
+      "file": "018.jpg",
+      "hide": [],
+      "number": "018",
+      "page": 4,
+      "section": ""
+    },
+    {
+      "caption": "Lockers 3",
+      "crop": [
+        0.048667,
+        0.54644,
+        0.264,
+        0.271099
+      ],
+      "file": "019.jpg",
+      "hide": [],
+      "number": "019",
+      "page": 4,
+      "section": ""
+    },
+    {
+      "caption": "Lockers 4",
+      "crop": [
+        0.368,
+        0.545969,
+        0.306667,
+        0.271099
+      ],
+      "file": "020.jpg",
+      "hide": [],
+      "number": "020",
+      "page": 4,
+      "section": ""
+    },
+    {
+      "caption": "Medical Bed 1",
+      "crop": [
+        0.659333,
+        0.54644,
+        0.302,
+        0.272513
+      ],
+      "file": "021.jpg",
+      "hide": [],
+      "number": "021",
+      "page": 4,
+      "section": ""
+    },
+    {
+      "caption": "Medical Bed 2",
+      "crop": [
+        0.030667,
+        0.012258,
+        0.327333,
+        0.294672
+      ],
+      "file": "022.jpg",
+      "hide": [],
+      "number": "022",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Medical Cart",
+      "crop": [
+        0.401333,
+        0.110797,
+        0.257333,
+        0.196134
+      ],
+      "file": "023.jpg",
+      "hide": [],
+      "number": "023",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Kitchen Wall 1",
+      "crop": [
+        0.702667,
+        0.069307,
+        0.262,
+        0.238095
+      ],
+      "file": "024.jpg",
+      "hide": [],
+      "number": "024",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Kitchen Wall 2",
+      "crop": [
+        0.054667,
+        0.379538,
+        0.263333,
+        0.239038
+      ],
+      "file": "025.jpg",
+      "hide": [],
+      "number": "025",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Kitchen Wall 3",
+      "crop": [
+        0.386,
+        0.382367,
+        0.262667,
+        0.238095
+      ],
+      "file": "026.jpg",
+      "hide": [],
+      "number": "026",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Chair",
+      "crop": [
+        0.697333,
+        0.448373,
+        0.258667,
+        0.170203
+      ],
+      "file": "027.jpg",
+      "hide": [],
+      "number": "027",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Table",
+      "crop": [
+        0.039333,
+        0.718529,
+        0.258667,
+        0.206978
+      ],
+      "file": "028.jpg",
+      "hide": [],
+      "number": "028",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Table Food 1",
+      "crop": [
+        0.370667,
+        0.719943,
+        0.257333,
+        0.206035
+      ],
+      "file": "029.jpg",
+      "hide": [],
+      "number": "029",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Table Food 2",
+      "crop": [
+        0.702,
+        0.717115,
+        0.258667,
+        0.209335
+      ],
+      "file": "030.jpg",
+      "hide": [],
+      "number": "030",
+      "page": 5,
+      "section": ""
+    },
+    {
+      "caption": "Bed",
+      "crop": [
+        0.072,
+        0.080622,
+        0.356,
+        0.347478
+      ],
+      "file": "031.jpg",
+      "hide": [],
+      "number": "031",
+      "page": 6,
+      "section": ""
+    },
+    {
+      "caption": "Angle Bed 1",
+      "crop": [
+        0.534667,
+        0.080151,
+        0.365333,
+        0.345592
+      ],
+      "file": "032.jpg",
+      "hide": [],
+      "number": "032",
+      "page": 6,
+      "section": ""
+    },
+    {
+      "caption": "Angle Bed 2",
+      "crop": [
+        0.348,
+        0.50495,
+        0.354667,
+        0.348892
+      ],
+      "file": "033.jpg",
+      "hide": [],
+      "number": "033",
+      "page": 6,
+      "section": ""
+    },
+    {
+      "caption": "Cryogenic Bed Closed",
+      "crop": [
+        0.068667,
+        0.069778,
+        0.258667,
+        0.260726
+      ],
+      "file": "034.jpg",
+      "hide": [],
+      "number": "034",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Cryogenic Bed Opened",
+      "crop": [
+        0.386,
+        0.069778,
+        0.258667,
+        0.260726
+      ],
+      "file": "035.jpg",
+      "hide": [],
+      "number": "035",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Cryogenic Bed Broken",
+      "crop": [
+        0.694667,
+        0.069778,
+        0.258667,
+        0.260726
+      ],
+      "file": "036.jpg",
+      "hide": [],
+      "number": "036",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Machine",
+      "crop": [
+        0.056,
+        0.407826,
+        0.258,
+        0.26214
+      ],
+      "file": "037.jpg",
+      "hide": [],
+      "number": "037",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Plant",
+      "crop": [
+        0.39,
+        0.477605,
+        0.258,
+        0.192362
+      ],
+      "file": "038.jpg",
+      "hide": [],
+      "number": "038",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Wall Plant",
+      "crop": [
+        0.702667,
+        0.430929,
+        0.263333,
+        0.239038
+      ],
+      "file": "039.jpg",
+      "hide": [],
+      "number": "039",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Box",
+      "crop": [
+        0.055333,
+        0.775106,
+        0.258667,
+        0.180575
+      ],
+      "file": "040.jpg",
+      "hide": [],
+      "number": "040",
+      "page": 7,
+      "section": ""
+    },
+    {
+      "caption": "Wall Weapons 1",
+      "crop": [
+        0.053333,
+        0.049505,
+        0.263333,
+        0.239038
+      ],
+      "file": "041.jpg",
+      "hide": [],
+      "number": "041",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Wall Weapons 2",
+      "crop": [
+        0.364,
+        0.053748,
+        0.263333,
+        0.238567
+      ],
+      "file": "042.jpg",
+      "hide": [],
+      "number": "042",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Angle Weapons",
+      "crop": [
+        0.689333,
+        0.049505,
+        0.27,
+        0.239038
+      ],
+      "file": "043.jpg",
+      "hide": [],
+      "number": "043",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Basic Angle",
+      "crop": [
+        0.033333,
+        0.399811,
+        0.268,
+        0.24281
+      ],
+      "file": "044.jpg",
+      "hide": [],
+      "number": "044",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Corner",
+      "crop": [
+        0.396667,
+        0.382838,
+        0.258,
+        0.259783
+      ],
+      "file": "045.jpg",
+      "hide": [],
+      "number": "045",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Acid Door",
+      "crop": [
+        0.703333,
+        0.333333,
+        0.266,
+        0.309288
+      ],
+      "file": "046.jpg",
+      "hide": [],
+      "number": "046",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Acid Tunnel Angle",
+      "crop": [
+        0.048,
+        0.693069,
+        0.274,
+        0.269213
+      ],
+      "file": "047.jpg",
+      "hide": [],
+      "number": "047",
+      "page": 8,
+      "section": ""
+    },
+    {
+      "caption": "Level",
+      "crop": [
+        0.046,
+        0.097595,
+        0.265333,
+        0.207449
+      ],
+      "file": "048.jpg",
+      "hide": [],
+      "number": "048",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Stairs",
+      "crop": [
+        0.368667,
+        0.019331,
+        0.270667,
+        0.285714
+      ],
+      "file": "049.jpg",
+      "hide": [],
+      "number": "049",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Balcony Ground",
+      "crop": [
+        0.696,
+        0.154173,
+        0.256,
+        0.150872
+      ],
+      "file": "050.jpg",
+      "hide": [],
+      "number": "050",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Balcony 1",
+      "crop": [
+        0.050667,
+        0.380481,
+        0.262,
+        0.213107
+      ],
+      "file": "051.jpg",
+      "hide": [],
+      "number": "051",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Balcony 2",
+      "crop": [
+        0.371333,
+        0.380481,
+        0.264,
+        0.213107
+      ],
+      "file": "052.jpg",
+      "hide": [],
+      "number": "052",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Balcony Angle",
+      "crop": [
+        0.670667,
+        0.375295,
+        0.264667,
+        0.218293
+      ],
+      "file": "053.jpg",
+      "hide": [],
+      "number": "053",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Ladder Down",
+      "crop": [
+        0.216,
+        0.74776,
+        0.258667,
+        0.189533
+      ],
+      "file": "054.jpg",
+      "hide": [],
+      "number": "054",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Ladder",
+      "crop": [
+        0.536667,
+        0.648279,
+        0.258667,
+        0.296558
+      ],
+      "file": "055.jpg",
+      "hide": [],
+      "number": "055",
+      "page": 9,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Ground",
+      "crop": [
+        0.048667,
+        0.122584,
+        0.258,
+        0.150872
+      ],
+      "file": "056.jpg",
+      "hide": [],
+      "number": "056",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Wall",
+      "crop": [
+        0.362,
+        0.017916,
+        0.263333,
+        0.256011
+      ],
+      "file": "057.jpg",
+      "hide": [],
+      "number": "057",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Wall Box",
+      "crop": [
+        0.685333,
+        0.017916,
+        0.263333,
+        0.256011
+      ],
+      "file": "058.jpg",
+      "hide": [],
+      "number": "058",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Angle 1",
+      "crop": [
+        0.040667,
+        0.31636,
+        0.273333,
+        0.26827
+      ],
+      "file": "059.jpg",
+      "hide": [],
+      "number": "059",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Angle 2",
+      "crop": [
+        0.379333,
+        0.311645,
+        0.272667,
+        0.283828
+      ],
+      "file": "060.jpg",
+      "hide": [],
+      "number": "060",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Angle 3",
+      "crop": [
+        0.685333,
+        0.324375,
+        0.273333,
+        0.267798
+      ],
+      "file": "061.jpg",
+      "hide": [],
+      "number": "061",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Door",
+      "crop": [
+        0.051333,
+        0.64545,
+        0.265333,
+        0.308817
+      ],
+      "file": "062.jpg",
+      "hide": [],
+      "number": "062",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Tunnel Window",
+      "crop": [
+        0.372667,
+        0.644979,
+        0.264667,
+        0.309288
+      ],
+      "file": "063.jpg",
+      "hide": [],
+      "number": "063",
+      "page": 10,
+      "section": ""
+    },
+    {
+      "caption": "Co Pilot Chair",
+      "crop": [
+        0.071333,
+        0.046205,
+        0.258667,
+        0.215464
+      ],
+      "file": "064.jpg",
+      "hide": [],
+      "number": "064",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Captain Chair",
+      "crop": [
+        0.384,
+        0.021688,
+        0.258,
+        0.239981
+      ],
+      "file": "065.jpg",
+      "hide": [],
+      "number": "065",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Captain Helm",
+      "crop": [
+        0.692,
+        0.063649,
+        0.258,
+        0.19802
+      ],
+      "file": "066.jpg",
+      "hide": [],
+      "number": "066",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Co Pilot Computer",
+      "crop": [
+        0.066,
+        0.382367,
+        0.258,
+        0.204149
+      ],
+      "file": "067.jpg",
+      "hide": [],
+      "number": "067",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Computer 1",
+      "crop": [
+        0.384,
+        0.355964,
+        0.264,
+        0.235266
+      ],
+      "file": "068.jpg",
+      "hide": [],
+      "number": "068",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Computer 2",
+      "crop": [
+        0.681333,
+        0.355493,
+        0.263333,
+        0.235738
+      ],
+      "file": "069.jpg",
+      "hide": [],
+      "number": "069",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window 1",
+      "crop": [
+        0.054667,
+        0.641207,
+        0.269333,
+        0.306459
+      ],
+      "file": "070.jpg",
+      "hide": [],
+      "number": "070",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window 2",
+      "crop": [
+        0.373333,
+        0.641207,
+        0.268667,
+        0.306459
+      ],
+      "file": "071.jpg",
+      "hide": [],
+      "number": "071",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window 3",
+      "crop": [
+        0.681333,
+        0.641207,
+        0.269333,
+        0.306459
+      ],
+      "file": "072.jpg",
+      "hide": [],
+      "number": "072",
+      "page": 11,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window Left 1",
+      "crop": [
+        0.057333,
+        0.026874,
+        0.266,
+        0.270156
+      ],
+      "file": "073.jpg",
+      "hide": [],
+      "number": "073",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window Left 2",
+      "crop": [
+        0.368,
+        0.026874,
+        0.266,
+        0.270156
+      ],
+      "file": "074.jpg",
+      "hide": [],
+      "number": "074",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window Left 3",
+      "crop": [
+        0.697333,
+        0.026874,
+        0.266,
+        0.270156
+      ],
+      "file": "075.jpg",
+      "hide": [],
+      "number": "075",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window Right 1",
+      "crop": [
+        0.059333,
+        0.322961,
+        0.268,
+        0.305516
+      ],
+      "file": "076.jpg",
+      "hide": [],
+      "number": "076",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window Right 2",
+      "crop": [
+        0.376,
+        0.322961,
+        0.268,
+        0.305516
+      ],
+      "file": "077.jpg",
+      "hide": [],
+      "number": "077",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Cockpit Window Right 3",
+      "crop": [
+        0.697333,
+        0.322961,
+        0.268,
+        0.305516
+      ],
+      "file": "078.jpg",
+      "hide": [],
+      "number": "078",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Wing 1",
+      "crop": [
+        0.042667,
+        0.712871,
+        0.26,
+        0.235738
+      ],
+      "file": "079.jpg",
+      "hide": [],
+      "number": "079",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Wing 2",
+      "crop": [
+        0.368,
+        0.703913,
+        0.26,
+        0.235738
+      ],
+      "file": "080.jpg",
+      "hide": [],
+      "number": "080",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Wing 3",
+      "crop": [
+        0.696,
+        0.703913,
+        0.26,
+        0.235738
+      ],
+      "file": "081.jpg",
+      "hide": [],
+      "number": "081",
+      "page": 12,
+      "section": ""
+    },
+    {
+      "caption": "Wing 4",
+      "crop": [
+        0.040667,
+        0.049033,
+        0.26,
+        0.236209
+      ],
+      "file": "082.jpg",
+      "hide": [],
+      "number": "082",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Wing Antenna",
+      "crop": [
+        0.375333,
+        0.049033,
+        0.259333,
+        0.236209
+      ],
+      "file": "083.jpg",
+      "hide": [],
+      "number": "083",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Wing Ground 1",
+      "crop": [
+        0.708,
+        0.129656,
+        0.256,
+        0.155587
+      ],
+      "file": "084.jpg",
+      "hide": [],
+      "number": "084",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Wing Ground 2",
+      "crop": [
+        0.040667,
+        0.441301,
+        0.256,
+        0.155116
+      ],
+      "file": "085.jpg",
+      "hide": [],
+      "number": "085",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Wing and Space 1",
+      "crop": [
+        0.395333,
+        0.441301,
+        0.255333,
+        0.155116
+      ],
+      "file": "086.jpg",
+      "hide": [],
+      "number": "086",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Wing and Space 2",
+      "crop": [
+        0.706,
+        0.441301,
+        0.254667,
+        0.154644
+      ],
+      "file": "087.jpg",
+      "hide": [],
+      "number": "087",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Space",
+      "crop": [
+        0.069333,
+        0.789722,
+        0.252667,
+        0.133428
+      ],
+      "file": "088.jpg",
+      "hide": [],
+      "number": "088",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Stars 1",
+      "crop": [
+        0.391333,
+        0.792079,
+        0.252,
+        0.132956
+      ],
+      "file": "089.jpg",
+      "hide": [],
+      "number": "089",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Stars 2",
+      "crop": [
+        0.697333,
+        0.78925,
+        0.252667,
+        0.132956
+      ],
+      "file": "090.jpg",
+      "hide": [],
+      "number": "090",
+      "page": 13,
+      "section": ""
+    },
+    {
+      "caption": "Stars 3",
+      "crop": [
+        0.052,
+        0.120698,
+        0.252667,
+        0.133428
+      ],
+      "file": "091.jpg",
+      "hide": [],
+      "number": "091",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Stars 4",
+      "crop": [
+        0.374,
+        0.120698,
+        0.252667,
+        0.132956
+      ],
+      "file": "092.jpg",
+      "hide": [],
+      "number": "092",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Space Rails",
+      "crop": [
+        0.710667,
+        0.102782,
+        0.252667,
+        0.148043
+      ],
+      "file": "093.jpg",
+      "hide": [],
+      "number": "093",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Space Rails Broken",
+      "crop": [
+        0.064667,
+        0.449788,
+        0.252,
+        0.133428
+      ],
+      "file": "094.jpg",
+      "hide": [],
+      "number": "094",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Space Rails Angle",
+      "crop": [
+        0.382667,
+        0.448373,
+        0.252667,
+        0.134842
+      ],
+      "file": "095.jpg",
+      "hide": [],
+      "number": "095",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Space Rails T-Shaped",
+      "crop": [
+        0.687333,
+        0.439887,
+        0.252667,
+        0.143329
+      ],
+      "file": "096.jpg",
+      "hide": [],
+      "number": "096",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Space Rails X-Shaped",
+      "crop": [
+        0.052,
+        0.762848,
+        0.252667,
+        0.148043
+      ],
+      "file": "097.jpg",
+      "hide": [],
+      "number": "097",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Asteroid 1",
+      "crop": [
+        0.386667,
+        0.762848,
+        0.252667,
+        0.133428
+      ],
+      "file": "098.jpg",
+      "hide": [],
+      "number": "098",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Asteroid 2",
+      "crop": [
+        0.687333,
+        0.754361,
+        0.252667,
+        0.149929
+      ],
+      "file": "099.jpg",
+      "hide": [],
+      "number": "099",
+      "page": 14,
+      "section": ""
+    },
+    {
+      "caption": "Asteroid 3",
+      "crop": [
+        0.084,
+        0.121169,
+        0.402667,
+        0.145686
+      ],
+      "file": "100.jpg",
+      "hide": [],
+      "number": "100",
+      "page": 15,
+      "section": ""
+    },
+    {
+      "caption": "Big Asteroid",
+      "crop": [
+        0.471333,
+        0.021688,
+        0.464667,
+        0.272513
+      ],
+      "file": "101.jpg",
+      "hide": [],
+      "number": "101",
+      "page": 15,
+      "section": ""
+    },
+    {
+      "caption": "Big Reactor 1",
+      "crop": [
+        0.038667,
+        0.354078,
+        0.486,
+        0.35785
+      ],
+      "file": "102.jpg",
+      "hide": [],
+      "number": "102",
+      "page": 15,
+      "section": ""
+    },
+    {
+      "caption": "Big Reactor 2",
+      "crop": [
+        0.591333,
+        0.385196,
+        0.344667,
+        0.295615
+      ],
+      "file": "103.jpg",
+      "hide": [],
+      "number": "103",
+      "page": 15,
+      "section": ""
+    },
+    {
+      "caption": "Small Reactor",
+      "crop": [
+        0.48,
+        0.739745,
+        0.266667,
+        0.195662
+      ],
+      "file": "104.jpg",
+      "hide": [],
+      "number": "104",
+      "page": 15,
+      "section": ""
+    },
+    {
+      "caption": "Platform",
+      "crop": [
+        0.041333,
+        0.147572,
+        0.270667,
+        0.239981
+      ],
+      "file": "105.jpg",
+      "hide": [],
+      "number": "105",
+      "page": 16,
+      "section": ""
+    },
+    {
+      "caption": "Platform Symbol",
+      "crop": [
+        0.37,
+        0.147572,
+        0.27,
+        0.239981
+      ],
+      "file": "106.jpg",
+      "hide": [],
+      "number": "106",
+      "page": 16,
+      "section": ""
+    },
+    {
+      "caption": "Platform Airing",
+      "crop": [
+        0.698667,
+        0.148043,
+        0.27,
+        0.23951
+      ],
+      "file": "107.jpg",
+      "hide": [],
+      "number": "107",
+      "page": 16,
+      "section": ""
+    },
+    {
+      "caption": "Platform Opened 1",
+      "crop": [
+        0.041333,
+        0.595002,
+        0.27,
+        0.239981
+      ],
+      "file": "108.jpg",
+      "hide": [],
+      "number": "108",
+      "page": 16,
+      "section": ""
+    },
+    {
+      "caption": "Platform Opened 2",
+      "crop": [
+        0.34,
+        0.520509,
+        0.315333,
+        0.314474
+      ],
+      "file": "109.jpg",
+      "hide": [],
+      "number": "109",
+      "page": 16,
+      "section": ""
+    },
+    {
+      "caption": "Platform Opened 3",
+      "crop": [
+        0.664667,
+        0.527581,
+        0.288667,
+        0.307402
+      ],
+      "file": "110.jpg",
+      "hide": [],
+      "number": "110",
+      "page": 16,
+      "section": ""
+    },
+    {
+      "caption": "Platform Ladder",
+      "crop": [
+        0.05,
+        0.090523,
+        0.269333,
+        0.239981
+      ],
+      "file": "111.jpg",
+      "hide": [],
+      "number": "111",
+      "page": 17,
+      "section": ""
+    },
+    {
+      "caption": "Platform Mecha 1",
+      "crop": [
+        0.381333,
+        0.090995,
+        0.263333,
+        0.23951
+      ],
+      "file": "112.jpg",
+      "hide": [],
+      "number": "112",
+      "page": 17,
+      "section": ""
+    },
+    {
+      "caption": "Platform Mecha 2",
+      "crop": [
+        0.678,
+        0.051391,
+        0.264,
+        0.279114
+      ],
+      "file": "113.jpg",
+      "hide": [],
+      "number": "113",
+      "page": 17,
+      "section": ""
+    },
+    {
+      "caption": "Platform Mecha 3",
+      "crop": [
+        0.059333,
+        0.400283,
+        0.269333,
+        0.280528
+      ],
+      "file": "114.jpg",
+      "hide": [],
+      "number": "114",
+      "page": 17,
+      "section": ""
+    },
+    {
+      "caption": "Machine Gun",
+      "crop": [
+        0.44,
+        0.468647,
+        0.502,
+        0.434229
+      ],
+      "file": "115.jpg",
+      "hide": [],
+      "number": "115",
+      "page": 17,
+      "section": ""
+    },
+    {
+      "caption": "Diagonal Wall",
+      "crop": [
+        0.068667,
+        0.034418,
+        0.256667,
+        0.239038
+      ],
+      "file": "116.jpg",
+      "hide": [],
+      "number": "116",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Teleporter",
+      "crop": [
+        0.387333,
+        0.119283,
+        0.262667,
+        0.154644
+      ],
+      "file": "117.jpg",
+      "hide": [],
+      "number": "117",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Garage Ground",
+      "crop": [
+        0.7,
+        0.136728,
+        0.255333,
+        0.136728
+      ],
+      "file": "118.jpg",
+      "hide": [],
+      "number": "118",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Ground Hole",
+      "crop": [
+        0.049333,
+        0.404998,
+        0.257333,
+        0.16926
+      ],
+      "file": "119.jpg",
+      "hide": [],
+      "number": "119",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Garage Ground Symbol 1",
+      "crop": [
+        0.369333,
+        0.422914,
+        0.258,
+        0.150401
+      ],
+      "file": "120.jpg",
+      "hide": [],
+      "number": "120",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Garage Ground Symbol 2",
+      "crop": [
+        0.682,
+        0.414427,
+        0.258667,
+        0.150401
+      ],
+      "file": "121.jpg",
+      "hide": [],
+      "number": "121",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Ground Airing",
+      "crop": [
+        0.079333,
+        0.760019,
+        0.415333,
+        0.158887
+      ],
+      "file": "122.jpg",
+      "hide": [],
+      "number": "122",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Garage Machine 1",
+      "crop": [
+        0.479333,
+        0.645922,
+        0.369333,
+        0.296087
+      ],
+      "file": "123.jpg",
+      "hide": [],
+      "number": "123",
+      "page": 18,
+      "section": ""
+    },
+    {
+      "caption": "Garage Machine 2",
+      "crop": [
+        0.044,
+        0.043376,
+        0.534667,
+        0.347478
+      ],
+      "file": "124.jpg",
+      "hide": [],
+      "number": "124",
+      "page": 19,
+      "section": ""
+    },
+    {
+      "caption": "Garage Machine 3",
+      "crop": [
+        0.563333,
+        0.106082,
+        0.385333,
+        0.287129
+      ],
+      "file": "125.jpg",
+      "hide": [],
+      "number": "125",
+      "page": 19,
+      "section": ""
+    },
+    {
+      "caption": "Column Broken",
+      "crop": [
+        0.054,
+        0.586987,
+        0.258,
+        0.316832
+      ],
+      "file": "126.jpg",
+      "hide": [],
+      "number": "126",
+      "page": 19,
+      "section": ""
+    },
+    {
+      "caption": "Column",
+      "crop": [
+        0.365333,
+        0.554455,
+        0.258,
+        0.349364
+      ],
+      "file": "127.jpg",
+      "hide": [],
+      "number": "127",
+      "page": 19,
+      "section": ""
+    },
+    {
+      "caption": "Column Key",
+      "crop": [
+        0.688667,
+        0.528053,
+        0.258667,
+        0.375766
+      ],
+      "file": "128.jpg",
+      "hide": [],
+      "number": "128",
+      "page": 19,
+      "section": ""
+    },
+    {
+      "caption": "Little Spaceship",
+      "crop": [
+        0.096667,
+        0.237624,
+        0.805333,
+        0.473362
+      ],
+      "file": "129.jpg",
+      "hide": [],
+      "number": "129",
+      "page": 20,
+      "section": ""
+    },
+    {
+      "caption": "Grid Garage Ground",
+      "crop": [
+        0.044667,
+        0.162188,
+        0.276,
+        0.164545
+      ],
+      "file": "130.jpg",
+      "hide": [],
+      "number": "130",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Ladder Classic Ground",
+      "crop": [
+        0.376667,
+        0.008015,
+        0.276,
+        0.316832
+      ],
+      "file": "131.jpg",
+      "hide": [],
+      "number": "131",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Box Classic Ground",
+      "crop": [
+        0.696667,
+        0.130599,
+        0.276,
+        0.194248
+      ],
+      "file": "132.jpg",
+      "hide": [],
+      "number": "132",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Box Wall",
+      "crop": [
+        0.045333,
+        0.39604,
+        0.281333,
+        0.255068
+      ],
+      "file": "133.jpg",
+      "hide": [],
+      "number": "133",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Indoor Machine Gun",
+      "crop": [
+        0.376667,
+        0.408298,
+        0.276,
+        0.23008
+      ],
+      "file": "134.jpg",
+      "hide": [],
+      "number": "134",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Indoor Machine Gun Right",
+      "crop": [
+        0.696667,
+        0.4248,
+        0.276,
+        0.225837
+      ],
+      "file": "135.jpg",
+      "hide": [],
+      "number": "135",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Indoor Machine Gun Left",
+      "crop": [
+        0.055333,
+        0.7157,
+        0.276,
+        0.220179
+      ],
+      "file": "136.jpg",
+      "hide": [],
+      "number": "136",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Broken Indoor Machine Gun",
+      "crop": [
+        0.414667,
+        0.709571,
+        0.276,
+        0.219236
+      ],
+      "file": "137.jpg",
+      "hide": [],
+      "number": "137",
+      "page": 21,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 1x1",
+      "crop": [
+        0.102667,
+        0.084394,
+        0.258,
+        0.187647
+      ],
+      "file": "911.jpg",
+      "hide": [],
+      "number": "911",
+      "page": 23,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 1x2",
+      "crop": [
+        0.513333,
+        0.058934,
+        0.411333,
+        0.229609
+      ],
+      "file": "912.jpg",
+      "hide": [],
+      "number": "912",
+      "page": 23,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 1x3",
+      "crop": [
+        0.164,
+        0.380009,
+        0.542,
+        0.211221
+      ],
+      "file": "913.jpg",
+      "hide": [],
+      "number": "913",
+      "page": 23,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 1x4",
+      "crop": [
+        0.164,
+        0.60396,
+        0.598,
+        0.304102
+      ],
+      "file": "914.jpg",
+      "hide": [],
+      "number": "914",
+      "page": 23,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 2X2",
+      "crop": [
+        0.487333,
+        0.022159,
+        0.469333,
+        0.212164
+      ],
+      "file": "922.jpg",
+      "hide": [],
+      "number": "922",
+      "page": 24,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 2X3",
+      "crop": [
+        0.035333,
+        0.247053,
+        0.747333,
+        0.327204
+      ],
+      "file": "923.jpg",
+      "hide": [],
+      "number": "923",
+      "page": 24,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 3X3",
+      "crop": [
+        0.164,
+        0.586987,
+        0.792667,
+        0.33239
+      ],
+      "file": "933.jpg",
+      "hide": [],
+      "number": "933",
+      "page": 24,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 3X6",
+      "crop": [
+        0.044,
+        0.388496,
+        0.911333,
+        0.503065
+      ],
+      "file": "936.jpg",
+      "hide": [],
+      "number": "936",
+      "page": 25,
+      "section": ""
+    },
+    {
+      "caption": "Level Grid 4X4",
+      "crop": [
+        0.057333,
+        0.060349,
+        0.699333,
+        0.315417
+      ],
+      "file": "944.jpg",
+      "hide": [],
+      "number": "944",
+      "page": 25,
+      "section": ""
+    }
+  ]
+}

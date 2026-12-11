@@ -26,6 +26,14 @@ describe('parseFileName', () => {
     expect(parseFileName('MH-010-Medium Ruins 1.stl')).toEqual({ set: 'MH', number: '010', noLock: false, name: 'Medium Ruins 1' });
   });
 
+  it('reads a bonus file that spells out No Logo before the number', () => {
+    expect(parseFileName('UD-No Logo-101-Wall Round Angle.stl')).toEqual({ set: 'UD', number: '101', noLock: true, name: 'Wall Round Angle' });
+  });
+
+  it('reads an Infinite Spaceship file', () => {
+    expect(parseFileName('IS-010-NL-Cables Wall.stl')).toEqual({ set: 'IS', number: '010', noLock: true, name: 'Cables Wall' });
+  });
+
   it('reads a set file without a number', () => {
     expect(parseFileName('LC-Level Grid 3X6.stl')).toEqual({ set: 'LC', number: null, noLock: false, name: 'Level Grid 3X6' });
   });
