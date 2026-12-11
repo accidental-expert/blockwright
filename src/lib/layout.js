@@ -122,6 +122,11 @@ export const FACING_FIXES = {
   'RR-055': 1,
   'RR-076': 1,
   'RR-160': 1,
+  // RR-162 Tower Lowered Drawbridge: in "Watchtower's Drawbridge" only a quarter
+  // turn back puts both housings on their towers and both decks in the gate
+  // between, meeting in the middle. Its lowest part is the deck, not a base, so
+  // it is centred on its box (BOX_CENTERED).
+  'RR-162': 3,
   // These face a quarter turn on from the rest of RR (a half turn in all).
   // RR-093: all 8 in "Watchtower's Drawbridge" turned by hand, and the second
   // corrected "Duergar Outpost". RR-092: "Duergar Outpost". RR-094 is RR-093's
@@ -224,7 +229,6 @@ export const BASE_CELLS = {
   'RR-073': [1, 1],
   'RR-074': [1, 1],
   'RR-075': [1, 1],
-  'RR-162': [2, 2], // Tower Lowered Drawbridge
   'DE1-124': [2, 3], // Dragon Skull
   'PS-139': [1, 1], // Gangplank
   'PS-146': [1, 2], // Captain Wheel Balcony
@@ -375,6 +379,16 @@ const EDGE_GAP_MM = 0.75;
 // Usually the middle of its box too, but not when something sticks out past
 // its cells on one side, such as IS-115 Machine Gun's barrel (3.5 mm off).
 const BASE_MM = 3;
+// Blocks whose lowest part is not what they stand on (a drawbridge's deck lies
+// lower than its housing), centred on their box instead.
+export const BOX_CENTERED = new Set(['RR-162']);
+
+// footprintCenter, or the middle of the box for a block in BOX_CENTERED.
+export function modelCenter(version, triangles, box) {
+  if (version?.number && BOX_CENTERED.has(`${version.set}-${version.number}`)) return [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2];
+  return footprintCenter(triangles, box);
+}
+
 export function footprintCenter(triangles, box) {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (let i = 0; i < triangles.length; i += 3) {

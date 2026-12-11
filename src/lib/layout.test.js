@@ -273,6 +273,6 @@ describe('base cells', () => {
     const arch = { set: 'RR', number: '072', size: [69.8, 35.1, 103.7] };
     expect(tileSize(arch, 0)).toEqual([1, 1]);
     expect(drawnTurns(0, arch)).toBe(3); // the RR set's quarter turn applies: its base is square
-    expect(tileSize({ set: 'RR', number: '162', size: [69, 105, 90] }, 1)).toEqual([2, 2]);
+    expect(tileSize({ set: 'RR', number: '162', size: [70, 104.8, 68.8] }, 0)).toEqual([3, 2]);
   });
 });
