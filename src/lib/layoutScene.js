@@ -15,8 +15,13 @@ const MISSING_COLOR = 0xc0392b;
 // Returns { update(placed, heights, blocks, options), fit(), fitNext(), destroy() }.
 // fitNext() fits the camera again after the next update, for a newly opened layout.
 // `blocks` is the layout block loader's map (see layoutBlocks.svelte.js).
-// options: { colorFor(version) -> CSS color or null, highlightLevel, dimAbove }
-export function createLayoutScene(element) {
+// options: { colorFor(version) -> CSS color or null, hideAbove, selected: { level, position } or null }
+// onpick({ level, position }) is called when a tile is clicked, and onpick(null)
+// for a click on empty space; a drag that turns the camera is not a click.
+const SELECTED_COLOR = 0xe8a33d;
+const CLICK_SLOP_PX = 5;
+
+export function createLayoutScene(element, { onpick = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);
   element.appendChild(renderer.domElement);
@@ -38,6 +43,27 @@ export function createLayoutScene(element) {
   const geometries = new Map(); // version id -> centred BufferGeometry
   const materials = new Map(); // color -> material
   const missingGeometry = new THREE.BoxGeometry(CELL_MM * 0.9, CELL_MM * 0.9, 8);
+  const selectedMaterial = new THREE.MeshStandardMaterial({ color: SELECTED_COLOR, emissive: SELECTED_COLOR, emissiveIntensity: 0.35, roughness: 0.7 });
+  const raycaster = new THREE.Raycaster();
+  let pressed = null;
+
+  function onpointerdown(event) {
+    pressed = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+  }
+
+  function onpointerup(event) {
+    if (!pressed || event.button !== 0) return;
+    const moved = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y);
+    pressed = null;
+    if (moved > CLICK_SLOP_PX) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const pointer = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(group.children.filter((child) => child.isMesh), false)[0];
+    onpick(hit ? hit.object.userData.tile : null);
+  }
+  renderer.domElement.addEventListener('pointerdown', onpointerdown);
+  renderer.domElement.addEventListener('pointerup', onpointerup);
   let fitted = false;
   let bounds = new THREE.Box3();
 
@@ -64,7 +90,8 @@ export function createLayoutScene(element) {
     return material;
   }
 
-  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null } = {}) {
+  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, selected = null } = {}) {
+    for (const child of group.children) if (child.isLineSegments) child.geometry.dispose(); // selection outlines
     group.clear();
     placed.forEach((item, i) => {
       if (hideAbove !== null && item.level > hideAbove) return;
@@ -84,6 +111,11 @@ export function createLayoutScene(element) {
       mesh.position.y = centerY;
       mesh.position.z += heights[i];
       mesh.rotation.z = (-drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2;
+      mesh.userData.tile = { level: item.level, position: item.position };
+      if (selected && selected.level === item.level && selected.position === item.position) {
+        mesh.material = selectedMaterial;
+        group.add(new THREE.BoxHelper(mesh, SELECTED_COLOR));
+      }
       group.add(mesh);
     });
     bounds = new THREE.Box3().setFromObject(group);
@@ -127,6 +159,9 @@ export function createLayoutScene(element) {
   function destroy() {
     cancelAnimationFrame(frame);
     observer.disconnect();
+    renderer.domElement.removeEventListener('pointerdown', onpointerdown);
+    renderer.domElement.removeEventListener('pointerup', onpointerup);
+    selectedMaterial.dispose();
     controls.dispose();
     for (const geometry of geometries.values()) geometry.dispose();
     for (const material of materials.values()) material.dispose();

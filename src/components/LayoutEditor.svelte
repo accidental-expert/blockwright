@@ -561,7 +561,7 @@
     let cancelled = false;
     import('../lib/layoutScene.js').then(({ createLayoutScene }) => {
       if (cancelled) return;
-      scene = createLayoutScene(sceneBox);
+      scene = createLayoutScene(sceneBox, { onpick: pickFrom3d });
       sceneReady = true;
     });
     return () => {
@@ -575,8 +575,19 @@
   $effect(() => {
     if (!sceneReady || !scene) return;
     blocks.blocks.size;
-    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null });
+    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, selected });
   });
+
+  // A tile clicked in the 3D view is selected, on its level, as if clicked in the grid.
+  function pickFrom3d(tile) {
+    if (!tile) {
+      selected = null;
+      return;
+    }
+    tool = 'select';
+    level = tile.level;
+    selected = tile;
+  }
 
   function close() {
     if (dirty && totalBlocks > 0 && hasServer && !confirm(`“${layout.title}” has changes that are not saved. They stay in this browser as a draft. Close anyway?`)) return;
