@@ -6,6 +6,9 @@
 //   POST /api/picture   { id, image } sets the custom picture of a block without one from
 //                       its set PDF; image is a JPEG, PNG or WebP image as base64 or a data
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
+//   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
+//   GET  /api/layout?path=<relative path>   one layout file
+//   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
 // for /api/status and then loads the library directly.
@@ -19,6 +22,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validateSettings } from './config.js';
 import { MAX_PICTURE_BYTES, setCustomPicture } from './custom-pictures.js';
+import { listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 // Base64 makes an image a third larger.
@@ -94,7 +98,7 @@ export function refusalFor(request) {
 // Returns a connect middleware for the /api routes. The paths it sees have /api removed.
 export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), runner }) {
   return async (request, response, next) => {
-    const path = request.url.split('?')[0];
+    const [path, query = ''] = request.url.split('?');
 
     if (path === '/status') {
       if (request.method !== 'GET') return send(response, 405, { message: 'Use GET.' });
@@ -123,6 +127,53 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       }
       runner.start(values);
       return send(response, 200, readStatus(configPath, runner));
+    }
+
+    if (path === '/layouts' || path === '/layout') {
+      const stlFolder = (() => {
+        try {
+          return loadConfig(configPath).stlFolder;
+        } catch {
+          return null;
+        }
+      })();
+      if (!stlFolder) return send(response, 409, { message: 'Choose the STL folder in the settings first.' });
+
+      if (path === '/layouts') {
+        if (request.method !== 'GET') return send(response, 405, { message: 'Use GET.' });
+        try {
+          return send(response, 200, { layouts: listLayouts(stlFolder) });
+        } catch (error) {
+          return send(response, 500, { message: `The layouts could not be listed: ${error.message}` });
+        }
+      }
+
+      if (request.method === 'GET') {
+        const wanted = new URLSearchParams(query).get('path');
+        let data;
+        try {
+          data = readLayoutFile(stlFolder, wanted);
+        } catch (error) {
+          return send(response, 422, { message: `The layout could not be read: ${error.message}` });
+        }
+        return data ? send(response, 200, data) : send(response, 404, { message: 'There is no such layout file.' });
+      }
+
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use GET or POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, MAX_LAYOUT_BYTES + 1024));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON, or the layout is larger than 4 MB.' });
+      }
+      if (!input?.layout || !Array.isArray(input.layout.levels)) return send(response, 400, { message: 'Send the layout to save.' });
+      try {
+        return send(response, 200, { path: saveLayoutFile(stlFolder, input.path, input.layout) });
+      } catch (error) {
+        return send(response, 500, { message: `The layout was not saved: ${error.message}` });
+      }
     }
 
     if (path === '/picture') {

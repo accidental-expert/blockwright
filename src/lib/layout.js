@@ -1,0 +1,246 @@
+// Layouts: blocks placed on the 35 mm grid, in levels stacked one on another.
+//
+// A layout uses the design format of dungeonblocksbuilder.com, so its designs
+// open here and layouts made here open there:
+//   { title, description, levels: [{ index, tiles: [{ element, x, y, orientation }] }] }
+// `element` is a builder code such as "UD-001". `x` and `y` are grid cells,
+// with y counting down the screen. `orientation` is 0-3 quarter turns.
+// Level 0 is usually the grids, level 1 the floor, and so on up.
+//
+// Most builder codes are the codes printed on the blocks. The rest are in
+// BUILDER_CODES, or are level grids that some sets leave unnumbered.
+
+import { versionsOf } from './catalog.js';
+
+export const CELL_MM = 35;
+
+// How far a block sinks into the block or grid below it: its plug and part of
+// its skirt sit inside the socket. Measured from the grid profile (see
+// blockDimensions.js); close enough for a preview.
+export const STACK_SINK_MM = 7.5;
+
+// Builder codes that are not the code on the file.
+// "confirmed": checked against a build list the builder printed.
+// "inferred": from the order of the bonus blocks and their footprints in real designs.
+export const BUILDER_CODES = {
+  'BB-001': { name: 'Grid 3X3', set: 'BASE', note: 'confirmed' },
+  'BB-003': { code: 'UD-108', note: 'confirmed: Key 2' },
+  'UD-093': { code: 'UD-101', note: 'inferred: Wall Round Angle' },
+  'UD-094': { code: 'UD-102', note: 'confirmed: Stair Without Bones' },
+  'UD-095': { code: 'UD-103', note: 'inferred: Stair Angle Without Bones' },
+  'UD-096': { code: 'UD-105', note: 'confirmed: Wall Corner' },
+  'UD-097': { code: 'UD-106', note: 'inferred: Wall Diagonal' },
+  'UD-911': { code: 'UD-107', note: 'confirmed: Level Grid 1x1' },
+  'UD-922': { code: 'UD-095', note: 'inferred: Level Grid 2X2' },
+  'UD-923': { code: 'UD-096', note: 'inferred: Level Grid 2X3' },
+  'UD-933': { code: 'UD-094', note: 'inferred: Level Grid 3X3' },
+  'UD-936': { code: 'UD-097', note: 'inferred: Level Grid 3X6' }
+};
+
+const LEVEL_GRID = /level grid\D*(\d)\s*x\s*(\d)\s*$/i;
+
+// Maps every code a layout may use to the version of a catalog block:
+// the codes on the files, the codes of identical files the catalog dropped
+// (aliases), the alternate sets' codes (such as "HG2-035"), level grids by
+// size, and BUILDER_CODES.
+export function codeIndex(catalog) {
+  const index = new Map();
+  const add = (code, version) => {
+    if (code && !index.has(code)) index.set(code, version);
+  };
+  for (const model of catalog.models) {
+    const [standard, ...alternates] = versionsOf(model);
+    if (model.number) add(`${model.set}-${model.number}`, standard);
+    for (const alias of model.aliases ?? []) add(alias, standard);
+    for (const alternate of alternates) if (alternate.number) add(`${alternate.versionSet}-${alternate.number}`, alternate);
+  }
+  // A code of an alternate set whose block is the same as the standard one, such as HG2-001 = HG-001.
+  for (const set of catalog.alternateSets ?? []) {
+    for (const model of catalog.models) {
+      if (model.set === set.of && model.number) add(`${set.code}-${model.number}`, versionsOf(model)[0]);
+    }
+  }
+  // Level grids without a number: "LC-Level Grid 1X3" is LC-913.
+  for (const model of catalog.models) {
+    const grid = !model.number && model.name.match(LEVEL_GRID);
+    if (grid) add(`${model.set}-9${grid[1]}${grid[2]}`, versionsOf(model)[0]);
+  }
+  const resolved = new Map();
+  for (const [builderCode, target] of Object.entries(BUILDER_CODES)) {
+    const version = target.code
+      ? index.get(target.code)
+      : catalog.models.filter((model) => model.set === target.set && model.name === target.name).map((model) => versionsOf(model)[0])[0];
+    if (version) resolved.set(builderCode, version);
+  }
+  // Builder codes win over file codes: builder UD-094 is not file UD-094.
+  for (const [code, version] of resolved) index.set(code, version);
+  return index;
+}
+
+// The code a layout uses for a catalog version: its own code, or the builder code that points at it.
+export function layoutCodeFor(version, index) {
+  for (const [code, target] of index) {
+    if (target.id === version.id && BUILDER_CODES[code]) return code;
+  }
+  const set = version.versionSet ?? version.set;
+  if (version.number) return `${set}-${version.number}`;
+  const grid = version.name.match(LEVEL_GRID);
+  if (grid) return `${set}-9${grid[1]}${grid[2]}`;
+  return `${set}:${version.name}`;
+}
+
+// The number of grid cells a length covers. Blocks are slightly under or over
+// 35 mm per cell, and borders stick out past their cells.
+export const cellsFor = (mm) => Math.max(1, Math.round(mm / CELL_MM - 0.25));
+
+// The cells a tile covers: [width, height] in cells after its quarter turns.
+export function tileSize(version, orientation = 0) {
+  const width = cellsFor(version.size[0]);
+  const height = cellsFor(version.size[1]);
+  return orientation % 2 ? [height, width] : [width, height];
+}
+
+// Checks a parsed design file and returns a clean layout, or throws an Error that says what is wrong.
+export function readLayout(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.levels)) throw new Error('This is not a layout: it has no levels.');
+  const levels = data.levels.map((level, position) => {
+    if (!level || !Array.isArray(level.tiles)) throw new Error(`Level ${position} has no tiles list.`);
+    return {
+      index: Number.isInteger(level.index) ? level.index : position,
+      tiles: level.tiles
+        .filter((tile) => tile && typeof tile.element === 'string' && Number.isFinite(tile.x) && Number.isFinite(tile.y))
+        .map((tile) => ({ element: tile.element, x: Math.round(tile.x), y: Math.round(tile.y), orientation: (((Math.round(tile.orientation ?? 0)) % 4) + 4) % 4 }))
+    };
+  });
+  levels.sort((a, b) => a.index - b.index);
+  return {
+    title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : 'Untitled layout',
+    description: typeof data.description === 'string' ? data.description : '',
+    levels
+  };
+}
+
+// A layout in the builder's file format, ready for JSON.stringify.
+export function writeLayout(layout) {
+  const now = new Date().toISOString();
+  return {
+    title: layout.title,
+    description: layout.description ?? '',
+    creationDate: layout.creationDate ?? now,
+    modificationDate: now,
+    levels: layout.levels.map((level) => ({ index: level.index, tiles: level.tiles.map(({ element, x, y, orientation }) => ({ element, x, y, orientation })) }))
+  };
+}
+
+export function emptyLayout(title = 'Untitled layout') {
+  return { title, description: '', levels: [{ index: 0, tiles: [] }] };
+}
+
+// Every tile of a layout with its catalog version and the cells it covers:
+//   { level, position, tile, version (or null), x, y, width, height }
+// `position` is the tile's place in its level's list.
+export function placeTiles(layout, index) {
+  const placed = [];
+  for (const level of layout.levels) {
+    level.tiles.forEach((tile, position) => {
+      const version = index.get(tile.element) ?? null;
+      const [width, height] = version ? tileSize(version, tile.orientation) : [1, 1];
+      placed.push({ level: level.index, position, tile, version, x: tile.x, y: tile.y, width, height });
+    });
+  }
+  return placed;
+}
+
+// The codes a layout uses that are not in the catalog, with how often: Map code -> count.
+export function missingCodes(placed) {
+  const missing = new Map();
+  for (const item of placed) if (!item.version) missing.set(item.tile.element, (missing.get(item.tile.element) ?? 0) + 1);
+  return missing;
+}
+
+// How many of each block to print: [{ version, count }], most first, then by code.
+export function buildList(placed) {
+  const counts = new Map();
+  for (const item of placed) {
+    if (!item.version) continue;
+    const entry = counts.get(item.version.id) ?? { version: item.version, count: 0 };
+    entry.count++;
+    counts.set(item.version.id, entry);
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.version.id.localeCompare(b.version.id));
+}
+
+// The height each placed tile starts at, in mm, in the order of `placed`.
+// Levels are stacked in order: a tile sits on the highest tile below it, sunk
+// into that tile's socket. Tiles in the same level do not stack on each other.
+export function stackHeights(placed) {
+  const top = new Map(); // "x,y" -> height of the highest top so far
+  const heights = new Array(placed.length).fill(0);
+  const order = placed.map((item, i) => i).sort((a, b) => placed[a].level - placed[b].level);
+  let start = 0;
+  while (start < order.length) {
+    const level = placed[order[start]].level;
+    let end = start;
+    while (end < order.length && placed[order[end]].level === level) end++;
+    const updates = [];
+    for (const i of order.slice(start, end)) {
+      const item = placed[i];
+      let below = 0;
+      for (const cell of cellsOf(item)) below = Math.max(below, top.get(cell) ?? 0);
+      heights[i] = below > 0 ? below - STACK_SINK_MM : 0;
+      if (item.version) updates.push([item, heights[i] + item.version.size[2]]);
+    }
+    for (const [item, height] of updates) {
+      for (const cell of cellsOf(item)) top.set(cell, Math.max(top.get(cell) ?? 0, height));
+    }
+    start = end;
+  }
+  return heights;
+}
+
+export function cellsOf(item) {
+  const cells = [];
+  for (let dx = 0; dx < item.width; dx++) for (let dy = 0; dy < item.height; dy++) cells.push(`${item.x + dx},${item.y + dy}`);
+  return cells;
+}
+
+// The smallest box of cells around the placed tiles: { minX, minY, maxX, maxY } (max exclusive), or null.
+export function layoutBounds(placed) {
+  if (placed.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const item of placed) {
+    minX = Math.min(minX, item.x);
+    minY = Math.min(minY, item.y);
+    maxX = Math.max(maxX, item.x + item.width);
+    maxY = Math.max(maxY, item.y + item.height);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+// The tile of level `levelIndex` that covers cell (x, y), the one placed last, or null.
+export function tileAt(placed, levelIndex, x, y) {
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const item = placed[i];
+    if (item.level === levelIndex && x >= item.x && x < item.x + item.width && y >= item.y && y < item.y + item.height) return item;
+  }
+  return null;
+}
+
+// Copies of the layout with one change each. The layout itself is never changed.
+export function withLevel(layout, levelIndex, change) {
+  const levels = layout.levels.some((level) => level.index === levelIndex) ? layout.levels : [...layout.levels, { index: levelIndex, tiles: [] }].sort((a, b) => a.index - b.index);
+  return { ...layout, levels: levels.map((level) => (level.index === levelIndex ? { ...level, tiles: change(level.tiles) } : level)) };
+}
+
+export const addTile = (layout, levelIndex, tile) => withLevel(layout, levelIndex, (tiles) => [...tiles, tile]);
+export const removeTile = (layout, levelIndex, position) => withLevel(layout, levelIndex, (tiles) => tiles.filter((_, i) => i !== position));
+export const updateTile = (layout, levelIndex, position, change) =>
+  withLevel(layout, levelIndex, (tiles) => tiles.map((tile, i) => (i === position ? { ...tile, ...change } : tile)));
+
+export function removeLevel(layout, levelIndex) {
+  const levels = layout.levels.filter((level) => level.index !== levelIndex);
+  return { ...layout, levels: levels.length ? levels : [{ index: 0, tiles: [] }] };
+}

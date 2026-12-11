@@ -4,6 +4,7 @@
   import FilterPanel from './components/FilterPanel.svelte';
   import GeneratorDialog from './components/GeneratorDialog.svelte';
   import MergeDialog from './components/MergeDialog.svelte';
+  import LayoutEditor from './components/LayoutEditor.svelte';
   import ModelCard from './components/ModelCard.svelte';
   import ModelViewer from './components/ModelViewer.svelte';
   import SetupPanel from './components/SetupPanel.svelte';
@@ -44,6 +45,8 @@
   // Values the generator dialog opens with, such as the size of a merged piece.
   let generatorValues = $state({});
   let mergeOpen = $state(false);
+  // `?layout` in the address opens the layout editor, so it can be bookmarked.
+  let layoutOpen = $state(new URLSearchParams(location.search).has('layout'));
   let filtersOpen = $state(false);
   let visibleCount = $state(PAGE_SIZE);
   let sentinel = $state(null);
@@ -239,6 +242,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" /></svg>
         <span>Make a grid</span>
       </button>
+      <button class="button ghost grid-button" type="button" onclick={() => (layoutOpen = true)} disabled={!catalog} aria-label="Layouts">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg>
+        <span>Layouts</span>
+      </button>
       <button class="button ghost grid-button" type="button" onclick={() => (mergeOpen = true)} disabled={!catalog} aria-label="Merge blocks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v6H4zM6 14V8h5v6M13 14V5h5v9" /></svg>
         <span>Merge blocks</span>
@@ -335,6 +342,10 @@
     canEditPictures={!!local}
     onpicture={loadCatalog}
   />
+{/if}
+
+{#if layoutOpen && catalog}
+  <LayoutEditor {catalog} hasServer={!!local} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
 {/if}
 
 {#if mergeOpen && catalog}

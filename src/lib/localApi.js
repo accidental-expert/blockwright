@@ -81,3 +81,34 @@ export async function savePicture(id, file) {
   if (response.ok) return { ok: true, picture: answer.picture };
   return { ok: false, message: answer.message ?? `The picture was not saved (HTTP ${response.status}).` };
 }
+
+// The layout files in the STL folder: [{ folder, path, name, modified }], or null without the API.
+export async function listLayoutFiles() {
+  try {
+    const response = await fetch('./api/layouts', { cache: 'no-store' });
+    if (!response.ok) return null;
+    return (await response.json()).layouts;
+  } catch {
+    return null;
+  }
+}
+
+// One layout file as parsed JSON. Throws an Error with the server's message.
+export async function readLayoutFile(path) {
+  const response = await fetch(`./api/layout?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.message ?? `HTTP ${response.status}`);
+  return body;
+}
+
+// Saves a layout to Layouts/ in the STL folder. `path` is where it was opened
+// from, or null. Returns { ok: true, path } or { ok: false, message }.
+export async function saveLayoutFile(path, layout) {
+  try {
+    const response = await fetch('./api/layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, layout }) });
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, path: body.path } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}

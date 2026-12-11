@@ -1,0 +1,678 @@
+<script>
+  // The layout editor: blocks placed on the 35 mm grid, level by level, with a
+  // 3D view of the whole layout built from the blocks' STLs.
+  //
+  // Layouts use the dungeonblocksbuilder.com design format (see layout.js).
+  // Under `npm start`, the builder designs in the STL folder's
+  // 00_DB_BuilderMaps/ open from the file list, and saving writes to Layouts/
+  // (see tools/layout-files.js). Without the server, layouts open and save as
+  // downloaded files. The layout being edited is kept in the browser too, so a
+  // closed tab loses nothing.
+  import { onMount, untrack } from 'svelte';
+  import { libraryUrl, modelCode, searchText, versionsOf } from '../lib/catalog.js';
+  import {
+    addTile,
+    buildList,
+    codeIndex,
+    emptyLayout,
+    layoutBounds,
+    layoutCodeFor,
+    missingCodes,
+    placeTiles,
+    readLayout,
+    removeLevel,
+    removeTile,
+    stackHeights,
+    tileAt,
+    tileSize,
+    updateTile,
+    writeLayout
+  } from '../lib/layout.js';
+  import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
+  import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
+  import { listLayoutFiles, readLayoutFile, saveLayoutFile } from '../lib/localApi.js';
+
+  let { catalog, hasServer = false, onclose, onqueue } = $props();
+
+  const DRAFT_KEY = 'dblocks-layout-draft-v1';
+  const HISTORY_LIMIT = 200;
+
+  const index = $derived(codeIndex(catalog));
+  const setNames = $derived(new Map(catalog.sets.map((set) => [set.code, set.name])));
+
+  // The layout being edited, and where it came from.
+  let layout = $state.raw(emptyLayout());
+  let filePath = $state(null); // relative path in the STL folder, or null
+  let dirty = $state(false);
+  let undoStack = $state.raw([]);
+  let redoStack = $state.raw([]);
+  let message = $state('');
+  let messageIsError = $state(false);
+
+  let level = $state(0);
+  let tool = $state('select'); // 'select' | 'place' | 'erase'
+  let brush = $state.raw(null); // the catalog version to place
+  let brushTurn = $state(0);
+  let selected = $state.raw(null); // { level, position }
+  let hover = $state.raw(null); // { x, y } cell under the pointer
+  let show3d = $state(true);
+  let hideAbove = $state(false);
+
+  const placed = $derived(placeTiles(layout, index));
+  const heights = $derived(stackHeights(placed));
+  const list = $derived(buildList(placed));
+  const missing = $derived(missingCodes(placed));
+  const levels = $derived(layout.levels.map((entry) => ({ index: entry.index, count: entry.tiles.length })));
+  const selectedItem = $derived(selected ? placed.find((item) => item.level === selected.level && item.position === selected.position) ?? null : null);
+  const totalBlocks = $derived(list.reduce((sum, entry) => sum + entry.count, 0));
+
+  const blocks = createLayoutBlocks();
+  $effect(() => {
+    for (const item of placed) if (item.version) blocks.load(item.version);
+    if (brush) blocks.load(brush);
+  });
+
+  // ---- Changes, undo and the draft ----
+
+  function change(next) {
+    undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), layout];
+    redoStack = [];
+    layout = next;
+    dirty = true;
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack = [...redoStack, layout];
+    layout = undoStack.at(-1);
+    undoStack = undoStack.slice(0, -1);
+    selected = null;
+    dirty = true;
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack = [...undoStack, layout];
+    layout = redoStack.at(-1);
+    redoStack = redoStack.slice(0, -1);
+    selected = null;
+    dirty = true;
+  }
+
+  $effect(() => {
+    const draft = { layout: writeLayout(layout), filePath, dirty };
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // A full or blocked storage only loses the draft.
+    }
+  });
+
+  function open(data, path) {
+    let next;
+    try {
+      next = readLayout(data);
+    } catch (error) {
+      say(`That file did not open: ${error.message}`, true);
+      return false;
+    }
+    layout = next;
+    filePath = path;
+    dirty = false;
+    undoStack = [];
+    redoStack = [];
+    selected = null;
+    level = next.levels.find((entry) => entry.tiles.length)?.index ?? 0;
+    fitView();
+    fitPending = true;
+    const unknown = missingCodes(placeTiles(next, index));
+    say(unknown.size ? `Opened “${next.title}”. ${[...unknown.values()].reduce((a, b) => a + b, 0)} tiles use blocks the catalog does not have.` : `Opened “${next.title}”.`);
+    return true;
+  }
+
+  function confirmDiscard() {
+    return !dirty || totalBlocks === 0 || confirm(`“${layout.title}” has changes that are not saved. Open another layout anyway?`);
+  }
+
+  function say(text, isError = false) {
+    message = text;
+    messageIsError = isError;
+  }
+
+  // ---- Files ----
+
+  let files = $state.raw(null); // from the server, or null
+  let fileFilter = $state('');
+  let filesOpen = $state(false);
+  const shownFiles = $derived(
+    (files ?? []).filter((file) => !fileFilter.trim() || file.name.toLowerCase().includes(fileFilter.trim().toLowerCase()))
+  );
+
+  async function refreshFiles() {
+    if (hasServer) files = await listLayoutFiles();
+  }
+
+  async function openFile(file) {
+    if (!confirmDiscard()) return;
+    try {
+      const data = await readLayoutFile(file.path);
+      if (open(data, file.path)) filesOpen = false;
+    } catch (error) {
+      say(`“${file.name}” did not open: ${error.message}`, true);
+    }
+  }
+
+  let importInput = $state(null);
+  async function importFile(file) {
+    if (!file || !confirmDiscard()) return;
+    try {
+      open(JSON.parse(await file.text()), null);
+    } catch (error) {
+      say(`${file.name} is not a layout file (${error.message}).`, true);
+    }
+  }
+
+  function newLayout() {
+    if (!confirmDiscard()) return;
+    layout = emptyLayout();
+    filePath = null;
+    dirty = false;
+    undoStack = [];
+    redoStack = [];
+    selected = null;
+    level = 0;
+    say('');
+  }
+
+  let saving = $state(false);
+  async function save() {
+    if (!hasServer) return download();
+    saving = true;
+    const result = await saveLayoutFile(filePath, writeLayout(layout));
+    saving = false;
+    if (!result.ok) return say(`The layout was not saved: ${result.message}`, true);
+    const copied = filePath && !filePath.startsWith('Layouts/');
+    filePath = result.path;
+    dirty = false;
+    say(copied ? `Saved a copy to ${result.path}. The builder design is unchanged.` : `Saved to ${result.path}.`);
+    refreshFiles();
+  }
+
+  function download() {
+    const blob = new Blob([`${JSON.stringify(writeLayout(layout), null, 2)}\n`], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${layout.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'layout'}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function copyList() {
+    const rows = [['Code', 'Name', 'Count', 'File'], ...list.map(({ version, count }) => [modelCode(version) || version.set, version.name, count, version.file.split('/').pop()])];
+    const text = rows.map((row) => row.map((value) => (/[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : value)).join(',')).join('\n');
+    navigator.clipboard?.writeText(text).then(
+      () => say('Copied the build list as CSV.'),
+      () => say('The browser did not allow copying.', true)
+    );
+  }
+
+  // ---- The palette ----
+
+  let paletteText = $state('');
+  const paletteVersions = $derived(catalog.models.flatMap((model) => versionsOf(model).filter((version) => version.id === model.id || version.versionSet !== 'CLASSIC')));
+  const paletteIndex = $derived(paletteVersions.map((version) => ({ version, text: searchText(version, setNames.get(version.set)) })));
+  const paletteResults = $derived.by(() => {
+    const words = paletteText.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return paletteIndex.filter((entry) => words.every((word) => entry.text.includes(word))).slice(0, 80).map((entry) => entry.version);
+  });
+  // Blocks already in the layout, most used first, for quick picking.
+  const usedVersions = $derived(list.map((entry) => entry.version));
+
+  function pick(version) {
+    brush = version;
+    tool = 'place';
+    selected = null;
+  }
+
+  // ---- The 2D grid ----
+
+  let canvasBox = $state(null);
+  let canvas = $state(null);
+  let size = $state({ width: 0, height: 0 });
+  let view = $state({ cell: 32, x: 40, y: 40 });
+  let fitPending = $state(true);
+  const colorCache = new Map();
+
+  function colorFor(version) {
+    if (!colorCache.has(version.set)) {
+      colorCache.set(version.set, getComputedStyle(document.documentElement).getPropertyValue(`--set-${version.set}`).trim() || null);
+    }
+    return colorCache.get(version.set);
+  }
+
+  function theme() {
+    const style = getComputedStyle(document.documentElement);
+    const get = (name) => style.getPropertyValue(name).trim();
+    return { grid: `color-mix(in srgb, ${get('--line')} 55%, transparent)`, gridStrong: get('--line'), accent: get('--accent'), danger: get('--danger'), facing: get('--accent') };
+  }
+
+  function fitView() {
+    const bounds = layoutBounds(placed);
+    if (!bounds || !size.width) {
+      view = { cell: 32, x: size.width / 2 || 40, y: size.height / 2 || 40 };
+      return;
+    }
+    const cols = bounds.maxX - bounds.minX + 2;
+    const rows = bounds.maxY - bounds.minY + 2;
+    const cell = Math.max(4, Math.min(64, Math.floor(Math.min(size.width / cols, size.height / rows))));
+    view = { cell, x: (size.width - (bounds.maxX - bounds.minX) * cell) / 2 - bounds.minX * cell, y: (size.height - (bounds.maxY - bounds.minY) * cell) / 2 - bounds.minY * cell };
+  }
+
+  const ghost = $derived.by(() => {
+    if (tool !== 'place' || !brush || !hover) return null;
+    const [width, height] = tileSize(brush, brushTurn);
+    return { x: hover.x, y: hover.y, width, height, version: brush, tile: { element: layoutCodeFor(brush, index), orientation: brushTurn } };
+  });
+
+  onMount(() => {
+    const observer = new ResizeObserver(() => {
+      size = { width: canvasBox.clientWidth, height: canvasBox.clientHeight };
+    });
+    observer.observe(canvasBox);
+    refreshFiles();
+    // Opens the draft from last time.
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
+      if (draft?.layout) {
+        layout = readLayout(draft.layout);
+        filePath = draft.filePath ?? null;
+        dirty = Boolean(draft.dirty);
+        level = layout.levels.find((entry) => entry.tiles.length)?.index ?? 0;
+      }
+    } catch {
+      // A broken draft starts a new layout.
+    }
+    return () => {
+      observer.disconnect();
+      blocks.destroy();
+    };
+  });
+
+  // Fits the view once the canvas has a size.
+  $effect(() => {
+    if (fitPending && size.width && size.height) {
+      untrack(fitView);
+      fitPending = false;
+    }
+  });
+
+  $effect(() => {
+    if (!canvas || !size.width) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(size.width * ratio);
+    canvas.height = Math.round(size.height * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // Reading blocks.blocks.size redraws as pictures arrive.
+    blocks.blocks.size;
+    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghost, selected: selectedItem, colorFor, theme: theme() });
+  });
+
+  // ---- Pointer and keys ----
+
+  let drag = null; // { kind: 'pan' | 'move', ... }
+
+  function pointerCell(event) {
+    const rect = canvas.getBoundingClientRect();
+    return cellAt(view, event.clientX - rect.left, event.clientY - rect.top);
+  }
+
+  function onpointerdown(event) {
+    canvas.setPointerCapture(event.pointerId);
+    const cell = pointerCell(event);
+    const panning = event.button === 1 || event.button === 2 || event.altKey;
+    if (panning) {
+      drag = { kind: 'pan', startX: event.clientX, startY: event.clientY, view: { ...view } };
+      return;
+    }
+    if (event.button !== 0) return;
+    if (tool === 'place' && brush) {
+      const [width, height] = tileSize(brush, brushTurn);
+      change(addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn }));
+      drag = { kind: 'paint', last: `${cell.x},${cell.y}`, width, height };
+      return;
+    }
+    const item = tileAt(placed, level, cell.x, cell.y);
+    if (tool === 'erase') {
+      drag = { kind: 'erase', before: layout, recorded: false };
+      if (item) eraseItem(item);
+      return;
+    }
+    if (item) {
+      selected = { level: item.level, position: item.position };
+      drag = { kind: 'move', item, start: cell, moved: false, before: layout };
+    } else {
+      selected = null;
+      drag = { kind: 'pan', startX: event.clientX, startY: event.clientY, view: { ...view } };
+    }
+  }
+
+  function onpointermove(event) {
+    const cell = pointerCell(event);
+    if (!hover || hover.x !== cell.x || hover.y !== cell.y) hover = cell;
+    if (!drag) return;
+    if (drag.kind === 'pan') {
+      view = { ...drag.view, x: drag.view.x + event.clientX - drag.startX, y: drag.view.y + event.clientY - drag.startY };
+    } else if (drag.kind === 'move') {
+      const dx = cell.x - drag.start.x;
+      const dy = cell.y - drag.start.y;
+      if (dx || dy || drag.moved) {
+        const next = updateTile(drag.before, drag.item.level, drag.item.position, { x: drag.item.tile.x + dx, y: drag.item.tile.y + dy });
+        if (!drag.moved) {
+          undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), drag.before];
+          redoStack = [];
+          drag.moved = true;
+        }
+        layout = next;
+        dirty = true;
+      }
+    } else if (drag.kind === 'paint' && brush) {
+      // Dragging with a brush paints more tiles, one footprint apart, on free cells.
+      const key = `${cell.x},${cell.y}`;
+      const lastCell = drag.last.split(',').map(Number);
+      if (key !== drag.last && (Math.abs(cell.x - lastCell[0]) >= drag.width || Math.abs(cell.y - lastCell[1]) >= drag.height) && !tileAt(placed, level, cell.x, cell.y)) {
+        layout = addTile(layout, level, { element: layoutCodeFor(brush, index), x: cell.x, y: cell.y, orientation: brushTurn });
+        drag.last = key;
+      }
+    } else if (drag.kind === 'erase') {
+      const item = tileAt(placed, level, cell.x, cell.y);
+      if (item) eraseItem(item);
+    }
+  }
+
+  // Erasing while dragging is one step to undo.
+  function eraseItem(item) {
+    if (!drag.recorded) {
+      undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), drag.before];
+      redoStack = [];
+      drag.recorded = true;
+    }
+    layout = removeTile(layout, item.level, item.position);
+    dirty = true;
+  }
+
+  function onpointerup() {
+    drag = null;
+  }
+
+  function onwheel(event) {
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    const factor = Math.exp(-event.deltaY * 0.0015);
+    const cell = Math.max(4, Math.min(160, view.cell * factor));
+    const scale = cell / view.cell;
+    view = { cell, x: px - (px - view.x) * scale, y: py - (py - view.y) * scale };
+  }
+
+  function turn() {
+    if (tool === 'place' && brush) brushTurn = (brushTurn + 1) % 4;
+    else if (selectedItem) change(updateTile(layout, selectedItem.level, selectedItem.position, { orientation: (selectedItem.tile.orientation + 1) % 4 }));
+  }
+
+  function deleteSelected() {
+    if (!selectedItem) return;
+    change(removeTile(layout, selectedItem.level, selectedItem.position));
+    selected = null;
+  }
+
+  function goLevel(next) {
+    level = next;
+    selected = null;
+  }
+
+  function addLevelAbove() {
+    const next = Math.max(...layout.levels.map((entry) => entry.index)) + 1;
+    change({ ...layout, levels: [...layout.levels, { index: next, tiles: [] }] });
+    goLevel(next);
+  }
+
+  function deleteLevel(levelIndex) {
+    const count = layout.levels.find((entry) => entry.index === levelIndex)?.tiles.length ?? 0;
+    if (count && !confirm(`Delete level ${levelIndex} and its ${count} tiles?`)) return;
+    const next = removeLevel(layout, levelIndex);
+    change(next);
+    goLevel(next.levels.at(-1).index);
+  }
+
+  function onkeydown(event) {
+    if (event.target.closest?.('input, textarea, select')) return;
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && key === 'z') {
+      event.preventDefault();
+      event.shiftKey ? redo() : undo();
+    } else if ((event.ctrlKey || event.metaKey) && key === 'y') {
+      event.preventDefault();
+      redo();
+    } else if ((event.ctrlKey || event.metaKey) && key === 's') {
+      event.preventDefault();
+      save();
+    } else if (key === 'r') turn();
+    else if (key === 'delete' || key === 'backspace') deleteSelected();
+    else if (key === 'escape') {
+      if (tool !== 'select') tool = 'select';
+      else if (selected) selected = null;
+      else onclose();
+    } else if (key === 'v') tool = 'select';
+    else if (key === 'b' && brush) tool = 'place';
+    else if (key === 'e') tool = 'erase';
+    else if (key === 'pageup') goLevel(levels.find((entry) => entry.index > level)?.index ?? level);
+    else if (key === 'pagedown') goLevel([...levels].reverse().find((entry) => entry.index < level)?.index ?? level);
+    else if (key === 'f') fitView();
+    else if (selectedItem && key.startsWith('arrow')) {
+      event.preventDefault();
+      const [dx, dy] = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+      change(updateTile(layout, selectedItem.level, selectedItem.position, { x: selectedItem.tile.x + dx, y: selectedItem.tile.y + dy }));
+    }
+  }
+
+  // ---- The 3D view ----
+
+  let sceneBox = $state(null);
+  let scene = null;
+  let sceneReady = $state(false);
+
+  $effect(() => {
+    if (!show3d || !sceneBox) return;
+    let cancelled = false;
+    import('../lib/layoutScene.js').then(({ createLayoutScene }) => {
+      if (cancelled) return;
+      scene = createLayoutScene(sceneBox);
+      sceneReady = true;
+    });
+    return () => {
+      cancelled = true;
+      scene?.destroy();
+      scene = null;
+      sceneReady = false;
+    };
+  });
+
+  $effect(() => {
+    if (!sceneReady || !scene) return;
+    blocks.blocks.size;
+    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null });
+  });
+
+  function close() {
+    if (dirty && totalBlocks > 0 && hasServer && !confirm(`“${layout.title}” has changes that are not saved. They stay in this browser as a draft. Close anyway?`)) return;
+    onclose();
+  }
+</script>
+
+<svelte:window {onkeydown} />
+
+<div class="layout-editor" role="dialog" aria-modal="true" aria-label="Layout editor">
+  <header class="le-bar">
+    <input class="le-title" value={layout.title} aria-label="Layout title" onchange={(event) => change({ ...layout, title: event.currentTarget.value.trim() || 'Untitled layout' })} />
+    <span class="muted small le-path" title={filePath ?? ''}>{filePath ?? 'Not saved'}{dirty ? ' · changed' : ''}</span>
+    <div class="le-bar-actions">
+      {#if hasServer}
+        <button class="button ghost" type="button" onclick={() => { filesOpen = !filesOpen; if (filesOpen) refreshFiles(); }} aria-expanded={filesOpen}>Open…</button>
+      {/if}
+      <button class="button ghost" type="button" onclick={() => importInput.click()}>Import file</button>
+      <input bind:this={importInput} type="file" accept=".json,application/json" hidden onchange={(event) => { importFile(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+      <button class="button ghost" type="button" onclick={newLayout}>New</button>
+      <button class="button ghost" type="button" onclick={download} title="Download in the builder's format">Download</button>
+      {#if hasServer}
+        <button class="button" type="button" onclick={save} disabled={saving} title="Save to Layouts/ in the STL folder (Ctrl+S)">{saving ? 'Saving…' : 'Save'}</button>
+      {/if}
+      <button class="button ghost" type="button" onclick={close} aria-label="Close the layout editor">Close</button>
+    </div>
+  </header>
+
+  {#if message}
+    <p class="le-message" class:error={messageIsError} role="status">{message} <button class="link" type="button" onclick={() => (message = '')}>Dismiss</button></p>
+  {/if}
+
+  {#if filesOpen}
+    <div class="le-files">
+      <input type="search" placeholder="Find a layout" bind:value={fileFilter} aria-label="Find a layout" />
+      {#if files === null}
+        <p class="muted small">The layout files could not be listed.</p>
+      {:else if shownFiles.length === 0}
+        <p class="muted small">No layout files match. Builder designs go in 00_DB_BuilderMaps/ in the STL folder.</p>
+      {:else}
+        <ul>
+          {#each shownFiles as file (file.path)}
+            <li>
+              <button type="button" class:current={file.path === filePath} onclick={() => openFile(file)}>
+                <span class="le-file-folder">{file.folder === 'Layouts' ? 'Saved' : 'Builder'}</span>
+                {file.name}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/if}
+
+  <div class="le-body">
+    <aside class="le-side">
+      <section>
+        <div class="section-head"><h3>Levels</h3><button class="link" type="button" onclick={addLevelAbove}>Add level</button></div>
+        <ul class="le-levels">
+          {#each [...levels].reverse() as entry (entry.index)}
+            <li class:current={entry.index === level}>
+              <button type="button" onclick={() => goLevel(entry.index)}>Level {entry.index} <span class="count">{entry.count}</span></button>
+              {#if levels.length > 1}<button class="link" type="button" onclick={() => deleteLevel(entry.index)} aria-label={`Delete level ${entry.index}`}>×</button>{/if}
+            </li>
+          {/each}
+        </ul>
+      </section>
+
+      <section class="le-list">
+        <div class="section-head">
+          <h3>Build list <span class="hint">{totalBlocks} blocks</span></h3>
+          {#if list.length}<button class="link" type="button" onclick={copyList}>Copy CSV</button>{/if}
+        </div>
+        {#if missing.size}
+          <p class="error small">Not in the catalog: {[...missing].map(([code, count]) => `${code} ×${count}`).join(', ')}</p>
+        {/if}
+        <ul>
+          {#each list as { version, count } (version.id)}
+            <li>
+              <button type="button" onclick={() => pick(version)} title={`Place more ${version.name}`}>
+                {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
+                <span class="le-list-name"><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}</span>
+                <span class="count">×{count}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+        {#if list.length && onqueue}
+          <button class="button ghost small" type="button" onclick={() => { onqueue(list.map((entry) => entry.version.id)); say(`Added ${list.length} blocks to the download queue.`); }}>Queue these STLs</button>
+        {/if}
+      </section>
+    </aside>
+
+    <main class="le-main" class:split={show3d}>
+      <div class="le-toolbar">
+        <div class="segmented" role="group" aria-label="Tool">
+          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move tiles (V)">Select</button>
+          <button type="button" class:active={tool === 'place'} disabled={!brush} onclick={() => (tool = 'place')} title="Place the chosen block (B)">Place</button>
+          <button type="button" class:active={tool === 'erase'} onclick={() => (tool = 'erase')} title="Erase tiles (E)">Erase</button>
+        </div>
+        <button class="button ghost small" type="button" onclick={turn} title="Turn the block (R)">Turn</button>
+        <button class="button ghost small" type="button" onclick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)">Undo</button>
+        <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z)">Redo</button>
+        <button class="button ghost small" type="button" onclick={fitView} title="Fit the layout in view (F)">Fit</button>
+        <label class="le-check"><input type="checkbox" bind:checked={show3d} /> 3D view</label>
+        {#if show3d}<label class="le-check"><input type="checkbox" bind:checked={hideAbove} /> Hide levels above</label>{/if}
+        {#if blocks.pending}<span class="muted small">Loading {blocks.pending} blocks…</span>{/if}
+      </div>
+
+      <div class="le-views">
+        <div class="le-canvas" bind:this={canvasBox}>
+          <canvas
+            bind:this={canvas}
+            style:cursor={tool === 'place' ? 'copy' : tool === 'erase' ? 'not-allowed' : 'default'}
+            {onpointerdown}
+            {onpointermove}
+            {onpointerup}
+            onpointerleave={() => (hover = null)}
+            {onwheel}
+            oncontextmenu={(event) => event.preventDefault()}
+          ></canvas>
+          <p class="le-hint">Level {level} · Scroll to zoom · Drag empty space or right-drag to pan · R turns · PageUp/PageDown change level</p>
+        </div>
+        {#if show3d}
+          <div class="le-3d" bind:this={sceneBox}><p class="le-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p></div>
+        {/if}
+      </div>
+    </main>
+
+    <aside class="le-palette">
+      {#if selectedItem}
+        <section class="le-selected">
+          <h3>Selected</h3>
+          {#if selectedItem.version}
+            {#if selectedItem.version.picture}<img src={libraryUrl(selectedItem.version.picture)} alt="" />{/if}
+            <p><strong>{modelCode(selectedItem.version) || setNames.get(selectedItem.version.set)}</strong> {selectedItem.version.name}</p>
+            {#if selectedItem.tile.element !== modelCode(selectedItem.version)}<p class="muted small">Builder code {selectedItem.tile.element}</p>{/if}
+          {:else}
+            <p class="error">{selectedItem.tile.element} is not in the catalog.</p>
+          {/if}
+          <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · level {selectedItem.level}</p>
+          <div class="le-selected-actions">
+            <button class="button ghost small" type="button" onclick={turn}>Turn</button>
+            <button class="button ghost small" type="button" onclick={deleteSelected}>Delete</button>
+            {#if selectedItem.version}<button class="button ghost small" type="button" onclick={() => pick(selectedItem.version)}>Place more</button>{/if}
+          </div>
+        </section>
+      {/if}
+
+      <section>
+        <h3>Blocks</h3>
+        {#if brush}
+          <p class="le-brush">Placing <strong>{modelCode(brush) || brush.name}</strong> {brush.name} · {brushTurn * 90}°</p>
+        {/if}
+        <input type="search" placeholder="Find a block, such as “UD wall” or “MT1-012”" bind:value={paletteText} aria-label="Find a block" />
+        <ul class="le-palette-list">
+          {#each paletteText.trim() ? paletteResults : usedVersions as version (version.id)}
+            <li>
+              <button type="button" class:current={brush?.id === version.id} onclick={() => pick(version)}>
+                {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
+                <span><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}{#if version.variant} <span class="muted">({version.variant})</span>{/if}<br /><span class="muted small">{version.footprint} · {version.height}</span></span>
+              </button>
+            </li>
+          {:else}
+            <li class="muted small">{paletteText.trim() ? 'No blocks match.' : 'Search the catalog for a block to place.'}</li>
+          {/each}
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>

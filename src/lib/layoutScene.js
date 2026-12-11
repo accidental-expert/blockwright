@@ -1,0 +1,138 @@
+// The 3D view of a whole layout, drawn with three.js from the blocks' STLs.
+//
+// The layout grid maps to the scene with x to +X and y (down the screen) to
+// -Y, with Z up, so the scene seen from above looks like the 2D grid. A tile
+// turns clockwise, seen from above, by a quarter for each step of its
+// orientation, and is centred on the cells it covers.
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CELL_MM } from './layout.js';
+
+const DEFAULT_COLOR = 0xc4a066;
+const MISSING_COLOR = 0xc0392b;
+
+// Returns { update(placed, heights, blocks, options), fit(), destroy() }.
+// `blocks` is the layout block loader's map (see layoutBlocks.svelte.js).
+// options: { colorFor(version) -> CSS color or null, highlightLevel, dimAbove }
+export function createLayoutScene(element) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  element.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3428, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(-0.6, -1, 1.4);
+  scene.add(sun);
+
+  const camera = new THREE.PerspectiveCamera(40, 1, 1, 50000);
+  camera.up.set(0, 0, 1);
+  camera.position.set(400, -600, 500);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  const group = new THREE.Group();
+  scene.add(group);
+  const geometries = new Map(); // version id -> centred BufferGeometry
+  const materials = new Map(); // color -> material
+  const missingGeometry = new THREE.BoxGeometry(CELL_MM * 0.9, CELL_MM * 0.9, 8);
+  let fitted = false;
+  let bounds = new THREE.Box3();
+
+  function geometryFor(id, block) {
+    let geometry = geometries.get(id);
+    if (geometry) return geometry;
+    geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(block.triangles, 3));
+    const { min, max } = block.box;
+    // Centred on its box in x and y, standing on z = 0.
+    geometry.translate(-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]);
+    geometry.computeVertexNormals();
+    geometries.set(id, geometry);
+    return geometry;
+  }
+
+  function materialFor(color, opacity = 1) {
+    const key = `${color}/${opacity}`;
+    let material = materials.get(key);
+    if (!material) {
+      material = new THREE.MeshStandardMaterial({ color, roughness: 0.85, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
+      materials.set(key, material);
+    }
+    return material;
+  }
+
+  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null } = {}) {
+    group.clear();
+    placed.forEach((item, i) => {
+      if (hideAbove !== null && item.level > hideAbove) return;
+      const centerX = (item.x + item.width / 2) * CELL_MM;
+      const centerY = -(item.y + item.height / 2) * CELL_MM;
+      let mesh;
+      const block = item.version && blocks.get(item.version.id);
+      if (block) {
+        mesh = new THREE.Mesh(geometryFor(item.version.id, block), materialFor(colorFor(item.version) ?? DEFAULT_COLOR));
+      } else if (!item.version) {
+        mesh = new THREE.Mesh(missingGeometry, materialFor(MISSING_COLOR, 0.8));
+        mesh.position.z = 4;
+      } else {
+        return; // still loading
+      }
+      mesh.position.x = centerX;
+      mesh.position.y = centerY;
+      mesh.position.z += heights[i];
+      mesh.rotation.z = (-item.tile.orientation * Math.PI) / 2;
+      group.add(mesh);
+    });
+    bounds = new THREE.Box3().setFromObject(group);
+    if (!fitted && !bounds.isEmpty()) {
+      fit();
+      fitted = true;
+    }
+  }
+
+  // Points the camera at the whole layout from the front right and above.
+  function fit() {
+    if (bounds.isEmpty()) return;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3()).length();
+    controls.target.copy(center);
+    camera.position.set(center.x + size * 0.45, center.y - size * 0.75, center.z + size * 0.6);
+    camera.near = Math.max(1, size / 1000);
+    camera.far = size * 20;
+    camera.updateProjectionMatrix();
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = element;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(element);
+  resize();
+
+  let frame = requestAnimationFrame(function draw() {
+    controls.update();
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(draw);
+  });
+
+  function destroy() {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    controls.dispose();
+    for (const geometry of geometries.values()) geometry.dispose();
+    for (const material of materials.values()) material.dispose();
+    missingGeometry.dispose();
+    renderer.dispose();
+    renderer.domElement.remove();
+  }
+
+  return { update, fit, destroy };
+}
