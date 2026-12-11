@@ -525,7 +525,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="layout-editor" role="dialog" aria-modal="true" aria-label="Layout editor">
+<div class="layout-editor" role="dialog" aria-modal="true" aria-label="Map builder">
   <header class="le-bar">
     <input class="le-title" value={layout.title} aria-label="Layout title" onchange={(event) => change({ ...layout, title: event.currentTarget.value.trim() || 'Untitled layout' })} />
     <span class="muted small le-path" title={filePath ?? ''}>{filePath ?? 'Not saved'}{dirty ? ' · changed' : ''}</span>
@@ -540,7 +540,7 @@
       {#if hasServer}
         <button class="button" type="button" onclick={save} disabled={saving} title="Save to Layouts/ in the STL folder (Ctrl+S)">{saving ? 'Saving…' : 'Save'}</button>
       {/if}
-      <button class="button ghost" type="button" onclick={close} aria-label="Close the layout editor">Close</button>
+      <button class="button ghost" type="button" onclick={close} aria-label="Close the map builder">Close</button>
     </div>
   </header>
 
