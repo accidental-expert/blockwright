@@ -54,6 +54,8 @@ export function searchText(model, setName) {
     model.height ?? '',
     ...model.tags,
     ...model.purposes,
+    model.fileTitle ?? '',
+    model.notes ?? '',
     ...(model.alternates ?? []).flatMap((alternate) => [alternate.set, alternate.number ? `${alternate.set}-${alternate.number}` : '', alternate.label])
   ]
     .join(' ')

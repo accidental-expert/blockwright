@@ -69,12 +69,13 @@ export function importPicture(library, libraryStlPath, sidecar) {
   return libraryPath;
 }
 
-// Returns sidecarIn(stlPath), which finds the image next to an STL like
-// sidecarFor, but reads each folder once. The build looks next to every STL,
+// Returns find(stlPath, extensions), which finds the file next to an STL with
+// the first of `extensions` (images by default) like sidecarFor, but reads
+// each folder once. The build looks next to every STL,
 // and the folder may be a cloud drive where each lookup is slow.
 export function createSidecarFinder() {
   const folders = new Map(); // folder -> Map(lowercase name -> name)
-  return (stlPath) => {
+  return (stlPath, extensions = PICTURE_EXTENSIONS) => {
     const folder = dirname(stlPath);
     let names = folders.get(folder);
     if (!names) {
@@ -87,7 +88,7 @@ export function createSidecarFinder() {
       folders.set(folder, names);
     }
     const stem = stemOf(stlPath).toLowerCase();
-    for (const extension of PICTURE_EXTENSIONS) {
+    for (const extension of extensions) {
       const name = names.get(stem + extension);
       if (name) return join(folder, name);
     }
@@ -98,7 +99,7 @@ export function createSidecarFinder() {
 // The custom picture for a block: the image next to its source STL, or else the
 // image next to its copy in the library. Returns its library path or null.
 export function customPictureFor(library, file, findSidecar = sidecarFor) {
-  const sidecar = findSidecar(file.path) ?? findSidecar(join(library, file.libraryPath));
+  const sidecar = findSidecar(file.path, PICTURE_EXTENSIONS) ?? findSidecar(join(library, file.libraryPath), PICTURE_EXTENSIONS);
   return sidecar ? importPicture(library, file.libraryPath, sidecar) : null;
 }
 

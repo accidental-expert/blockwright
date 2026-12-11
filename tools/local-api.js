@@ -6,6 +6,8 @@
 //   POST /api/picture   { id, image } sets the custom picture of a block without one from
 //                       its set PDF; image is a JPEG, PNG or WebP image as base64 or a data
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
+//   POST /api/notes     { id, notes, name } saves a block's notes, and a custom block's name
+//                       (see block-notes.js)
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
 //   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
@@ -22,6 +24,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validateSettings } from './config.js';
 import { MAX_PICTURE_BYTES, setCustomPicture } from './custom-pictures.js';
+import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -174,6 +177,27 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       } catch (error) {
         return send(response, 500, { message: `The layout was not saved: ${error.message}` });
       }
+    }
+
+    if (path === '/notes') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      if (runner.running) return send(response, 409, { message: 'The library is being built. Wait for it to finish, then try again.' });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, MAX_NOTES_LENGTH * 4 + 4096));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON, or the notes are too long.' });
+      }
+      if (typeof input?.id !== 'string') return send(response, 400, { message: 'Say which block the notes are for.' });
+      let result;
+      try {
+        result = setBlockNotes(loadConfig(configPath).libraryFolder, input.id, { notes: input.notes ?? '', name: input.name ?? null });
+      } catch (error) {
+        return send(response, 500, { message: `The notes were not saved: ${error.message}` });
+      }
+      return result.ok ? send(response, 200, result.model) : send(response, result.status, { message: result.message });
     }
 
     if (path === '/picture') {

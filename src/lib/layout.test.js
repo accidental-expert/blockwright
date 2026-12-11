@@ -59,6 +59,12 @@ describe('codeIndex', () => {
     expect(index.get('UD-933').id).toBe('ud-094');
   });
 
+  it('finds custom blocks by their file name, also after a rename', () => {
+    const renamed = codeIndex({ models: [model({ id: 'custom-tower', set: 'CUSTOM', number: null, name: 'Wizard Tower', fileTitle: 'tower' })] });
+    expect(renamed.get('CUSTOM:tower').id).toBe('custom-tower');
+    expect(layoutCodeFor(renamed.get('CUSTOM:tower'), renamed)).toBe('CUSTOM:tower');
+  });
+
   it('gives back the code a layout should use', () => {
     expect(layoutCodeFor(index.get('UD-001'), index)).toBe('UD-001');
     expect(layoutCodeFor(index.get('BB-001'), index)).toBe('BB-001');

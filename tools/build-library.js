@@ -62,6 +62,7 @@ import { checkStlFolder, loadConfig } from './config.js';
 import { FILE_MAP_NAME } from './library-files.js';
 import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, writeFileAtomic } from './pdf-pictures.js';
 import { createSidecarFinder, customPictureFor, removeUnusedPictures } from './custom-pictures.js';
+import { NOTE_EXTENSIONS, readNotes } from './block-notes.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { convertBlocks } from './regrid-pool.js';
 import { METHOD_VERSION } from './regrid.js';
@@ -610,6 +611,9 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     // An image next to the STL wins over the PDF picture (see custom-pictures.js).
     const customPicture = dryRun ? null : customPictureFor(library, file, findSidecar);
     const picture = customPicture ?? pdfPicture;
+    // Notes, and a custom block's new name, from the text file next to the STL (see block-notes.js).
+    const noted = dryRun ? null : readNotes(findSidecar(file.path, NOTE_EXTENSIONS) ?? findSidecar(join(library, file.libraryPath), NOTE_EXTENSIONS));
+    const shownName = noted?.name && setCode === CUSTOM.code ? noted.name : name;
     let id = slugify(`${setCode}-${number ?? ''}-${name}${file.variant ? `-${file.variant}` : ''}`);
     while (usedIds.has(id)) id += '-x';
     usedIds.add(id);
@@ -618,7 +622,9 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       id,
       set: setCode,
       number,
-      name,
+      name: shownName,
+      ...(shownName !== name ? { fileTitle: name } : {}),
+      ...(noted?.notes ? { notes: noted.notes } : {}),
       variant: file.variant,
       noLock,
       scale,

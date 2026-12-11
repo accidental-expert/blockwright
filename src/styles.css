@@ -1282,6 +1282,49 @@ svg {
   margin: 0;
 }
 
+.block-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.block-notes label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.block-notes input,
+.block-notes textarea {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.block-notes p {
+  margin: 0;
+}
+
+.block-notes-text {
+  white-space: pre-wrap;
+}
+
+.block-notes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .custom-picture {
   margin: 0 0 1rem;
 }

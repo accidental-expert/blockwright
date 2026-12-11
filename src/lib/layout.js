@@ -65,6 +65,10 @@ export function codeIndex(catalog) {
     const grid = !model.number && model.name.match(LEVEL_GRID);
     if (grid) add(`${model.set}-9${grid[1]}${grid[2]}`, versionsOf(model)[0]);
   }
+  // Other blocks without a number, such as custom blocks, by set and file name: "CUSTOM:tower".
+  for (const model of catalog.models) {
+    if (!model.number) add(`${model.set}:${model.fileTitle ?? model.name}`, versionsOf(model)[0]);
+  }
   const resolved = new Map();
   for (const [builderCode, target] of Object.entries(BUILDER_CODES)) {
     const version = target.code
@@ -86,7 +90,8 @@ export function layoutCodeFor(version, index) {
   if (version.number) return `${set}-${version.number}`;
   const grid = version.name.match(LEVEL_GRID);
   if (grid) return `${set}-9${grid[1]}${grid[2]}`;
-  return `${set}:${version.name}`;
+  // The file name, which stays when a custom block is renamed.
+  return `${set}:${version.fileTitle ?? version.name}`;
 }
 
 // The number of grid cells a length covers. Blocks are slightly under or over

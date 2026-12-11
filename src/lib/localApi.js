@@ -112,3 +112,15 @@ export async function saveLayoutFile(path, layout) {
     return { ok: false, message: `The catalog server did not answer (${error.message}).` };
   }
 }
+
+// Saves a block's notes, and a custom block's new name ('' keeps the file name).
+// Returns { ok: true, model: { name, notes } } or { ok: false, message }.
+export async function saveNotes(id, notes, name = null) {
+  try {
+    const response = await fetch('./api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, notes, name }) });
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, model: body } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}

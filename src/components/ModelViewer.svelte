@@ -12,7 +12,7 @@
   import { colorizeJob, startColorize } from '../lib/colorize.js';
   import { formatTimeLeft, secondsLeft } from '../lib/colorizeProgress.js';
   import { createViewer } from '../lib/viewer.js';
-  import { savePicture } from '../lib/localApi.js';
+  import { saveNotes, savePicture } from '../lib/localApi.js';
 
   // `versions` lists every version of this block (see versionsOf). `onversion`
   // receives the id of the version the reader picks.
@@ -68,6 +68,42 @@
     pictureSaving = false;
     if (result.ok) await onpicture?.();
     else pictureError = result.message;
+  }
+
+  // Notes for any block, and a new name for a custom block, kept in a text file
+  // next to the STL (see tools/block-notes.js).
+  let notesText = $state('');
+  let nameText = $state('');
+  let notesFor = $state(null); // the block id the boxes were filled from
+  let notesSaving = $state(false);
+  let notesMessage = $state('');
+  let notesIsError = $state(false);
+  const canRename = $derived(canEditPictures && model.set === 'CUSTOM' && model.id === standardVersion.id);
+  const notesChanged = $derived(notesText.trim() !== (model.notes ?? '') || (canRename && nameText.trim() !== model.name));
+
+  $effect(() => {
+    if (notesFor === model.id) return;
+    notesFor = model.id;
+    notesText = model.notes ?? '';
+    nameText = model.name;
+    notesMessage = '';
+  });
+
+  async function storeNotes() {
+    if (notesSaving) return;
+    notesSaving = true;
+    const fileTitle = model.fileTitle ?? model.name;
+    const result = await saveNotes(model.id, notesText, canRename ? (nameText.trim() === fileTitle ? '' : nameText.trim()) : null);
+    notesSaving = false;
+    if (!result.ok) {
+      notesMessage = `Not saved: ${result.message}`;
+      notesIsError = true;
+      return;
+    }
+    notesMessage = 'Saved next to the STL file.';
+    notesIsError = false;
+    notesFor = null;
+    await onpicture?.();
   }
 
   // Uses the 3D view, as the owner has turned it, as the custom picture.
@@ -237,9 +273,11 @@
   }
 
   function onkeydown(event) {
-    if (event.key === 'Escape') onclose();
-    else if (event.key === 'ArrowRight' && event.target.tagName !== 'INPUT') onstep(1);
-    else if (event.key === 'ArrowLeft' && event.target.tagName !== 'INPUT') onstep(-1);
+    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName);
+    // Escape in a text box leaves the box, so unsaved notes are not lost with the viewer.
+    if (event.key === 'Escape') typing ? event.target.blur() : onclose();
+    else if (event.key === 'ArrowRight' && !typing) onstep(1);
+    else if (event.key === 'ArrowLeft' && !typing) onstep(-1);
   }
 
   const code = $derived(modelCode(model));
@@ -364,6 +402,28 @@
           <p class="muted small">Turn the block to the angle you want, then "Use this view". Or paste an image. It is saved next to the STL file.</p>
           {#if pictureError}<p class="error small">{pictureError}</p>{/if}
         </section>
+      {/if}
+
+      {#if canEditPictures && model.id === standardVersion.id}
+        <section class="block-notes">
+          {#if canRename}
+            <label class="block-notes-name">
+              <span>Name</span>
+              <input type="text" bind:value={nameText} maxlength="100" placeholder={model.fileTitle ?? model.name} />
+            </label>
+            {#if model.fileTitle}<p class="muted small">File: {model.fileTitle}</p>{/if}
+          {/if}
+          <label>
+            <span>Notes</span>
+            <textarea rows="3" bind:value={notesText} placeholder="Print settings, painting notes, where it is stored…"></textarea>
+          </label>
+          <div class="block-notes-actions">
+            <button class="button ghost small" type="button" disabled={!notesChanged || notesSaving} onclick={storeNotes}>{notesSaving ? 'Saving…' : 'Save notes'}</button>
+            {#if notesMessage}<span class="small" class:error={notesIsError} class:muted={!notesIsError}>{notesMessage}</span>{/if}
+          </div>
+        </section>
+      {:else if model.notes}
+        <section class="block-notes"><h3>Notes</h3><p class="block-notes-text">{model.notes}</p></section>
       {/if}
 
       <dl class="facts">
