@@ -122,11 +122,12 @@ export const FACING_FIXES = {
   'RR-055': 1,
   'RR-076': 1,
   'RR-160': 1,
-  // In "Duergar Outpost" these needed a quarter turn more than the rest of RR.
-  // RR-094 is RR-093's unlit twin.
+  // In "Duergar Outpost" these face differently from the rest of RR: the flag
+  // a quarter turn more; the light a quarter turn less than the plain half turn
+  // (seen by eye, and in the first corrected copy). RR-094 is RR-093's unlit twin.
   'RR-092': 2, // Rampart Flag
-  'RR-093': 2, // Rampart Light Lit
-  'RR-094': 2, // Rampart Light Unlit
+  'RR-093': 3, // Rampart Light Lit
+  'RR-094': 3, // Rampart Light Unlit
   'UD-012': 1,
   'UD-013': 1,
   'UD-014': 1,
