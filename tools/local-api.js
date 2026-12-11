@@ -6,7 +6,7 @@
 //   POST /api/picture   { id, image } sets the custom picture of a block without one from
 //                       its set PDF; image is a JPEG, PNG or WebP image as base64 or a data
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
-//   POST /api/notes     { id, notes, name } saves a block's notes, and a custom block's name
+//   POST /api/notes     { id, notes, name, tags } saves a block's notes and tags, and a custom block's name
 //                       (see block-notes.js)
 //   POST /api/reveal    { id } shows the block's STL in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
@@ -217,7 +217,7 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       if (typeof input?.id !== 'string') return send(response, 400, { message: 'Say which block the notes are for.' });
       let result;
       try {
-        result = setBlockNotes(loadConfig(configPath).libraryFolder, input.id, { notes: input.notes ?? '', name: input.name ?? null });
+        result = setBlockNotes(loadConfig(configPath).libraryFolder, input.id, { notes: input.notes ?? '', name: input.name ?? null, tags: Array.isArray(input.tags) ? input.tags : [] });
       } catch (error) {
         return send(response, 500, { message: `The notes were not saved: ${error.message}` });
       }

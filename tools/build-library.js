@@ -625,6 +625,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       name: shownName,
       ...(shownName !== name ? { fileTitle: name } : {}),
       ...(noted?.notes ? { notes: noted.notes } : {}),
+      ...(noted?.tags.length ? { userTags: noted.tags } : {}),
       variant: file.variant,
       noLock,
       scale,

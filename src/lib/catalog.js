@@ -34,6 +34,8 @@ export function emptyFilters() {
     scale: 'any', // 'any' | 'standard' | 'xl'
     lock: 'any', // 'any' | 'lock' | 'nolock'
     picture: 'any', // 'any' | 'pdf' | 'custom' | 'none'
+    // The owner's tags (see tools/block-notes.js); a model with any of them passes.
+    userTags: new Set(),
     // The alternate set codes, such as "HG2", whose versions to show in place of
     // the standard blocks. This chooses a version; it does not hide any model.
     versions: new Set()
@@ -56,6 +58,7 @@ export function searchText(model, setName) {
     ...model.purposes,
     model.fileTitle ?? '',
     model.notes ?? '',
+    ...(model.userTags ?? []),
     ...(model.alternates ?? []).flatMap((alternate) => [alternate.set, alternate.number ? `${alternate.set}-${alternate.number}` : '', alternate.label])
   ]
     .join(' ')
@@ -81,6 +84,7 @@ export function matchesFilters(model, haystack, filters, ignore = null) {
   if (ignore !== 'lock' && filters.lock === 'nolock' && !model.noLock) return false;
   if (ignore !== 'lock' && filters.lock === 'lock' && model.noLock) return false;
   if (ignore !== 'picture' && filters.picture !== 'any' && pictureKind(model) !== filters.picture) return false;
+  if (ignore !== 'userTags' && filters.userTags.size > 0 && !(model.userTags ?? []).some((tag) => filters.userTags.has(tag))) return false;
   return true;
 }
 
@@ -203,6 +207,7 @@ export function filtersToHash(filters, viewing) {
   if (filters.scale !== 'any') params.set('scale', filters.scale);
   if (filters.lock !== 'any') params.set('lock', filters.lock);
   if (filters.picture !== 'any') params.set('picture', filters.picture);
+  if (filters.userTags.size) params.set('tag', [...filters.userTags].join(','));
   if (filters.versions.size) params.set('version', [...filters.versions].join(','));
   if (viewing) params.set('view', viewing);
   const text = params.toString();
@@ -221,6 +226,7 @@ export function filtersFromHash(hash) {
   filters.scale = ['standard', 'xl'].includes(params.get('scale')) ? params.get('scale') : 'any';
   filters.lock = ['lock', 'nolock'].includes(params.get('lock')) ? params.get('lock') : 'any';
   filters.picture = ['pdf', 'custom', 'none'].includes(params.get('picture')) ? params.get('picture') : 'any';
+  filters.userTags = list('tag');
   filters.versions = list('version');
   return { filters, viewing: params.get('view') };
 }

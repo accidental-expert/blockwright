@@ -1282,6 +1282,54 @@ svg {
   margin: 0;
 }
 
+.block-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.block-tags-label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.block-tags-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+}
+
+.block-tags-box input {
+  flex: 1 1 6rem;
+  min-width: 6rem;
+  padding: 0.15rem 0.25rem !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.block-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.1rem 0.15rem 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  font-size: 0.8rem;
+}
+
+.block-tag button {
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
 .reveal-file {
   margin: -0.5rem 0 1rem;
   font-size: 0.85rem;

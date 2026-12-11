@@ -113,11 +113,11 @@ export async function saveLayoutFile(path, layout) {
   }
 }
 
-// Saves a block's notes, and a custom block's new name ('' keeps the file name).
+// Saves a block's notes and the owner's tags, and a custom block's new name ('' keeps the file name).
 // Returns { ok: true, model: { name, notes } } or { ok: false, message }.
-export async function saveNotes(id, notes, name = null) {
+export async function saveNotes(id, notes, name = null, tags = []) {
   try {
-    const response = await fetch('./api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, notes, name }) });
+    const response = await fetch('./api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, notes, name, tags }) });
     const body = await response.json().catch(() => ({}));
     return response.ok ? { ok: true, model: body } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
   } catch (error) {

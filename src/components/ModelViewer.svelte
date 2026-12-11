@@ -18,7 +18,7 @@
   // receives the id of the version the reader picks.
   // `canEditPictures` is true under `npm start`, which can save custom pictures;
   // `onpicture` is called after one is saved or removed.
-  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture } = $props();
+  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, tagSuggestions = [] } = $props();
 
   let viewerElement = $state(null);
   let status = $state('loading'); // 'loading' | 'ready' | 'error'
@@ -74,18 +74,41 @@
   // next to the STL (see tools/block-notes.js).
   let notesText = $state('');
   let nameText = $state('');
+  let tagList = $state([]);
+  let tagInput = $state('');
   let notesFor = $state(null); // the block id the boxes were filled from
   let notesSaving = $state(false);
   let notesMessage = $state('');
   let notesIsError = $state(false);
   const canRename = $derived(canEditPictures && model.set === 'CUSTOM' && model.id === standardVersion.id);
-  const notesChanged = $derived(notesText.trim() !== (model.notes ?? '') || (canRename && nameText.trim() !== model.name));
+  const notesChanged = $derived(
+    notesText.trim() !== (model.notes ?? '') || (canRename && nameText.trim() !== model.name) || tagList.join(',') !== (model.userTags ?? []).join(',') || tagInput.trim() !== ''
+  );
+  const tagChoices = $derived(tagSuggestions.filter((tag) => !tagList.includes(tag)));
+
+  // Adds the typed tags (commas split them) to the list.
+  function addTags(text = tagInput) {
+    const added = text.split(',').map((tag) => tag.replace(/\s+/g, ' ').trim().toLowerCase()).filter((tag) => tag && !tagList.includes(tag));
+    if (added.length) tagList = [...tagList, ...new Set(added)];
+    tagInput = '';
+  }
+
+  function tagKey(event) {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      addTags();
+    } else if (event.key === 'Backspace' && !tagInput && tagList.length) {
+      tagList = tagList.slice(0, -1);
+    }
+  }
 
   $effect(() => {
     if (notesFor === model.id) return;
     notesFor = model.id;
     notesText = model.notes ?? '';
     nameText = model.name;
+    tagList = [...(model.userTags ?? [])];
+    tagInput = '';
     notesMessage = '';
   });
 
@@ -93,7 +116,8 @@
     if (notesSaving) return;
     notesSaving = true;
     const fileTitle = model.fileTitle ?? model.name;
-    const result = await saveNotes(model.id, notesText, canRename ? (nameText.trim() === fileTitle ? '' : nameText.trim()) : null);
+    if (tagInput.trim()) addTags();
+    const result = await saveNotes(model.id, notesText, canRename ? (nameText.trim() === fileTitle ? '' : nameText.trim()) : null, tagList);
     notesSaving = false;
     if (!result.ok) {
       notesMessage = `Not saved: ${result.message}`;
@@ -423,12 +447,24 @@
             </label>
             {#if model.fileTitle}<p class="muted small">File: {model.fileTitle}</p>{/if}
           {/if}
+          <div class="block-tags">
+            <span class="block-tags-label">My tags</span>
+            <div class="block-tags-box">
+              {#each tagList as tag (tag)}
+                <span class="block-tag">{tag}<button type="button" aria-label={`Remove the tag ${tag}`} onclick={() => (tagList = tagList.filter((item) => item !== tag))}>×</button></span>
+              {/each}
+              <input type="text" bind:value={tagInput} list="block-tag-choices" placeholder={tagList.length ? '' : 'printed, painted, boss room…'} onkeydown={tagKey} onblur={() => tagInput.trim() && addTags()} aria-label="Add a tag" />
+              <datalist id="block-tag-choices">
+                {#each tagChoices as tag (tag)}<option value={tag}></option>{/each}
+              </datalist>
+            </div>
+          </div>
           <label>
             <span>Notes</span>
             <textarea rows="3" bind:value={notesText} placeholder="Print settings, painting notes, where it is stored…"></textarea>
           </label>
           <div class="block-notes-actions">
-            <button class="button ghost small" type="button" disabled={!notesChanged || notesSaving} onclick={storeNotes}>{notesSaving ? 'Saving…' : 'Save notes'}</button>
+            <button class="button ghost small" type="button" disabled={!notesChanged || notesSaving} onclick={storeNotes}>{notesSaving ? 'Saving…' : 'Save'}</button>
             {#if notesMessage}<span class="small" class:error={notesIsError} class:muted={!notesIsError}>{notesMessage}</span>{/if}
           </div>
         </section>
@@ -449,9 +485,9 @@
         {#if revealError}<p class="error small">{revealError}</p>{/if}
       {/if}
 
-      {#if model.tags.length}
+      {#if !canEditPictures && model.userTags?.length}
         <ul class="tag-list">
-          {#each model.tags as tag (tag)}<li>{tag}</li>{/each}
+          {#each model.userTags as tag (tag)}<li>{tag}</li>{/each}
         </ul>
       {/if}
 

@@ -73,6 +73,13 @@
   const viewingPosition = $derived(viewing ? results.findIndex((model) => model.baseId === viewing.baseId) : -1);
   const cartModels = $derived(cart.ids.map((id) => versionsById.get(id)).filter(Boolean));
 
+  // Every tag the owner has given a block, most used first (see tools/block-notes.js).
+  const userTags = $derived.by(() => {
+    const uses = new Map();
+    for (const model of catalog?.models ?? []) for (const tag of model.userTags ?? []) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+    return [...uses].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
+  });
+
   const counts = $derived({
     sets: facetCounts(indexed, filters, 'sets', (model) => [model.set]),
     purposes: facetCounts(indexed, filters, 'purposes', (model) => model.purposes),
@@ -80,7 +87,8 @@
     footprints: facetCounts(indexed, filters, 'footprints', (model) => [model.footprint]),
     scale: facetCounts(indexed, filters, 'scale', (model) => [model.scale]),
     lock: facetCounts(indexed, filters, 'lock', (model) => [model.noLock ? 'nolock' : 'lock']),
-    picture: facetCounts(indexed, filters, 'picture', (model) => [pictureKind(model)])
+    picture: facetCounts(indexed, filters, 'picture', (model) => [pictureKind(model)]),
+    userTags: facetCounts(indexed, filters, 'userTags', (model) => model.userTags ?? [])
   });
 
   const footprints = $derived([...new Set((catalog?.models ?? []).map((model) => model.footprint).filter(Boolean))].sort(compareFootprints));
@@ -277,7 +285,7 @@
   {:else}
     <div class="layout">
       <aside class="sidebar" class:open={filtersOpen}>
-        <FilterPanel {catalog} {filters} {counts} {footprints} onchange={updateFilters} onclear={clearFilters} />
+        <FilterPanel {catalog} {filters} {counts} {footprints} {userTags} onchange={updateFilters} onclear={clearFilters} />
       </aside>
 
       <main class="results">
@@ -342,6 +350,7 @@
     ontoggle={() => cart.toggle(viewing.id)}
     onstep={stepViewing}
     canEditPictures={!!local}
+    tagSuggestions={userTags}
     onpicture={loadCatalog}
   />
 {/if}

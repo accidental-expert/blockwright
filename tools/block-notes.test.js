@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { noteText, parseNoteText, readNotes, setBlockNotes } from './block-notes.js';
+import { cleanTags, noteText, parseNoteText, readNotes, setBlockNotes } from './block-notes.js';
 
 let root;
 let source;
@@ -26,8 +26,10 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('note text', () => {
   it('reads and writes front matter with a name', () => {
-    expect(parseNoteText('---\nname: "Wizard Tower"\n---\nRoof needs supports.\n')).toEqual({ name: 'Wizard Tower', notes: 'Roof needs supports.' });
-    expect(parseNoteText('Just notes\n')).toEqual({ name: null, notes: 'Just notes' });
+    expect(parseNoteText('---\nname: "Wizard Tower"\n---\nRoof needs supports.\n')).toEqual({ name: 'Wizard Tower', tags: [], notes: 'Roof needs supports.' });
+    expect(parseNoteText('Just notes\n')).toEqual({ name: null, tags: [], notes: 'Just notes' });
+    expect(parseNoteText('---\ntags: [Printed, boss room, printed]\n---\n')).toEqual({ name: null, tags: ['printed', 'boss room'], notes: '' });
+    expect(noteText({ name: null, tags: ['printed'], notes: 'x' })).toBe('---\ntags: printed\n---\nx\n');
     expect(noteText({ name: 'A', notes: 'b' })).toBe('---\nname: A\n---\nb\n');
     expect(noteText({ name: null, notes: '  ' })).toBe('');
   });
@@ -46,7 +48,7 @@ describe('setBlockNotes', () => {
   it('renames a custom block without renaming its file, and can go back', () => {
     const result = setBlockNotes(library, 'custom-tower', { notes: '', name: 'Wizard Tower' });
     expect(result.model).toMatchObject({ name: 'Wizard Tower', fileTitle: 'tower' });
-    expect(readNotes(join(source, 'Custom Blocks', 'tower.md'))).toEqual({ name: 'Wizard Tower', notes: '' });
+    expect(readNotes(join(source, 'Custom Blocks', 'tower.md'))).toEqual({ name: 'Wizard Tower', tags: [], notes: '' });
     setBlockNotes(library, 'custom-tower', { notes: '', name: '' });
     expect(catalogModel('custom-tower')).toMatchObject({ name: 'tower' });
     expect(catalogModel('custom-tower').fileTitle).toBeUndefined();
@@ -64,5 +66,18 @@ describe('setBlockNotes', () => {
     expect(setBlockNotes(library, 'ud-001', { notes: '', name: 'Fancy' })).toMatchObject({ ok: false, status: 409 });
     expect(setBlockNotes(library, 'nope', { notes: 'x', name: null })).toMatchObject({ ok: false, status: 404 });
     expect(setBlockNotes(library, 'ud-001', { notes: 5, name: null })).toMatchObject({ ok: false, status: 400 });
+  });
+});
+
+describe('tags', () => {
+  it('cleans tags and saves them for any block', () => {
+    expect(cleanTags([' Printed ', 'a,b', 'printed', 5, ''])).toEqual(['printed', 'a b']);
+    const result = setBlockNotes(library, 'ud-001', { notes: '', name: null, tags: ['Painted', 'lava'] });
+    expect(result.model.tags).toEqual(['painted', 'lava']);
+    expect(readFileSync(join(source, 'UD', 'UD-001-Wall.md'), 'utf8')).toBe('---\ntags: painted, lava\n---\n');
+    expect(catalogModel('ud-001').userTags).toEqual(['painted', 'lava']);
+    setBlockNotes(library, 'ud-001', { notes: '', name: null, tags: [] });
+    expect(catalogModel('ud-001').userTags).toBeUndefined();
+    expect(existsSync(join(source, 'UD', 'UD-001-Wall.md'))).toBe(false);
   });
 });

@@ -248,3 +248,15 @@ describe('picture filter', () => {
     expect(filtersFromHash('#picture=bogus').filters.picture).toBe('any');
   });
 });
+
+describe('owner tags', () => {
+  it('filters by any of the chosen tags, searches them and keeps them in the hash', () => {
+    const tagged = model({ id: 'a', userTags: ['printed', 'lava'] });
+    const plain = model({ id: 'b' });
+    const indexed = indexModels([tagged, plain], sets);
+    expect(filterModels(indexed, { ...emptyFilters(), userTags: new Set(['lava']) }).map((m) => m.id)).toEqual(['a']);
+    expect(filterModels(indexed, { ...emptyFilters(), text: 'printed' }).map((m) => m.id)).toEqual(['a']);
+    const hash = filtersToHash({ ...emptyFilters(), userTags: new Set(['boss room', 'lava']) }, null);
+    expect([...filtersFromHash(hash).filters.userTags]).toEqual(['boss room', 'lava']);
+  });
+});

@@ -1,7 +1,7 @@
 <script>
   // The filter sidebar. It never changes `filters` in place; it calls
   // `onchange` with a new filters object.
-  let { catalog, filters, counts, footprints, onchange, onclear } = $props();
+  let { catalog, filters, counts, footprints, userTags = [], onchange, onclear } = $props();
 
   function toggle(group, value) {
     const next = new Set(filters[group]);
@@ -40,7 +40,7 @@
   }
 
   const hasFilters = $derived(
-    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size > 0 || filters.scale !== 'any' || filters.lock !== 'any' || filters.picture !== 'any'
+    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size + filters.userTags.size > 0 || filters.scale !== 'any' || filters.lock !== 'any' || filters.picture !== 'any'
   );
 </script>
 
@@ -172,6 +172,20 @@
       </button>
     </div>
   </section>
+
+  {#if userTags.length}
+    <section>
+      <h3>My tags</h3>
+      <div class="chips">
+        {#each userTags as tag (tag)}
+          {@const count = counts.userTags.get(tag) ?? 0}
+          <button type="button" class="chip" class:active={filters.userTags.has(tag)} class:dim={count === 0 && !filters.userTags.has(tag)} aria-pressed={filters.userTags.has(tag)} onclick={() => toggle('userTags', tag)}>
+            {tag}<span class="chip-count">{count}</span>
+          </button>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
   <section>
     <h3>Picture</h3>
