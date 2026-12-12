@@ -291,8 +291,11 @@ describe('shared codes', () => {
 describe('level names', () => {
   it('names the base, the grid and every third level above as layers', async () => {
     const { levelName } = await import('./layout.js');
-    expect([0, 1, 4, 7, 10].map(levelName)).toEqual(['Base', 'Grid', 'Layer 1', 'Layer 2', 'Layer 3']);
+    expect([0, 1, 4, 7, 10].map((i) => levelName(i))).toEqual(['Base', 'Grid', 'Layer 1', 'Layer 2', 'Layer 3']);
     expect(levelName(2)).toBe('Level 2');
+    // Named by place among the layout's levels: the lowest is always the Grid.
+    expect([0, 1, 4, 7, 10, 13].map((i) => levelName(i, [0, 1, 4, 13, 10, 7]))).toEqual(['Grid', 'Layer 1', 'Layer 2', 'Layer 3', 'Layer 4', 'Layer 5']);
+    expect(levelName(4, [1, 4])).toBe('Layer 1');
   });
 
   it('adds the next layer up', async () => {

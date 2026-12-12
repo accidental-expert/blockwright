@@ -746,8 +746,15 @@ export const updateTile = (layout, levelIndex, position, change) =>
 
 // The builder numbers levels by height in thirds of a block: 0 is the base,
 // 1 the grid layer on it, then a layer of blocks every 3 (4, 7, 10...).
-// Other numbers, which the builder does not make, keep a plain name.
-export function levelName(index) {
+// A level's name, from its place among the layout's levels (`indexes`, any
+// order): the lowest is the Grid, the ones above it Layer 1, 2, 3... Without
+// `indexes`, or for an index not among them, it goes by the builder's index:
+// 0 Base, 1 Grid, then 4, 7, 10... Layer 1, 2, 3.
+export function levelName(index, indexes = null) {
+  if (indexes?.includes(index)) {
+    const rank = [...new Set(indexes)].sort((a, b) => a - b).indexOf(index);
+    return rank === 0 ? 'Grid' : `Layer ${rank}`;
+  }
   if (index === 0) return 'Base';
   if (index === 1) return 'Grid';
   if (index > 1 && (index - 1) % 3 === 0) return `Layer ${(index - 1) / 3}`;

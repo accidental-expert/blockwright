@@ -90,6 +90,9 @@
     });
   });
   const missing = $derived(missingCodes(placed));
+  // Levels are named by their place in this layout: the lowest is the Grid.
+  const levelIndexes = $derived(layout.levels.map((entry) => entry.index));
+  const nameOf = (index) => levelName(index, levelIndexes);
   // Each level with its tile count and the height its tiles stand at, in mm: the
   // middle one, as tiles of one level stand at a few heights (on grids, on blocks).
   const levels = $derived.by(() => {
@@ -558,7 +561,7 @@
 
   function deleteLevel(levelIndex) {
     const count = layout.levels.find((entry) => entry.index === levelIndex)?.tiles.length ?? 0;
-    if (count && !confirm(`Delete ${levelName(levelIndex)} (level ${levelIndex}) and its ${count} tiles?`)) return;
+    if (count && !confirm(`Delete ${nameOf(levelIndex)} (level ${levelIndex}) and its ${count} tiles?`)) return;
     const next = removeLevel(layout, levelIndex);
     change(next);
     goLevel(next.levels.at(-1).index);
@@ -695,7 +698,7 @@
         <ul class="le-levels">
           {#each [...levels].reverse() as entry (entry.index)}
             <li class:current={entry.index === level} class:le-level-hidden={hiddenLevels.has(entry.index)}>
-              <button class="le-eye" type="button" onclick={() => toggleLevel(entry.index)} aria-pressed={!hiddenLevels.has(entry.index)} aria-label={`${hiddenLevels.has(entry.index) ? 'Show' : 'Hide'} ${levelName(entry.index)}`} title={hiddenLevels.has(entry.index) ? 'Show this level' : 'Hide this level (the level you are editing stays in the grid)'}>
+              <button class="le-eye" type="button" onclick={() => toggleLevel(entry.index)} aria-pressed={!hiddenLevels.has(entry.index)} aria-label={`${hiddenLevels.has(entry.index) ? 'Show' : 'Hide'} ${nameOf(entry.index)}`} title={hiddenLevels.has(entry.index) ? 'Show this level' : 'Hide this level (the level you are editing stays in the grid)'}>
                 {#if hiddenLevels.has(entry.index)}
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-3.2 3.7M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
                 {:else}
@@ -703,10 +706,10 @@
                 {/if}
               </button>
               <button class="le-level-go" type="button" onclick={() => goLevel(entry.index)} title={`Level ${entry.index} in the builder${entry.mm !== null ? `; its tiles stand about ${entry.mm} mm up` : ''}`}>
-                <span>{levelName(entry.index)}</span>
+                <span>{nameOf(entry.index)}</span>
                 <span class="le-level-meta">{#if entry.mm !== null}<span class="muted">{entry.mm} mm</span>{/if} <span class="count">{entry.count}</span></span>
               </button>
-              {#if levels.length > 1}<button class="link" type="button" onclick={() => deleteLevel(entry.index)} aria-label={`Delete ${levelName(entry.index)}`}>×</button>{/if}
+              {#if levels.length > 1}<button class="link" type="button" onclick={() => deleteLevel(entry.index)} aria-label={`Delete ${nameOf(entry.index)}`}>×</button>{/if}
             </li>
           {/each}
         </ul>
@@ -738,7 +741,7 @@
                 <div class="le-list-levels">
                   <span class="muted small">On</span>
                   {#each highlightLevels as [index, n] (index)}
-                    <button type="button" class:active={index === level} onclick={() => goLevel(index)} title={`Go to ${levelName(index)} (level ${index})`}>{levelName(index)} <span class="muted">×{n}</span></button>
+                    <button type="button" class:active={index === level} onclick={() => goLevel(index)} title={`Go to ${nameOf(index)} (level ${index})`}>{nameOf(index)} <span class="muted">×{n}</span></button>
                   {/each}
                 </div>
               {/if}
@@ -781,7 +784,7 @@
             {onwheel}
             oncontextmenu={(event) => event.preventDefault()}
           ></canvas>
-          <p class="le-hint">{levelName(level)} (level {level}) · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
+          <p class="le-hint">{nameOf(level)} (level {level}) · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
         </div>
         {#if show3d}
           <div class="le-3d" bind:this={sceneBox}><p class="le-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p></div>
@@ -800,7 +803,7 @@
           {:else}
             <p class="error">{selectedItem.tile.element} is not in the catalog.</p>
           {/if}
-          <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · {levelName(selectedItem.level)} (level {selectedItem.level})</p>
+          <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · {nameOf(selectedItem.level)} (level {selectedItem.level})</p>
           <div class="le-selected-actions">
             <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)}>Turn</button>
             <button class="button ghost small" type="button" onclick={deleteSelected}>Delete</button>
