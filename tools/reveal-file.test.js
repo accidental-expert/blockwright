@@ -9,6 +9,11 @@ describe('revealCommands', () => {
     expect(fallback).toEqual(['xdg-open', ['/stls/Custom Blocks'], { detached: true }]);
   });
 
+  it('encodes a comma, which dbus-send would take as the end of the array item', () => {
+    const [dbus] = revealCommands('/stls/Builds/Keep/Keep [A1, 2 plates].3mf', 'linux');
+    expect(dbus[1]).toContain('array:string:file:///stls/Builds/Keep/Keep%20%5BA1%2C%202%20plates%5D.3mf');
+  });
+
   it('uses the system tools on macOS and Windows', () => {
     expect(revealCommands('/a/b.stl', 'darwin')).toEqual([['open', ['-R', '/a/b.stl']]]);
     expect(revealCommands('C:\\a\\b.stl', 'win32')[0][1]).toEqual(['/select,C:\\a\\b.stl']);

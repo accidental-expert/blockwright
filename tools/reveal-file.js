@@ -30,6 +30,8 @@ function run(command, args, { detached = false } = {}) {
   });
 }
 
+// dbus-send splits an array argument at commas, so a comma in the name ("[A1, 12 plates]")
+// is percent-encoded; file managers decode it.
 // The programs to try in turn for `path` on `platform`: [[command, args, options]].
 export function revealCommands(path, platform = process.platform) {
   if (platform === 'darwin') return [['open', ['-R', path]]];
@@ -37,7 +39,7 @@ export function revealCommands(path, platform = process.platform) {
   return [
     [
       'dbus-send',
-      ['--session', '--print-reply', '--dest=org.freedesktop.FileManager1', '--type=method_call', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1.ShowItems', `array:string:${pathToFileURL(path).href}`, 'string:']
+      ['--session', '--print-reply', '--dest=org.freedesktop.FileManager1', '--type=method_call', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1.ShowItems', `array:string:${pathToFileURL(path).href.replaceAll(',', '%2C')}`, 'string:']
     ],
     ['xdg-open', [dirname(path)], { detached: true }]
   ];
