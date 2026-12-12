@@ -2082,6 +2082,7 @@ svg {
   margin-top: 0.5rem;
 }
 
+.le-list input[type='search'],
 .le-palette input[type='search'] {
   width: 100%;
   margin-bottom: 0.5rem;

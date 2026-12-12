@@ -67,6 +67,21 @@
   const placed = $derived(placeTiles(layout, index));
   const heights = $derived(stackHeights(placed, (item) => (item.version ? blocks.blocks.get(item.version.id)?.surface : null)));
   const list = $derived(buildList(placed));
+  // Narrows the build list by name, file code, set or the builder code the design uses.
+  let listFilter = $state('');
+  const listCodes = $derived.by(() => {
+    const codes = new Map();
+    for (const item of placed) if (item.version) (codes.get(item.version.id) ?? codes.set(item.version.id, new Set()).get(item.version.id)).add(item.tile.element.toLowerCase());
+    return codes;
+  });
+  const shownList = $derived.by(() => {
+    const words = listFilter.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return list;
+    return list.filter(({ version }) => {
+      const text = `${searchText(version, setNames.get(version.set))} ${[...(listCodes.get(version.id) ?? [])].join(' ')}`;
+      return words.every((word) => text.includes(word));
+    });
+  });
   const missing = $derived(missingCodes(placed));
   const levels = $derived(layout.levels.map((entry) => ({ index: entry.index, count: entry.tiles.length })));
   const selectedItem = $derived(selected ? placed.find((item) => item.level === selected.level && item.position === selected.position) ?? null : null);
@@ -671,11 +686,14 @@
           <h3>Build list <span class="hint">{totalBlocks} blocks</span></h3>
           {#if list.length}<button class="link" type="button" onclick={copyList}>Copy CSV</button>{/if}
         </div>
+        {#if list.length}
+          <input type="search" placeholder="Filter, such as “wall” or “UD-025”" bind:value={listFilter} aria-label="Filter the build list" />
+        {/if}
         {#if missing.size}
           <p class="error small">Not in the catalog: {[...missing].map(([code, count]) => `${code} ×${count}`).join(', ')}</p>
         {/if}
         <ul>
-          {#each list as { version, count } (version.id)}
+          {#each shownList as { version, count } (version.id)}
             <li class:current={highlight === version.id}>
               <div class="le-list-row">
                 <button type="button" class:current={highlight === version.id} aria-pressed={highlight === version.id} onclick={() => (highlightChoice = highlight === version.id ? null : version.id)} title={highlight === version.id ? 'Stop showing these (Esc)' : `Show every ${version.name} in the map`}>
@@ -696,6 +714,7 @@
             </li>
           {/each}
         </ul>
+        {#if list.length && !shownList.length}<p class="muted small">No blocks in this map match “{listFilter.trim()}”.</p>{/if}
         {#if list.length && onqueue}
           <button class="button ghost small" type="button" onclick={() => { onqueue(list.map((entry) => entry.version.id)); say(`Added ${list.length} blocks to the download queue.`); }}>Queue these STLs</button>
         {/if}
