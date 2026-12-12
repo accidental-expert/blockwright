@@ -449,17 +449,19 @@ export function isOpenRiser(version) {
   return /\blevel\b/i.test(name) && !/grid|hole/i.test(name) && cellsFor(version.size[0]) >= 3 && cellsFor(version.size[1]) >= 3;
 }
 
+// The share of a middle cell that must be empty for a riser to count as open.
+const OPEN_SHARE = 0.9;
 const RIM_MM = 1.5; // MH-903's rim reaches about this far into its cells
 
 // Adds surface.rim: like surface.top, but only the empty samples that lie in
-// a middle cell (one not on the rim) within RIM_MM of its border, at the box's
-// height. Rim cells get nothing: pegs near their inner edges hang free in the
-// print. stackHeights uses it only for a tile that would fall into the riser.
+// a middle cell (one not on the rim) within RIM_MM of its border, at the rim's
+// height: the highest point inside the block's cells (a scenic level's faces
+// stand taller, outside them). Rim cells get nothing: pegs near their inner
+// edges hang free in the print. Only for a riser whose middle cells are open:
+// CD level rooms and grounds have a floor there that tiles stand on.
+// stackHeights uses it only for a tile that would fall into the riser.
 export function rimStrips(surface, box, center) {
   const { half, size, top } = surface;
-  const rim = new Float32Array(top.length).fill(NaN);
-  const height = box.max[2] - box.min[2];
-  const [centerX, centerY] = center;
   const cellsX = cellsFor(box.max[0] - box.min[0]), cellsY = cellsFor(box.max[1] - box.min[1]);
   // Where an offset from the middle falls: its cell, counted from 0, and how far it is from that cell's nearest border.
   const place = (offset, cells) => {
@@ -468,14 +470,27 @@ export function rimStrips(surface, box, center) {
     const into = fromEdge - cell * CELL_MM;
     return { cell, border: Math.min(into, CELL_MM - into) };
   };
+  let rimHeight = -Infinity, middle = 0, open = 0;
+  for (let j = -half; j < half; j++) {
+    for (let i = -half; i < half; i++) {
+      const z = top[(j + half) * size + (i + half)];
+      const px = place((i + 0.5) * SURFACE_STEP_MM, cellsX), py = place((j + 0.5) * SURFACE_STEP_MM, cellsY);
+      if (px.cell < 0 || px.cell >= cellsX || py.cell < 0 || py.cell >= cellsY) continue;
+      if (z > rimHeight) rimHeight = z;
+      if (px.cell < 1 || px.cell > cellsX - 2 || py.cell < 1 || py.cell > cellsY - 2) continue;
+      middle++;
+      if (z !== z) open++;
+    }
+  }
+  if (!middle || open < middle * OPEN_SHARE) return surface;
+  const rim = new Float32Array(top.length).fill(NaN);
   for (let j = -half; j < half; j++) {
     for (let i = -half; i < half; i++) {
       const at = (j + half) * size + (i + half);
       if (top[at] === top[at]) continue;
-      const u = (i + 0.5) * SURFACE_STEP_MM, v = (j + 0.5) * SURFACE_STEP_MM;
-      const px = place(u, cellsX), py = place(v, cellsY);
+      const px = place((i + 0.5) * SURFACE_STEP_MM, cellsX), py = place((j + 0.5) * SURFACE_STEP_MM, cellsY);
       if (px.cell < 1 || px.cell > cellsX - 2 || py.cell < 1 || py.cell > cellsY - 2) continue;
-      if (px.border <= RIM_MM || py.border <= RIM_MM) rim[at] = height;
+      if (px.border <= RIM_MM || py.border <= RIM_MM) rim[at] = rimHeight;
     }
   }
   surface.rim = rim;

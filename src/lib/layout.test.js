@@ -322,6 +322,9 @@ describe('open risers', () => {
     expect(at(riser.rim, riser, 18, 0)).toBeNaN(); // the rim cell's side of that border
     expect(at(riser.top, riser, 16, 0)).toBeNaN(); // top itself is left alone
     expect(blockSurface({ name: 'Medium Level Hole', size: [105, 105, 80] }, tri, box, [0, 0]).rim).toBeUndefined();
+    // A level with a floor in its middle, like a CD level room, has no strips: tiles stand on the floor.
+    const floored = new Float32Array([...tri, ...rect(-47.5, -47.5, 47.5, 47.5, 16)]);
+    expect(blockSurface({ name: 'Level Room', size: [105, 105, 80] }, floored, box, [0, 0]).rim).toBeUndefined();
   });
 });
 
