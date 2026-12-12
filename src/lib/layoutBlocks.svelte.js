@@ -3,7 +3,7 @@
 
 import { SvelteMap } from 'svelte/reactivity';
 import { libraryUrl } from './catalog.js';
-import { modelCenter, surfaceMaps } from './layout.js';
+import { blockSurface, modelCenter } from './layout.js';
 import { parseStl } from './stl.js';
 import { createTopViewRenderer } from './topView.js';
 
@@ -49,7 +49,7 @@ export function createLayoutBlocks() {
     }));
     const top = await createImageBitmap(blob);
     const center = modelCenter(version, triangles, { min, max });
-    return { triangles, box: { min, max }, center, top, surface: surfaceMaps(triangles, { min, max }, center) };
+    return { triangles, box: { min, max }, center, top, surface: blockSurface(version, triangles, { min, max }, center) };
   }
 
   function pump() {

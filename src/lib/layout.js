@@ -403,10 +403,53 @@ const BASE_MM = 3;
 // lower than its housing), centred on their box instead.
 export const BOX_CENTERED = new Set(['RR-162']);
 
-// footprintCenter, or the middle of the box for a block in BOX_CENTERED.
+// Blocks with a flat underside and sockets in it for the pegs below, centred
+// on their sockets: their lips and overhangs make the underside a poor guide.
+// CS-152 Roof Witch Tower: centred on its underside it sat a millimetre off
+// its sockets, so in "Dangerous Witch's Hut" it stood on the corner walls'
+// pegs instead of over them.
+export const SOCKET_CENTERED = new Set(['CS-152']);
+const SOCKET_MM = [5, 20]; // how far up from the underside a socket's roof is
+const SOCKET_EDGE_MM = 5; // ignore this much round the box: lips, not sockets
+
+// footprintCenter, or the middle of the box for a block in BOX_CENTERED, or
+// the middle of its sockets for one in SOCKET_CENTERED.
 export function modelCenter(version, triangles, box) {
-  if (version?.number && BOX_CENTERED.has(`${version.set}-${version.number}`)) return [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2];
+  const code = version?.number && `${version.set}-${version.number}`;
+  const middle = [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2];
+  if (code && BOX_CENTERED.has(code)) return middle;
+  if (code && SOCKET_CENTERED.has(code)) return socketCenter(triangles, box) ?? footprintCenter(triangles, box);
   return footprintCenter(triangles, box);
+}
+
+// A block's surfaceMaps, centred as modelCenter says, with play round its
+// sockets if it is in SOCKET_CENTERED.
+export function blockSurface(version, triangles, box, center = modelCenter(version, triangles, box)) {
+  const surface = surfaceMaps(triangles, box, center);
+  surface.play = Boolean(version?.number && SOCKET_CENTERED.has(`${version.set}-${version.number}`));
+  return surface;
+}
+
+// The middle of the sockets in a block's underside: of the points where the
+// underside is SOCKET_MM up from its lowest, or null if there are none.
+export function socketCenter(triangles, box) {
+  const middle = [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2];
+  const maps = surfaceMaps(triangles, box, middle);
+  const limitX = (box.max[0] - box.min[0]) / 2 - SOCKET_EDGE_MM;
+  const limitY = (box.max[1] - box.min[1]) / 2 - SOCKET_EDGE_MM;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let j = -maps.half; j < maps.half; j++) {
+    for (let i = -maps.half; i < maps.half; i++) {
+      const z = maps.bottom[(j + maps.half) * maps.size + i + maps.half];
+      if (!(z >= SOCKET_MM[0] && z <= SOCKET_MM[1])) continue;
+      const x = (i + 0.5) * SURFACE_STEP_MM, y = (j + 0.5) * SURFACE_STEP_MM;
+      if (Math.abs(x) > limitX || Math.abs(y) > limitY) continue;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+  }
+  if (!Number.isFinite(minX)) return null;
+  return [middle[0] + (minX + maxX) / 2, middle[1] + (minY + maxY) / 2];
 }
 
 export function footprintCenter(triangles, box) {
@@ -471,6 +514,40 @@ function boxSurface(item) {
 // ledge of a grid cell, a block on a raised block, a roof on its arches).
 // Tiles of one level do not hold each other up. `surfaceFor(item)` gives a
 // tile's surfaceMaps, or null while its STL loads.
+// A block's underside with SOCKET_PLAY_MM of play round its sockets: each
+// sample is the highest of itself and its neighbours that far round. The
+// lattice puts a peg's edge half a step either way, so a peg that fits a
+// socket by a millimetre could seem to stand on its rim. Only for blocks in
+// SOCKET_CENTERED (surface.play, see blockSurface): given to every block it
+// sank ordinary floors a millimetre into the grid.
+const SOCKET_PLAY_MM = 1;
+const playMaps = new WeakMap();
+function playOf(surface) {
+  let loose = playMaps.get(surface);
+  if (loose) return loose;
+  const { size, bottom } = surface;
+  const reach = Math.round(SOCKET_PLAY_MM / SURFACE_STEP_MM);
+  loose = new Float32Array(bottom.length);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      let z = bottom[j * size + i];
+      if (z === z) {
+        for (let dj = -reach; dj <= reach; dj++) {
+          for (let di = -reach; di <= reach; di++) {
+            const jj = j + dj, ii = i + di;
+            if (jj < 0 || ii < 0 || jj >= size || ii >= size) continue;
+            const n = bottom[jj * size + ii];
+            if (n > z) z = n;
+          }
+        }
+      }
+      loose[j * size + i] = z;
+    }
+  }
+  playMaps.set(surface, loose);
+  return loose;
+}
+
 export function stackHeights(placed, surfaceFor = () => null) {
   const ground = new Map(); // world sample "i,j" -> highest top so far
   const heights = new Array(placed.length).fill(0);
@@ -508,10 +585,11 @@ export function stackHeights(placed, surfaceFor = () => null) {
       const item = placed[index];
       if (!item.version) continue;
       const surface = surfaceFor(item) ?? boxSurface(item);
+      const bottoms = surface.play ? playOf(surface) : surface.bottom;
       let rest = 0;
       eachSample(item, surface, (key, at) => {
         const below = ground.get(key);
-        const bottom = surface.bottom[at];
+        const bottom = bottoms[at];
         if (below !== undefined && bottom === bottom && below - bottom > rest) rest = below - bottom;
       });
       heights[index] = rest;

@@ -300,3 +300,13 @@ describe('level names', () => {
     expect([0, 1, 2, 3, 4, 7].map(nextLevel)).toEqual([1, 4, 4, 4, 7, 10]);
   });
 });
+
+describe('socket play', () => {
+  it('lets only socket-centred blocks have play round their sockets', async () => {
+    const { blockSurface } = await import('./layout.js');
+    const tri = new Float32Array([-17, -17, 0, 17, -17, 0, 17, 17, 0, -17, -17, 0, 17, 17, 0, -17, 17, 0, -17, -17, 5, 17, -17, 5, 17, 17, 5]);
+    const box = { min: [-17, -17, 0], max: [17, 17, 5] };
+    expect(blockSurface({ set: 'CS', number: '152' }, tri, box, [0, 0]).play).toBe(true);
+    expect(blockSurface({ set: 'CS', number: '151' }, tri, box, [0, 0]).play).toBe(false);
+  });
+});
