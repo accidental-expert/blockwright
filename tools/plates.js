@@ -28,7 +28,9 @@ export const PRINTERS = {
     label: 'Bambu Lab A1',
     short: 'A1',
     slicer: 'Bambu Studio',
-    application: 'BambuStudio-2.8.2.61',
+    // Bambu Studio's own format of version. OrcaSlicer 2.5.3 refuses a Bambu project newer
+    // than 02.05 as "no geometry", and Bambu Studio 2.8 opens this one, so both can read it.
+    application: 'BambuStudio-02.05.00.00',
     profiles: join(homedir(), '.var/app/com.bambulab.BambuStudio/config/BambuStudio/system/BBL'),
     machine: 'Bambu Lab A1 0.4 nozzle',
     process: '0.20mm Standard @BBL A1',
