@@ -144,6 +144,7 @@ export const FACING_FIXES = {
   'RR-092': 2, // Rampart Flag
   'RR-093': 2, // Rampart Light Lit
   'RR-094': 2, // Rampart Light Unlit
+  'CS-043': 1, // Broken Dock: all 9 a quarter turn on in "Crossing Of The Predators"
   // Water edges: a quarter turn on from the rest of RR in "Watchtower's
   // Drawbridge" (RR-045, 046, 048, 050, 8 tiles). RR-047 and RR-049 are
   // their twins; plain water (RR-042 to 044) looks alike every way round.
