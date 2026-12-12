@@ -134,7 +134,7 @@ svg {
   gap: 0.45rem;
   padding: 0.55rem 1rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--accent);
   color: var(--accent-text);
   font-weight: 600;
@@ -443,7 +443,7 @@ svg {
   gap: 0.35rem;
   padding: 0.3rem 0.65rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--surface);
   font-size: 0.85rem;
 }
@@ -470,14 +470,14 @@ svg {
   grid-auto-flow: column;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--bg-sunken);
 }
 
 .segmented button {
   padding: 0.35rem 0.5rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 5px;
   background: transparent;
   font-size: 0.85rem;
 }
@@ -693,7 +693,7 @@ svg {
   height: 2.2rem;
   flex: none;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
   color: var(--text);
 }
 
@@ -710,7 +710,7 @@ svg {
 .queue-button {
   flex: 1;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
   background: transparent;
   font-size: 0.85rem;
   font-weight: 600;
@@ -746,7 +746,7 @@ svg {
   width: 2.2rem;
   height: 2.2rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--surface);
   font-size: 1.3rem;
   line-height: 1;
@@ -880,7 +880,7 @@ svg {
   gap: 0.25rem;
   padding: 0.2rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--bg-sunken);
 }
 
@@ -889,7 +889,7 @@ svg {
   align-items: center;
   justify-content: center;
   padding: 0.3rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 5px;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1249,7 +1249,7 @@ svg {
   width: 2.6rem;
   height: 2.6rem;
   border: 1px solid rgb(255 255 255 / 0.15);
-  border-radius: 999px;
+  border-radius: 5px;
   background: rgb(20 16 10 / 0.6);
   color: #f6ecd8;
   font-size: 1.6rem;
@@ -1618,7 +1618,7 @@ svg {
   height: 1.9rem;
   flex: none;
   border: 0;
-  border-radius: 999px;
+  border-radius: 5px;
   background: transparent;
   color: var(--text-muted);
   font-size: 1.2rem;
