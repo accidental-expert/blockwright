@@ -119,8 +119,9 @@ export const MODEL_TURN_OFFSET = 2;
 //   MH-040 Big Rock 2: turned by hand to match the builder in "Canyon Camp".
 //   UD-019 Bridge: seen a quarter turn off in "Redbrand Hideout".
 //   RR-055, RR-076, RR-160: overlap their neighbours in the builder's
-//   designs as modelled and fit exactly a quarter turn round. Which way round
-//   they face is not yet checked by eye.
+//   designs as modelled and fit exactly a quarter turn round. RR-055
+//   (Blacksmith's Workshop) and RR-160 (Majestic Castle) checked by eye;
+//   RR-076 (Duergar Outpost, Riverside Fortress) not yet.
 //   UD angles: turned by hand to match the builder in "-MIX-CATACOMBS", every
 //   one a quarter turn clockwise (UD-013, 014, 033, 071, 101, 106; 12 tiles),
 //   while the walls, grounds and doors needed nothing. UD-012 Corridor was seen
@@ -164,6 +165,7 @@ export const FACING_FIXES = {
   'UD-106': 1,
   'UD-055': 0, // Prison Cell Wall: as drawn, from "Redbrand Hideout" turned by hand (3 tiles)
   'UD-056': 1,
+  'UD-058': 1, // Prison Corner: all 6 a quarter turn on in "Redbrand Hideout"
   // In "ATTACK SPACESHIP" turned by hand, these IS blocks were left as they
   // were while the rest of the set needed a half turn (see SET_FACING_FIXES).
   'IS-052': 0,
@@ -195,7 +197,12 @@ export const FACING_FIXES = {
   'IS-120': 0,
   // And in "Long Space Shuttle".
   'IS-005': 0,
-  'IS-046': 0
+  'IS-046': 0,
+  // IS-045 Tunnel Corner: all 17 in "Endless Corridors" turned by hand.
+  // IS-108 Platform Opened 1: a half turn from the set, checked by eye.
+  'IS-045': 0,
+  'IS-108': 0,
+  'CS-152': 1 // Roof Witch Tower: a quarter turn in "Dangerous Witch's Hut- Closed" (3x3, so it stays on its cells)
 };
 
 // Whole sets whose STLs face the other way from the rest, found the same way:
