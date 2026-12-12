@@ -36,6 +36,16 @@ export const PRINTERS = {
     process: '0.20mm Standard @BBL A1',
     filament: 'Bambu PLA Basic @BBL A1'
   },
+  a1mini: {
+    label: 'Bambu Lab A1 mini',
+    short: 'A1 mini',
+    slicer: 'Bambu Studio',
+    application: 'BambuStudio-02.05.00.00',
+    profiles: join(homedir(), '.var/app/com.bambulab.BambuStudio/config/BambuStudio/system/BBL'),
+    machine: 'Bambu Lab A1 mini 0.4 nozzle',
+    process: '0.20mm Standard @BBL A1M',
+    filament: 'Bambu PLA Basic @BBL A1M'
+  },
   cc: {
     label: 'Elegoo Centauri Carbon',
     short: 'CC',
