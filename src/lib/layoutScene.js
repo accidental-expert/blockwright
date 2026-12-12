@@ -15,7 +15,7 @@ const MISSING_COLOR = 0xc0392b;
 // Returns { update(placed, heights, blocks, options), fit(), fitNext(), destroy() }.
 // fitNext() fits the camera again after the next update, for a newly opened layout.
 // `blocks` is the layout block loader's map (see layoutBlocks.svelte.js).
-// options: { colorFor(version) -> CSS color or null, hideAbove, selected: { level, position } or null,
+// options: { colorFor(version) -> CSS color or null, hideAbove, hidden (a Set of level indexes not to draw), selected: { level, position } or null,
 //   highlight: a version id whose tiles are lit, with the rest faded, or null }
 // onpick({ level, position }) is called when a tile is clicked, and onpick(null)
 // for a click on empty space; a drag that turns the camera is not a click.
@@ -93,11 +93,12 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     return material;
   }
 
-  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, selected = null, highlight = null } = {}) {
+  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, hidden = null, selected = null, highlight = null } = {}) {
     for (const child of group.children) if (child.isLineSegments) child.geometry.dispose(); // selection outlines
     group.clear();
     placed.forEach((item, i) => {
       if (hideAbove !== null && item.level > hideAbove) return;
+      if (hidden?.has(item.level)) return;
       const centerX = (item.x + item.width / 2) * CELL_MM;
       const centerY = -(item.y + item.height / 2) * CELL_MM;
       let mesh;

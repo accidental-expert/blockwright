@@ -2011,7 +2011,7 @@ svg {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.le-levels li > button:first-child {
+.le-levels .le-level-go {
   display: flex;
   flex: 1;
   justify-content: space-between;
@@ -2024,6 +2024,36 @@ svg {
 
 .le-levels .link {
   padding: 0 0.5rem;
+}
+
+.le-levels .le-eye {
+  display: grid;
+  place-items: center;
+  padding: 0.25rem 0 0.25rem 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted, var(--text));
+  cursor: pointer;
+}
+
+.le-levels .le-eye svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.le-levels .le-level-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.le-levels li.le-level-hidden .le-level-go {
+  opacity: 0.45;
 }
 
 .le-list {
@@ -2338,9 +2368,3 @@ svg {
   border-color: #3fb6d4;
 }
 
-.le-level-index {
-  margin: 0 auto 0 0.4rem;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}

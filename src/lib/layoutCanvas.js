@@ -9,7 +9,11 @@
 
 import { CELL_MM, drawnTurns } from './layout.js';
 
-const BELOW_ALPHA = 0.32;
+// Levels below the edited one: the one just under it at BELOW_ALPHA, each
+// further one fainter by BELOW_FADE, never under BELOW_MIN.
+const BELOW_ALPHA = 0.45;
+const BELOW_FADE = 0.6;
+const BELOW_MIN = 0.08;
 
 export function cellAt(view, px, py) {
   return { x: Math.floor((px - view.x) / view.cell), y: Math.floor((py - view.y) / view.cell) };
@@ -88,7 +92,9 @@ function facing(ctx, view, item) {
 //                level and below it, dashed above it (where tiles are hidden)
 //   colorFor     version -> CSS color or null
 //   showFacing   draw the facing notch on tiles of the edited level
-export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = null, selected = null, highlight = null, colorFor = () => null, showFacing = true, theme }) {
+//   showBelow    draw the levels below the edited one, faded
+//   hidden       a Set of level indexes not to draw (the edited level is always drawn)
+export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = null, selected = null, highlight = null, colorFor = () => null, showFacing = true, showBelow = true, hidden = null, theme }) {
   const { width, height } = size;
   ctx.clearRect(0, 0, width, height);
 
@@ -119,8 +125,14 @@ export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = nul
 
   // Lower levels first, faded, then the edited level.
   const visible = (item) => item.x + item.width >= firstX && item.x <= lastX && item.y + item.height >= firstY && item.y <= lastY;
-  ctx.globalAlpha = BELOW_ALPHA;
-  for (const item of placed) if (item.level < level && visible(item)) drawTile(ctx, view, item, item.version && blocks.get(item.version.id), colorFor);
+  if (showBelow) {
+    // Deepest first, so nearer levels draw over them; each level's step is counted among the levels shown.
+    const below = [...new Set(placed.filter((item) => item.level < level && !hidden?.has(item.level)).map((item) => item.level))].sort((a, b) => a - b);
+    below.forEach((index, n) => {
+      ctx.globalAlpha = Math.max(BELOW_MIN, BELOW_ALPHA * BELOW_FADE ** (below.length - 1 - n));
+      for (const item of placed) if (item.level === index && visible(item)) drawTile(ctx, view, item, item.version && blocks.get(item.version.id), colorFor);
+    });
+  }
   ctx.globalAlpha = 1;
   for (const item of placed) if (item.level === level && visible(item)) drawTile(ctx, view, item, item.version && blocks.get(item.version.id), colorFor);
 

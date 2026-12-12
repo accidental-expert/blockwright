@@ -8,6 +8,7 @@
   // (see tools/layout-files.js). Without the server, layouts open and save as
   // downloaded files. The layout being edited is kept in the browser too, so a
   // closed tab loses nothing.
+  import { SvelteSet } from 'svelte/reactivity';
   import { onMount, untrack } from 'svelte';
   import { libraryUrl, modelCode, searchText, versionsOf } from '../lib/catalog.js';
   import {
@@ -63,6 +64,12 @@
   let highlightChoice = $state(null); // a version id from the build list, shown in both views
   let show3d = $state(true);
   let hideAbove = $state(false);
+  let showBelow = $state(true); // ghost the levels below the edited one in the 2D grid
+  const hiddenLevels = new SvelteSet(); // level indexes hidden in both views
+  function toggleLevel(index) {
+    if (hiddenLevels.has(index)) hiddenLevels.delete(index);
+    else hiddenLevels.add(index);
+  }
 
   const placed = $derived(placeTiles(layout, index));
   const heights = $derived(stackHeights(placed, (item) => (item.version ? blocks.blocks.get(item.version.id)?.surface : null)));
@@ -83,7 +90,19 @@
     });
   });
   const missing = $derived(missingCodes(placed));
-  const levels = $derived(layout.levels.map((entry) => ({ index: entry.index, count: entry.tiles.length })));
+  // Each level with its tile count and the height its tiles stand at, in mm: the
+  // middle one, as tiles of one level stand at a few heights (on grids, on blocks).
+  const levels = $derived.by(() => {
+    const starts = new Map();
+    placed.forEach((item, i) => {
+      if (!item.version) return;
+      (starts.get(item.level) ?? starts.set(item.level, []).get(item.level)).push(heights[i]);
+    });
+    return layout.levels.map((entry) => {
+      const at = (starts.get(entry.index) ?? []).sort((a, b) => a - b);
+      return { index: entry.index, count: entry.tiles.length, mm: at.length ? Math.round(at[Math.floor(at.length / 2)]) : null };
+    });
+  });
   const selectedItem = $derived(selected ? placed.find((item) => item.level === selected.level && item.position === selected.position) ?? null : null);
   const totalBlocks = $derived(list.reduce((sum, entry) => sum + entry.count, 0));
   // Gone when the last of that block is removed.
@@ -396,7 +415,8 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     // Reading blocks.blocks.size redraws as pictures arrive.
     blocks.blocks.size;
-    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghost, selected: selectedItem, highlight, colorFor, theme: theme() });
+    hiddenLevels.size;
+    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghost, selected: selectedItem, highlight, colorFor, showBelow, hidden: hiddenLevels, theme: theme() });
   });
 
   // ---- Pointer and keys ----
@@ -603,7 +623,8 @@
   $effect(() => {
     if (!sceneReady || !scene) return;
     blocks.blocks.size;
-    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, selected, highlight });
+    hiddenLevels.size;
+    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, hidden: hiddenLevels, selected, highlight });
   });
 
   // A tile clicked in the 3D view is selected, on its level, as if clicked in the grid.
@@ -673,8 +694,18 @@
         <div class="section-head"><h3>Levels</h3><button class="link" type="button" onclick={addLevelAbove}>Add level</button></div>
         <ul class="le-levels">
           {#each [...levels].reverse() as entry (entry.index)}
-            <li class:current={entry.index === level}>
-              <button type="button" onclick={() => goLevel(entry.index)} title={`Level ${entry.index} in the builder`}>{levelName(entry.index)} <span class="le-level-index">{entry.index}</span> <span class="count">{entry.count}</span></button>
+            <li class:current={entry.index === level} class:le-level-hidden={hiddenLevels.has(entry.index)}>
+              <button class="le-eye" type="button" onclick={() => toggleLevel(entry.index)} aria-pressed={!hiddenLevels.has(entry.index)} aria-label={`${hiddenLevels.has(entry.index) ? 'Show' : 'Hide'} ${levelName(entry.index)}`} title={hiddenLevels.has(entry.index) ? 'Show this level' : 'Hide this level (the level you are editing stays in the grid)'}>
+                {#if hiddenLevels.has(entry.index)}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-3.2 3.7M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                {:else}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z" /><circle cx="12" cy="12" r="3" /></svg>
+                {/if}
+              </button>
+              <button class="le-level-go" type="button" onclick={() => goLevel(entry.index)} title={`Level ${entry.index} in the builder${entry.mm !== null ? `; its tiles stand about ${entry.mm} mm up` : ''}`}>
+                <span>{levelName(entry.index)}</span>
+                <span class="le-level-meta">{#if entry.mm !== null}<span class="muted">{entry.mm} mm</span>{/if} <span class="count">{entry.count}</span></span>
+              </button>
               {#if levels.length > 1}<button class="link" type="button" onclick={() => deleteLevel(entry.index)} aria-label={`Delete ${levelName(entry.index)}`}>×</button>{/if}
             </li>
           {/each}
@@ -733,6 +764,7 @@
         <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z or Ctrl+Y)">Redo <kbd>Ctrl Y</kbd></button>
         <button class="button ghost small" type="button" onclick={fitBoth} title="Fit the layout in both views (F)">Fit <kbd>F</kbd></button>
         <label class="le-check"><input type="checkbox" bind:checked={show3d} /> 3D view</label>
+        <label class="le-check" title="Draw the levels under the one you are editing, faded, in the grid"><input type="checkbox" bind:checked={showBelow} /> Show levels below</label>
         {#if show3d}<label class="le-check"><input type="checkbox" bind:checked={hideAbove} /> Hide levels above</label>{/if}
         {#if blocks.pending}<span class="muted small">Loading {blocks.pending} blocks…</span>{/if}
       </div>
