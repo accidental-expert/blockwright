@@ -301,6 +301,27 @@ describe('level names', () => {
   });
 });
 
+describe('open risers', () => {
+  it('gives a 3x3 level ring rim strips round its middle cells, but not a grid or a level with a hole', async () => {
+    const { isOpenRiser, blockSurface } = await import('./layout.js');
+    expect(isOpenRiser({ name: 'High Light Level', size: [105, 105, 82.8] })).toBe(true);
+    expect(isOpenRiser({ name: 'Level Grid 3X3', size: [105, 105, 13] })).toBe(false);
+    expect(isOpenRiser({ name: 'Medium Level Hole', size: [105, 105, 57.7] })).toBe(false);
+    expect(isOpenRiser({ name: 'Level', size: [35, 35, 41] })).toBe(false);
+    // A ring 5 mm wide round a 105 mm square, 80 mm high, open in the middle.
+    const rect = (x0, y0, x1, y1, z) => [x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z];
+    const tri = new Float32Array([rect(-52.5, -52.5, 52.5, -47.5, 80), rect(-52.5, 47.5, 52.5, 52.5, 80), rect(-52.5, -47.5, -47.5, 47.5, 80), rect(47.5, -47.5, 52.5, 47.5, 80)].flat());
+    const box = { min: [-52.5, -52.5, 0], max: [52.5, 52.5, 80] };
+    const at = (map, surface, x, y) => map[(y + surface.half) * surface.size + x + surface.half];
+    const riser = blockSurface({ name: 'High Light Level', size: [105, 105, 80] }, tri, box, [0, 0]);
+    expect(at(riser.rim, riser, 16, 0)).toBeCloseTo(80); // the middle cell's edge
+    expect(at(riser.rim, riser, 0, 0)).toBeNaN(); // the middle of the middle cell, where the pegs go
+    expect(at(riser.rim, riser, 18, 0)).toBeNaN(); // the rim cell's side of that border
+    expect(at(riser.top, riser, 16, 0)).toBeNaN(); // top itself is left alone
+    expect(blockSurface({ name: 'Medium Level Hole', size: [105, 105, 80] }, tri, box, [0, 0]).rim).toBeUndefined();
+  });
+});
+
 describe('socket play', () => {
   it('lets only socket-centred blocks have play round their sockets', async () => {
     const { blockSurface } = await import('./layout.js');

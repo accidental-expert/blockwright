@@ -202,6 +202,10 @@ export const FACING_FIXES = {
   // IS-108 Platform Opened 1: a half turn from the set, checked by eye.
   'IS-045': 0,
   'IS-108': 0,
+  'RR-165': 0, // Advanced Ramparts Angle: 3 in "Majestic Castle" turned by hand
+  'RR-166': 0, // Advanced Ramparts Angle Stairs Down: likewise
+  'RR-168': 2, // Unloaded Giant Crossbow (2x2): a quarter turn on from the set; RR-169 is its loaded twin
+  'RR-169': 2,
   'CS-152': 1 // Roof Witch Tower: a quarter turn in "Dangerous Witch's Hut- Closed" (3x3, so it stays on its cells)
 };
 
@@ -429,11 +433,61 @@ export function modelCenter(version, triangles, box) {
   return footprintCenter(triangles, box);
 }
 
+// Risers 3 cells or more each way (MH-901 to 911, CD-111 to 113, CD catwalks)
+// are open rings: a tile on a cell along the rim stands on the rim, a strip
+// RIM_MM wide at the cell's outer edge, with its pegs hanging inside. A tile
+// on a middle cell has nothing under it, yet the builder puts it at the
+// riser's top. So, for stacking only, each middle cell gets the same strip
+// round its own edges at the rim's height, and a middle tile stands as the
+// tiles beside it do. Without it a middle tile fell through to the grid and was
+// hidden inside the riser ("Majestic Castle": RR-012 and RR-115 over MH-903
+// High Light Level). A solid lid instead lifted the walls on the rim, whose
+// bottoms reach further down than their pegs. A riser with a hole on purpose
+// (CD-141 Medium Level Hole) keeps it.
+export function isOpenRiser(version) {
+  const name = version?.name ?? '';
+  return /\blevel\b/i.test(name) && !/grid|hole/i.test(name) && cellsFor(version.size[0]) >= 3 && cellsFor(version.size[1]) >= 3;
+}
+
+const RIM_MM = 1.5; // MH-903's rim reaches about this far into its cells
+
+// Adds surface.rim: like surface.top, but only the empty samples that lie in
+// a middle cell (one not on the rim) within RIM_MM of its border, at the box's
+// height. Rim cells get nothing: pegs near their inner edges hang free in the
+// print. stackHeights uses it only for a tile that would fall into the riser.
+export function rimStrips(surface, box, center) {
+  const { half, size, top } = surface;
+  const rim = new Float32Array(top.length).fill(NaN);
+  const height = box.max[2] - box.min[2];
+  const [centerX, centerY] = center;
+  const cellsX = cellsFor(box.max[0] - box.min[0]), cellsY = cellsFor(box.max[1] - box.min[1]);
+  // Where an offset from the middle falls: its cell, counted from 0, and how far it is from that cell's nearest border.
+  const place = (offset, cells) => {
+    const fromEdge = offset + (cells * CELL_MM) / 2;
+    const cell = Math.floor(fromEdge / CELL_MM);
+    const into = fromEdge - cell * CELL_MM;
+    return { cell, border: Math.min(into, CELL_MM - into) };
+  };
+  for (let j = -half; j < half; j++) {
+    for (let i = -half; i < half; i++) {
+      const at = (j + half) * size + (i + half);
+      if (top[at] === top[at]) continue;
+      const u = (i + 0.5) * SURFACE_STEP_MM, v = (j + 0.5) * SURFACE_STEP_MM;
+      const px = place(u, cellsX), py = place(v, cellsY);
+      if (px.cell < 1 || px.cell > cellsX - 2 || py.cell < 1 || py.cell > cellsY - 2) continue;
+      if (px.border <= RIM_MM || py.border <= RIM_MM) rim[at] = height;
+    }
+  }
+  surface.rim = rim;
+  return surface;
+}
+
 // A block's surfaceMaps, centred as modelCenter says, with play round its
-// sockets if it is in SOCKET_CENTERED.
+// sockets if it is in SOCKET_CENTERED, and rim strips if it is an open riser.
 export function blockSurface(version, triangles, box, center = modelCenter(version, triangles, box)) {
   const surface = surfaceMaps(triangles, box, center);
   surface.play = Boolean(version?.number && SOCKET_CENTERED.has(`${version.set}-${version.number}`));
+  if (isOpenRiser(version)) rimStrips(surface, box, center);
   return surface;
 }
 
@@ -555,8 +609,13 @@ function playOf(surface) {
   return loose;
 }
 
+// How far a tile must drop below an open riser's rim strips before it is held
+// by them: more than a peg's length, so pegs that hang into the ring do not count.
+const RISER_FALL_MM = 10;
+
 export function stackHeights(placed, surfaceFor = () => null) {
   const ground = new Map(); // world sample "i,j" -> highest top so far
+  const rimGround = new Map(); // the same for open risers' rim strips (see rimStrips)
   const heights = new Array(placed.length).fill(0);
   const order = placed.map((item, i) => i).sort((a, b) => placed[a].level - placed[b].level);
 
@@ -594,11 +653,17 @@ export function stackHeights(placed, surfaceFor = () => null) {
       const surface = surfaceFor(item) ?? boxSurface(item);
       const bottoms = surface.play ? playOf(surface) : surface.bottom;
       let rest = 0;
+      let onRim = 0;
       eachSample(item, surface, (key, at) => {
-        const below = ground.get(key);
         const bottom = bottoms[at];
-        if (below !== undefined && bottom === bottom && below - bottom > rest) rest = below - bottom;
+        if (bottom !== bottom) return;
+        const below = ground.get(key);
+        if (below !== undefined && below - bottom > rest) rest = below - bottom;
+        const strip = rimGround.get(key);
+        if (strip !== undefined && strip - bottom > onRim) onRim = strip - bottom;
       });
+      // A tile that would drop into an open riser stands on its rim strips instead.
+      if (onRim - rest > RISER_FALL_MM) rest = onRim;
       heights[index] = rest;
       updates.push([item, surface, rest]);
     }
@@ -609,6 +674,12 @@ export function stackHeights(placed, surfaceFor = () => null) {
         const height = rest + top;
         if (!(ground.get(key) >= height)) ground.set(key, height);
       });
+      if (surface.rim) {
+        eachSample(item, surface, (key, at) => {
+          const strip = surface.rim[at];
+          if (strip === strip && !(rimGround.get(key) >= rest + strip)) rimGround.set(key, rest + strip);
+        });
+      }
     }
     start = end;
   }
