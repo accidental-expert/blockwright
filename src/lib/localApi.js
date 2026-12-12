@@ -145,3 +145,31 @@ async function reveal(request) {
     return { ok: false, message: `The catalog server did not answer (${error.message}).` };
   }
 }
+
+// The printers plates can be made for: { margin, printers: [{ id, label, slicer }] }, or null without the server.
+export async function plateOptions() {
+  try {
+    const response = await fetch('./api/plates');
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Packs blocks onto print plates and writes a 3MF and a plate list to Builds/<title>/.
+// `blocks` and `skipped` are [{ id, qty }]. Returns { ok: true, folder, file, list, plates }
+// or { ok: false, message }.
+export async function makePlates(title, printer, blocks, skipped) {
+  try {
+    const response = await fetch('./api/plates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, printer, blocks, skipped }) });
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, ...body } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}
+
+// Shows a file in Builds/ (a path relative to Builds/) in the file manager.
+export function revealBuild(path) {
+  return reveal({ build: path });
+}

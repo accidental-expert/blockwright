@@ -13,6 +13,12 @@
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
 //   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
+//   GET  /api/plates    the printers plates can be made for
+//   POST /api/plates    { title, printer, blocks: [{ id, qty }], skipped: [{ id, qty }] } packs the
+//                       blocks onto print plates and writes a project 3MF and a plate list to
+//                       Builds/<title>/ in the STL folder (see plates.js); answers
+//                       { folder, file, list, plates }
+//   POST /api/reveal    { build: path } shows a file in Builds/ (path relative to Builds/)
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
 // for /api/status and then loads the library directly.
@@ -23,12 +29,16 @@
 //   - is JSON, which a cross-site form cannot send without a CORS preflight
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validateSettings } from './config.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { revealFile } from './reveal-file.js';
 import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
+import { PRINTERS, MARGIN_MM, safeName, writePlates } from './plates.js';
+import { modelCode } from '../src/lib/catalog.js';
+
+export const BUILDS_FOLDER = 'Builds';
 
 const MAX_BODY_BYTES = 16 * 1024;
 // Base64 makes an image a third larger.
@@ -103,6 +113,7 @@ export function refusalFor(request) {
 
 // Returns a connect middleware for the /api routes. The paths it sees have /api removed.
 export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), runner }) {
+  let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
     const [path, query = ''] = request.url.split('?');
 
@@ -182,6 +193,50 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       }
     }
 
+    if (path === '/plates') {
+      if (request.method === 'GET') {
+        return send(response, 200, { margin: MARGIN_MM, printers: Object.entries(PRINTERS).map(([id, printer]) => ({ id, label: printer.label, slicer: printer.slicer })) });
+      }
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use GET or POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      if (runner.running) return send(response, 409, { message: 'The library is being built. Wait for it to finish, then try again.' });
+      if (platesBusy) return send(response, 409, { message: 'Plates are already being made. Wait for them to finish.' });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, 256 * 1024));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      if (!PRINTERS[input?.printer]) return send(response, 400, { message: 'Choose a printer.' });
+      if (!Array.isArray(input.blocks) || input.blocks.length === 0) return send(response, 400, { message: 'Choose at least one block to print.' });
+      platesBusy = true;
+      try {
+        const config = loadConfig(configPath);
+        const library = config.libraryFolder;
+        const catalog = JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8'));
+        const versions = new Map(catalog.models.flatMap((entry) => [entry, ...(entry.alternates ?? [])]).map((entry) => [entry.id, entry]));
+        const describe = (entry) => {
+          const version = versions.get(entry?.id);
+          if (!version) throw Object.assign(new Error(`There is no block "${entry?.id}" in the catalog.`), { status: 400 });
+          const qty = Math.round(Number(entry.qty));
+          if (!(qty >= 1 && qty <= 10000)) throw Object.assign(new Error(`Say how many of ${version.name} to print.`), { status: 400 });
+          return { key: version.id, code: modelCode(version) || version.set, name: version.name, qty, stlPath: stlPathFor(library, version.file) };
+        };
+        const blocks = input.blocks.map(describe);
+        const skipped = (Array.isArray(input.skipped) ? input.skipped : []).map(describe);
+        const title = typeof input.title === 'string' && input.title.trim() ? input.title.trim().slice(0, 120) : 'Untitled layout';
+        const folderName = safeName(title);
+        const folder = join(config.stlFolder, BUILDS_FOLDER, folderName);
+        const result = await writePlates({ title, printerId: input.printer, blocks, skipped, folder });
+        return send(response, 200, { folder: `${BUILDS_FOLDER}/${folderName}`, ...result });
+      } catch (error) {
+        return send(response, error.status ?? 500, { message: `The plates were not made: ${error.message}` });
+      } finally {
+        platesBusy = false;
+      }
+    }
+
     if (path === '/reveal') {
       if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
       const refusal = refusalFor(request);
@@ -193,6 +248,14 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
         return send(response, 400, { message: 'The request was not valid JSON.' });
       }
       try {
+        if (typeof input?.build === 'string') {
+          // Only a file inside Builds/ in the STL folder.
+          const builds = resolve(loadConfig(configPath).stlFolder, BUILDS_FOLDER);
+          const file = resolve(builds, input.build);
+          if (!file.startsWith(builds + sep) || !existsSync(file)) return send(response, 404, { message: 'That is not a file in Builds/.' });
+          const result = await revealFile(file);
+          return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
+        }
         if (typeof input?.layout === 'string') {
           // Only a layout file inside the STL folder's layout folders (see layout-files.js).
           const file = layoutPath(loadConfig(configPath).stlFolder, input.layout);

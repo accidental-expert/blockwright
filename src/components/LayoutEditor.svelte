@@ -34,6 +34,7 @@
     writeLayout
   } from '../lib/layout.js';
   import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
+  import PlatesDialog from './PlatesDialog.svelte';
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
   import { listLayoutFiles, readLayoutFile, saveLayoutFile, revealLayout } from '../lib/localApi.js';
 
@@ -205,6 +206,7 @@
   let files = $state.raw(null); // from the server, or null
   let fileFilter = $state('');
   let filesOpen = $state(false);
+  let platesOpen = $state(false);
   const shownFiles = $derived(
     (files ?? []).filter((file) => !fileFilter.trim() || file.name.toLowerCase().includes(fileFilter.trim().toLowerCase()))
   );
@@ -749,6 +751,9 @@
           {/each}
         </ul>
         {#if list.length && !shownList.length}<p class="muted small">No blocks in this map match “{listFilter.trim()}”.</p>{/if}
+        {#if list.length && hasServer}
+          <button class="button small" type="button" onclick={() => (platesOpen = true)} title="Pack the build list onto print plates as a 3MF for Bambu Studio or ElegooSlicer">Make print plates…</button>
+        {/if}
         {#if list.length && onqueue}
           <button class="button ghost small" type="button" onclick={() => { onqueue(list.map((entry) => entry.version.id)); say(`Added ${list.length} blocks to the download queue.`); }}>Queue these STLs</button>
         {/if}
@@ -873,3 +878,7 @@
       <button class="le-message-close" type="button" onclick={() => (message = '')} aria-label="Dismiss" title="Dismiss">×</button></p>
   {/if}
 </div>
+
+{#if platesOpen}
+  <PlatesDialog title={layout.title} {list} onclose={() => (platesOpen = false)} />
+{/if}
