@@ -629,11 +629,6 @@
     </div>
   </header>
 
-  {#if message}
-    <p class="le-message" class:error={messageIsError} role="status"><span class="le-message-text">{message}</span>
-      {#if messageFile}<button class="button ghost small le-message-action" type="button" onclick={async () => { const result = await revealLayout(messageFile); if (!result.ok) say(result.message, true); }}>Show in folder</button>{/if}
-      <button class="le-message-close" type="button" onclick={() => (message = '')} aria-label="Dismiss" title="Dismiss">×</button></p>
-  {/if}
 
   {#if filesOpen}
     <div class="le-files">
@@ -817,4 +812,10 @@
       </section>
     </aside>
   </div>
+
+  {#if message}
+    <p class="le-message" class:error={messageIsError} role="status"><span class="le-message-text">{message}</span>
+      {#if messageFile}<button class="button ghost small le-message-action" type="button" onclick={async () => { const result = await revealLayout(messageFile); if (!result.ok) say(result.message, true); }}>Show in folder</button>{/if}
+      <button class="le-message-close" type="button" onclick={() => (message = '')} aria-label="Dismiss" title="Dismiss">×</button></p>
+  {/if}
 </div>
