@@ -287,3 +287,16 @@ describe('shared codes', () => {
     expect(codeIndex(catalog).get('UD-055').id).toBe('ud-055-prison-cell-wall');
   });
 });
+
+describe('level names', () => {
+  it('names the base, the grid and every third level above as layers', async () => {
+    const { levelName } = await import('./layout.js');
+    expect([0, 1, 4, 7, 10].map(levelName)).toEqual(['Base', 'Grid', 'Layer 1', 'Layer 2', 'Layer 3']);
+    expect(levelName(2)).toBe('Level 2');
+  });
+
+  it('adds the next layer up', async () => {
+    const { nextLevel } = await import('./layout.js');
+    expect([0, 1, 2, 3, 4, 7].map(nextLevel)).toEqual([1, 4, 4, 4, 7, 10]);
+  });
+});

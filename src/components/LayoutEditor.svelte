@@ -13,6 +13,8 @@
   import {
     addTile,
     buildList,
+    levelName,
+    nextLevel,
     codeIndex,
     emptyLayout,
     layoutBounds,
@@ -514,14 +516,14 @@
   }
 
   function addLevelAbove() {
-    const next = Math.max(...layout.levels.map((entry) => entry.index)) + 1;
+    const next = nextLevel(Math.max(...layout.levels.map((entry) => entry.index)));
     change({ ...layout, levels: [...layout.levels, { index: next, tiles: [] }] });
     goLevel(next);
   }
 
   function deleteLevel(levelIndex) {
     const count = layout.levels.find((entry) => entry.index === levelIndex)?.tiles.length ?? 0;
-    if (count && !confirm(`Delete level ${levelIndex} and its ${count} tiles?`)) return;
+    if (count && !confirm(`Delete ${levelName(levelIndex)} (level ${levelIndex}) and its ${count} tiles?`)) return;
     const next = removeLevel(layout, levelIndex);
     change(next);
     goLevel(next.levels.at(-1).index);
@@ -662,8 +664,8 @@
         <ul class="le-levels">
           {#each [...levels].reverse() as entry (entry.index)}
             <li class:current={entry.index === level}>
-              <button type="button" onclick={() => goLevel(entry.index)}>Level {entry.index} <span class="count">{entry.count}</span></button>
-              {#if levels.length > 1}<button class="link" type="button" onclick={() => deleteLevel(entry.index)} aria-label={`Delete level ${entry.index}`}>×</button>{/if}
+              <button type="button" onclick={() => goLevel(entry.index)} title={`Level ${entry.index} in the builder`}>{levelName(entry.index)} <span class="le-level-index">{entry.index}</span> <span class="count">{entry.count}</span></button>
+              {#if levels.length > 1}<button class="link" type="button" onclick={() => deleteLevel(entry.index)} aria-label={`Delete ${levelName(entry.index)}`}>×</button>{/if}
             </li>
           {/each}
         </ul>
@@ -690,9 +692,9 @@
               </div>
               {#if highlight === version.id}
                 <div class="le-list-levels">
-                  <span class="muted small">On level</span>
+                  <span class="muted small">On</span>
                   {#each highlightLevels as [index, n] (index)}
-                    <button type="button" class:active={index === level} onclick={() => goLevel(index)} title={`Go to level ${index}`}>{index} <span class="muted">×{n}</span></button>
+                    <button type="button" class:active={index === level} onclick={() => goLevel(index)} title={`Go to ${levelName(index)} (level ${index})`}>{levelName(index)} <span class="muted">×{n}</span></button>
                   {/each}
                 </div>
               {/if}
@@ -733,7 +735,7 @@
             {onwheel}
             oncontextmenu={(event) => event.preventDefault()}
           ></canvas>
-          <p class="le-hint">Level {level} · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
+          <p class="le-hint">{levelName(level)} (level {level}) · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
         </div>
         {#if show3d}
           <div class="le-3d" bind:this={sceneBox}><p class="le-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p></div>
@@ -752,7 +754,7 @@
           {:else}
             <p class="error">{selectedItem.tile.element} is not in the catalog.</p>
           {/if}
-          <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · level {selectedItem.level}</p>
+          <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · {levelName(selectedItem.level)} (level {selectedItem.level})</p>
           <div class="le-selected-actions">
             <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)}>Turn</button>
             <button class="button ghost small" type="button" onclick={deleteSelected}>Delete</button>

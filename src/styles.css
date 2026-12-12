@@ -2336,3 +2336,10 @@ svg {
 .le-list li .le-list-levels button.active {
   border-color: #3fb6d4;
 }
+
+.le-level-index {
+  margin: 0 auto 0 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}

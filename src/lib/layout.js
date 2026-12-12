@@ -587,6 +587,22 @@ export const removeTile = (layout, levelIndex, position) => withLevel(layout, le
 export const updateTile = (layout, levelIndex, position, change) =>
   withLevel(layout, levelIndex, (tiles) => tiles.map((tile, i) => (i === position ? { ...tile, ...change } : tile)));
 
+// The builder numbers levels by height in thirds of a block: 0 is the base,
+// 1 the grid layer on it, then a layer of blocks every 3 (4, 7, 10...).
+// Other numbers, which the builder does not make, keep a plain name.
+export function levelName(index) {
+  if (index === 0) return 'Base';
+  if (index === 1) return 'Grid';
+  if (index > 1 && (index - 1) % 3 === 0) return `Layer ${(index - 1) / 3}`;
+  return `Level ${index}`;
+}
+
+// The next layer above `top`, the highest level there is: 0, 1, 4, 7...
+export function nextLevel(top) {
+  if (top < 1) return top + 1;
+  return top + 3 - ((top - 1) % 3);
+}
+
 export function removeLevel(layout, levelIndex) {
   const levels = layout.levels.filter((level) => level.index !== levelIndex);
   return { ...layout, levels: levels.length ? levels : [{ index: 0, tiles: [] }] };
