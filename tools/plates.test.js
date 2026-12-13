@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { bedOf, indexMesh, packPlates, plateListMarkdown, safeName } from './plates.js';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PRINTERS, SLICERS, bedOf, findProfiles, indexMesh, missingProfilesMessage, packPlates, plateListMarkdown, printerSettings, profileFolders, safeName, slicerFolder } from './plates.js';
 
 const BED = { width: 256, depth: 256, exclude: [] };
 // Each item's footprint on the bed: { x0, y0, x1, y1 }.
@@ -90,5 +93,64 @@ describe('plate list and names', () => {
   it('makes titles safe for file names', () => {
     expect(safeName('Hut: "Closed"/Open')).toBe('Hut- -Closed-Open');
     expect(safeName('   ')).toBe('Untitled layout');
+  });
+});
+
+describe('slicer profile folders', () => {
+  let home;
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'blockwright-slicer-'));
+  });
+  afterEach(() => rmSync(home, { recursive: true, force: true }));
+
+  const profile = (folder, name, data = {}) => {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, `${name}.json`), JSON.stringify({ name, ...data }));
+  };
+  const elegooProfiles = (folder) => {
+    profile(join(folder, 'machine'), 'Elegoo Centauri Carbon 0.4 nozzle', { printable_area: ['0x0', '256x0', '256x256', '0x256'] });
+    profile(join(folder, 'process'), '0.20mm Standard @Elegoo CC 0.4 nozzle');
+    profile(join(folder, 'filament'), 'Elegoo PLA @ECC');
+  };
+
+  it('looks in the settings folder first, then where the slicer is installed, on each system', () => {
+    const linux = profileFolders(SLICERS.bambu, { platform: 'linux', env: {}, home: '/home/a' });
+    expect(linux.slice(0, 2)).toEqual(['/home/a/.config/BambuStudio/system/BBL', '/home/a/.var/app/com.bambulab.BambuStudio/config/BambuStudio/system/BBL']);
+    expect(linux).toContain('/var/lib/flatpak/app/com.bambulab.BambuStudio/current/active/files/share/BambuStudio/profiles/BBL');
+    expect(profileFolders(SLICERS.elegoo, { platform: 'linux', env: { XDG_CONFIG_HOME: '/x' }, home: '/home/a' })[0]).toBe('/x/ElegooSlicer/system/Elegoo');
+    expect(profileFolders(SLICERS.elegoo, { platform: 'linux', env: {}, home: '/home/a' })).toContain('/opt/elegoo-slicer/resources/profiles/Elegoo');
+
+    const mac = profileFolders(SLICERS.bambu, { platform: 'darwin', env: {}, home: '/Users/a' });
+    expect(mac[0]).toBe('/Users/a/Library/Application Support/BambuStudio/system/BBL');
+    expect(mac).toContain('/Applications/BambuStudio.app/Contents/Resources/profiles/BBL');
+
+    const windows = profileFolders(SLICERS.elegoo, { platform: 'win32', env: { APPDATA: 'C:/Users/a/AppData/Roaming', ProgramFiles: 'C:/Program Files' }, home: 'C:/Users/a' });
+    expect(windows[0]).toBe('C:/Users/a/AppData/Roaming/ElegooSlicer/system/Elegoo');
+    expect(windows).toContain('C:/Program Files/ElegooSlicer/resources/profiles/Elegoo');
+  });
+
+  it('finds the first folder that has all three profiles, or the chosen one', () => {
+    // Only the folders in the test's home: this computer may have a slicer installed.
+    const folders = profileFolders(SLICERS.elegoo, { platform: 'linux', env: {}, home }).filter((folder) => folder.startsWith(home));
+    const options = { folders };
+    expect(findProfiles(PRINTERS.cc, options)).toBeNull();
+    expect(() => printerSettings(PRINTERS.cc, options)).toThrow(/ElegooSlicer's printer profiles were not found/);
+
+    // A settings folder without the printer's profiles is passed over.
+    profile(join(home, '.config/ElegooSlicer/system/Elegoo/machine'), 'Some other printer');
+    expect(findProfiles(PRINTERS.cc, options)).toBeNull();
+    expect(slicerFolder(SLICERS.elegoo, options)).toBe(join(home, '.config/ElegooSlicer/system/Elegoo'));
+
+    elegooProfiles(join(home, '.var/app/com.elegoo.ElegooSlicer/config/ElegooSlicer/system/Elegoo'));
+    expect(findProfiles(PRINTERS.cc, options)).toMatchObject({ folder: join(home, '.var/app/com.elegoo.ElegooSlicer/config/ElegooSlicer/system/Elegoo'), chosen: false });
+    expect(printerSettings(PRINTERS.cc, options).bed).toMatchObject({ width: 256, depth: 256 });
+
+    // A chosen folder is the only place looked in.
+    const mine = join(home, 'my profiles');
+    const chosen = { elegoo: mine };
+    expect(findProfiles(PRINTERS.cc, { ...options, chosen })).toBeNull();
+    expect(missingProfilesMessage(PRINTERS.cc, chosen)).toMatch(/The folder chosen for ElegooSlicer's profiles/);
+    elegooProfiles(mine);
+    expect(findProfiles(PRINTERS.cc, { ...options, chosen })).toMatchObject({ folder: mine, chosen: true });
   });
 });

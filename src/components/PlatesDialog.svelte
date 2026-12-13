@@ -4,7 +4,8 @@
   // project 3MF and a plate list to Builds/<title>/ (see tools/plates.js).
   import { onMount } from 'svelte';
   import { libraryUrl, modelCode } from '../lib/catalog.js';
-  import { makePlates, plateOptions, revealBuild } from '../lib/localApi.js';
+  import { makePlates, plateOptions, revealBuild, setSlicerProfiles } from '../lib/localApi.js';
+  import FolderPicker from './FolderPicker.svelte';
 
   // `list` is the build list: [{ version, count }].
   let { title, list, onclose } = $props();
@@ -63,7 +64,20 @@
     }
   }
 
-  const slicerName = $derived(options?.printers.find((entry) => entry.id === printer)?.slicer ?? 'the slicer');
+  const current = $derived(options?.printers.find((entry) => entry.id === printer) ?? null);
+  const slicerName = $derived(current?.slicer ?? 'the slicer');
+
+  // Choosing the folder of the slicer's profiles when they were not found.
+  let picking = $state(false);
+  let folderError = $state('');
+  async function useFolder(path) {
+    picking = false;
+    folderError = '';
+    const answer = await setSlicerProfiles(current.slicerId, path);
+    if (answer.ok) options = answer.body;
+    else folderError = answer.message;
+  }
+  const pickStart = () => current?.lookIn ?? '';
 </script>
 
 <div class="overlay plates-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && status !== 'working' && onclose()}>
@@ -97,6 +111,20 @@
         {/each}
       </div>
 
+      {#if current && !current.profiles}
+        <div class="plates-slicer warning small">
+          <p>{current.problem}</p>
+          <p class="muted">The folder is called "{current.vendor}". It is in system/ in {current.slicer}'s settings folder, or in profiles/ where {current.slicer} is installed.</p>
+          <p>
+            <button class="small-button" type="button" onclick={() => (picking = true)}>Choose folder…</button>
+            {#if current.chosen}<button class="link" type="button" onclick={() => useFolder(null)}>Look in the usual places again</button>{/if}
+          </p>
+          {#if folderError}<p class="error">{folderError}</p>{/if}
+        </div>
+      {:else if current?.chosen}
+        <p class="muted small">{current.slicer} profiles: {current.profiles} <button class="link" type="button" onclick={() => useFolder(null)}>Look in the usual places</button></p>
+      {/if}
+
       <div class="section-head">
         <h3>Blocks <span class="hint">{pickedCount} to print</span></h3>
         <span>
@@ -121,7 +149,7 @@
       {#if status === 'error'}<p class="error small">{errorText}</p>{/if}
       <p class="muted small">Blocks keep {options.margin} mm from the plate edge. The 3MF and a plate list go to Builds/ in the STL folder; open the 3MF in {slicerName}.</p>
       <div class="plates-actions">
-        <button class="button" type="button" onclick={make} disabled={status === 'working' || pickedCount === 0}>
+        <button class="button" type="button" onclick={make} disabled={status === 'working' || pickedCount === 0 || !current?.profiles}>
           {status === 'working' ? `Making plates… ${elapsed} s` : 'Make plates'}
         </button>
         {#if status === 'working'}<span class="muted small">Reading the STLs takes a minute or two for a big map.</span>{/if}
@@ -129,3 +157,7 @@
     {/if}
   </div>
 </div>
+
+{#if picking}
+  <FolderPicker title={`Choose the "${current.vendor}" folder of ${current.slicer}'s profiles`} start={pickStart()} showHidden onpick={useFolder} onclose={() => (picking = false)} />
+{/if}

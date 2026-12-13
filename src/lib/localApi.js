@@ -42,10 +42,11 @@ export async function saveSettings(settings) {
 // Returns { ok: true, listing: { path, parent, folders, stlFiles, pdfFiles, places, problem } }
 // or { ok: false, message }.
 // With newFolder, the server first makes that folder inside path, and lists the new folder.
-export async function listFolders(path, newFolder) {
+// With hidden, hidden folders are listed too.
+export async function listFolders(path, newFolder, hidden = false) {
   let response;
   try {
-    response = await fetch('./api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newFolder === undefined ? { path } : { path, newFolder }) });
+    response = await fetch('./api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, ...(newFolder === undefined ? {} : { newFolder }), ...(hidden ? { hidden } : {}) }) });
   } catch (error) {
     return { ok: false, message: `The Blockwright server did not answer (${error.message}). Is it still running?` };
   }
@@ -192,7 +193,9 @@ async function reveal(request) {
   }
 }
 
-// The printers plates can be made for: { margin, printers: [{ id, label, slicer }] }, or null without the server.
+// The printers plates can be made for: { margin, printers: [{ id, label, slicer, slicerId, vendor,
+// profiles, chosen, problem }] }, or null without the server. `profiles` is the folder of the
+// slicer's printer profiles, or null with `problem` saying why.
 export async function plateOptions() {
   try {
     const response = await fetch('./api/plates');
@@ -200,6 +203,13 @@ export async function plateOptions() {
   } catch {
     return null;
   }
+}
+
+// Uses `path` as the folder of slicer `slicer`'s printer profiles, or with null
+// goes back to looking in the usual places. Returns { ok: true, body } with
+// the printers as plateOptions gives them, or { ok: false, message }.
+export function setSlicerProfiles(slicer, path) {
+  return postJson('./api/slicer-profiles', { slicer, path });
 }
 
 // Packs blocks onto print plates and writes a 3MF and a plate list to Builds/<title>/.

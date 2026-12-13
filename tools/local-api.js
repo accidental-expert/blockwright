@@ -17,11 +17,14 @@
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
 //   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
-//   GET  /api/plates    the printers plates can be made for
+//   GET  /api/plates    the printers plates can be made for, and where their slicer profiles are
 //   POST /api/plates    { title, printer, blocks: [{ id, qty }], skipped: [{ id, qty }] } packs the
 //                       blocks onto print plates and writes a project 3MF and a plate list to
 //                       Builds/<title>/ in the STL folder (see plates.js); answers
 //                       { folder, file, list, plates }
+//   POST /api/slicer-profiles { slicer, path } uses the folder `path` for the slicer's printer
+//                       profiles (null goes back to looking in the usual places); answers like
+//                       GET /api/plates
 //   POST /api/reveal    { build: path } shows a file in Builds/ (path relative to Builds/)
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
@@ -33,14 +36,14 @@
 //   - is JSON, which a cross-site form cannot send without a CORS preflight
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
-import { defaultConfigPath, loadConfig, pathExample, saveSettings, validateSettings } from './config.js';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { revealFile } from './reveal-file.js';
 import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
-import { PRINTERS, MARGIN_MM, safeName, writePlates } from './plates.js';
+import { PRINTERS, MARGIN_MM, SLICERS, findProfiles, missingProfilesMessage, safeName, slicerFolder, writePlates } from './plates.js';
 import { modelCode } from '../src/lib/catalog.js';
 
 export const BUILDS_FOLDER = 'Builds';
@@ -119,6 +122,26 @@ export function refusalFor(request) {
 }
 
 // Returns a connect middleware for the /api routes. The paths it sees have /api removed.
+// The printers plates can be made for, and where each one's slicer profiles
+// were found: { id, label, slicer, slicerId, vendor, profiles, chosen, problem, lookIn }.
+// `lookIn` is where to start looking for missing profiles.
+function printerList(chosen) {
+  return Object.entries(PRINTERS).map(([id, printer]) => {
+    const found = findProfiles(printer, { chosen });
+    return {
+      id,
+      label: printer.label,
+      slicer: printer.slicer,
+      slicerId: printer.slicerId,
+      vendor: SLICERS[printer.slicerId].vendor,
+      profiles: found?.folder ?? null,
+      chosen: Boolean(chosen[printer.slicerId]),
+      lookIn: found ? null : (chosen[printer.slicerId] ?? slicerFolder(SLICERS[printer.slicerId])),
+      problem: found ? null : missingProfilesMessage(printer, chosen)
+    };
+  });
+}
+
 export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
   let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
@@ -191,9 +214,9 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
       if (input?.newFolder !== undefined) {
         const made = makeFolder(input.path, input.newFolder);
         if (made.problem) return send(response, 422, { message: made.problem });
-        return send(response, 200, listFolders(made.path));
+        return send(response, 200, listFolders(made.path, { hidden: input.hidden === true }));
       }
-      return send(response, 200, listFolders(typeof input?.path === 'string' ? input.path : ''));
+      return send(response, 200, listFolders(typeof input?.path === 'string' ? input.path : '', { hidden: input?.hidden === true }));
     }
 
     if (path === '/layouts' || path === '/layout') {
@@ -245,7 +268,13 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
 
     if (path === '/plates') {
       if (request.method === 'GET') {
-        return send(response, 200, { margin: MARGIN_MM, printers: Object.entries(PRINTERS).map(([id, printer]) => ({ id, label: printer.label, slicer: printer.slicer })) });
+        let chosen = {};
+        try {
+          chosen = loadConfig(configPath).slicerProfiles;
+        } catch {
+          // A broken settings file shows on the setup page; look in the usual places.
+        }
+        return send(response, 200, { margin: MARGIN_MM, printers: printerList(chosen) });
       }
       if (request.method !== 'POST') return send(response, 405, { message: 'Use GET or POST.' });
       const refusal = refusalFor(request);
@@ -278,12 +307,40 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
         const title = typeof input.title === 'string' && input.title.trim() ? input.title.trim().slice(0, 120) : 'Untitled layout';
         const folderName = safeName(title);
         const folder = join(config.stlFolder, BUILDS_FOLDER, folderName);
-        const result = await writePlates({ title, printerId: input.printer, blocks, skipped, folder });
+        const result = await writePlates({ title, printerId: input.printer, blocks, skipped, folder, profiles: config.slicerProfiles });
         return send(response, 200, { folder: `${BUILDS_FOLDER}/${folderName}`, ...result });
       } catch (error) {
-        return send(response, error.status ?? 500, { message: `The plates were not made: ${error.message}` });
+        return send(response, error.status ?? 500, { message: `The plates were not made: ${error.message}`, ...(error.slicer ? { slicer: error.slicer } : {}) });
       } finally {
         platesBusy = false;
+      }
+    }
+
+    if (path === '/slicer-profiles') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, 16 * 1024));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      const slicer = SLICERS[input?.slicer];
+      if (!slicer) return send(response, 400, { message: 'Choose a slicer.' });
+      const folder = input.path === null ? null : typeof input.path === 'string' ? input.path.trim() : '';
+      if (folder !== null) {
+        if (!folder || !isAbsolute(folder)) return send(response, 400, { message: 'Choose a folder.' });
+        // The folder must hold the profiles of every printer this slicer prints for.
+        const printers = Object.values(PRINTERS).filter((printer) => printer.slicerId === input.slicer);
+        const missing = printers.filter((printer) => !findProfiles(printer, { chosen: { [input.slicer]: folder } }));
+        if (missing.length) return send(response, 400, { message: missingProfilesMessage(missing[0], { [input.slicer]: folder }) });
+      }
+      try {
+        saveSlicerProfiles(input.slicer, folder, configPath);
+        return send(response, 200, { margin: MARGIN_MM, printers: printerList(loadConfig(configPath).slicerProfiles) });
+      } catch (error) {
+        return send(response, 500, { message: `The folder was not saved: ${error.message}` });
       }
     }
 

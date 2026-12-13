@@ -12,7 +12,8 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { env as processEnv, platform as processPlatform } from 'node:process';
 import { randomUUID } from 'node:crypto';
 import { parseStl } from '../src/lib/stl.js';
 import { zipFile } from './colorize-files.js';
@@ -31,7 +32,7 @@ export const PRINTERS = {
     // Bambu Studio's own format of version. OrcaSlicer 2.5.3 refuses a Bambu project newer
     // than 02.05 as "no geometry", and Bambu Studio 2.8 opens this one, so both can read it.
     application: 'BambuStudio-02.05.00.00',
-    profiles: join(homedir(), '.var/app/com.bambulab.BambuStudio/config/BambuStudio/system/BBL'),
+    slicerId: 'bambu',
     machine: 'Bambu Lab A1 0.4 nozzle',
     process: '0.20mm Standard @BBL A1',
     filament: 'Bambu PLA Basic @BBL A1'
@@ -41,7 +42,7 @@ export const PRINTERS = {
     short: 'A1 mini',
     slicer: 'Bambu Studio',
     application: 'BambuStudio-02.05.00.00',
-    profiles: join(homedir(), '.var/app/com.bambulab.BambuStudio/config/BambuStudio/system/BBL'),
+    slicerId: 'bambu',
     machine: 'Bambu Lab A1 mini 0.4 nozzle',
     process: '0.20mm Standard @BBL A1M',
     filament: 'Bambu PLA Basic @BBL A1M'
@@ -54,7 +55,7 @@ export const PRINTERS = {
     application: 'ElegooSlicer-1.5.3.5',
     metadata: { OrcaSlicer: '2.4.2' },
     version: '1.5.3.5',
-    profiles: join(homedir(), '.config/ElegooSlicer/system/Elegoo'),
+    slicerId: 'elegoo',
     machine: 'Elegoo Centauri Carbon 0.4 nozzle',
     process: '0.20mm Standard @Elegoo CC 0.4 nozzle',
     filament: 'Elegoo PLA @ECC'
@@ -62,6 +63,74 @@ export const PRINTERS = {
 };
 
 // ---- Slicer profiles
+
+// The slicers whose system profiles fill in a project's settings. Each keeps
+// the profiles its printer maker publishes in system/<vendor> under its
+// settings folder, which it fills in and updates when it runs, and ships a
+// copy with the program in profiles/<vendor>. The settings folder is looked in
+// first, as it has the newest profiles.
+export const SLICERS = {
+  bambu: { name: 'Bambu Studio', vendor: 'BBL', folder: 'BambuStudio', flatpak: 'com.bambulab.BambuStudio', linuxInstalls: ['/opt/bambu-studio/resources', '/usr/share/BambuStudio', '/usr/share/bambu-studio'], programName: 'Bambu Studio', appName: 'BambuStudio' },
+  elegoo: { name: 'ElegooSlicer', vendor: 'Elegoo', folder: 'ElegooSlicer', flatpak: 'com.elegoo.ElegooSlicer', linuxInstalls: ['/opt/elegoo-slicer/resources', '/usr/share/ElegooSlicer', '/usr/share/elegoo-slicer'], programName: 'ElegooSlicer', appName: 'ElegooSlicer' }
+};
+
+// The folders where `slicer`'s profiles for its vendor may be, most likely first.
+export function profileFolders(slicer, { platform = processPlatform, env = processEnv, home = homedir() } = {}) {
+  const { vendor, folder, flatpak, linuxInstalls, programName, appName } = slicer;
+  const settings = [];
+  const installs = [];
+  if (platform === 'win32') {
+    const appData = env.APPDATA ?? join(home, 'AppData', 'Roaming');
+    settings.push(join(appData, folder));
+    for (const programs of new Set([env.ProgramFiles ?? 'C:\\Program Files', env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs')].filter(Boolean))) {
+      installs.push(join(programs, programName, 'resources'));
+    }
+  } else if (platform === 'darwin') {
+    settings.push(join(home, 'Library', 'Application Support', folder));
+    for (const apps of ['/Applications', join(home, 'Applications')]) installs.push(join(apps, `${appName}.app`, 'Contents', 'Resources'));
+  } else {
+    settings.push(join(env.XDG_CONFIG_HOME || join(home, '.config'), folder), join(home, '.var', 'app', flatpak, 'config', folder));
+    for (const root of [join(home, '.local', 'share', 'flatpak'), '/var/lib/flatpak']) installs.push(join(root, 'app', flatpak, 'current', 'active', 'files', 'share', folder));
+    installs.push(...linuxInstalls);
+  }
+  return [...settings.map((root) => join(root, 'system', vendor)), ...installs.map((root) => join(root, 'profiles', vendor))];
+}
+
+// The profile folder for `printer`: the folder the owner chose for its slicer,
+// or the first folder of profileFolders that holds the printer's profiles.
+// `folders` replaces profileFolders' list. Returns { folder, index, chosen } or null.
+export function findProfiles(printer, { chosen = {}, folders, ...options } = {}) {
+  const slicer = SLICERS[printer.slicerId];
+  const own = chosen[printer.slicerId];
+  for (const folder of own ? [own] : (folders ?? profileFolders(slicer, options))) {
+    if (!existsSync(folder)) continue;
+    let index;
+    try {
+      index = profileIndex(folder);
+    } catch {
+      continue;
+    }
+    if ([printer.machine, printer.process, printer.filament].every((name) => index.has(name))) return { folder, index, chosen: Boolean(own) };
+  }
+  return null;
+}
+
+// The first of `slicer`'s settings or install folders that exists, to start
+// looking for its profiles in, or null.
+export function slicerFolder(slicer, { folders, ...options } = {}) {
+  for (const folder of folders ?? profileFolders(slicer, options)) {
+    for (const up of [dirname(dirname(folder)), dirname(folder)]) if (existsSync(up)) return existsSync(folder) ? folder : up;
+  }
+  return null;
+}
+
+// What to tell the owner when `printer`'s profiles were not found.
+export function missingProfilesMessage(printer, chosen = {}) {
+  const slicer = SLICERS[printer.slicerId];
+  const own = chosen[printer.slicerId];
+  if (own) return `The folder chosen for ${slicer.name}'s profiles (${own}) does not have the ${printer.label} profiles. Choose the "${slicer.vendor}" folder in ${slicer.name}'s settings folder.`;
+  return `${slicer.name}'s printer profiles were not found. Install ${slicer.name} and open it once so it sets up its profiles, or choose the folder that holds them.`;
+}
 
 // Every profile file under `folder`, by its name.
 function profileIndex(folder) {
@@ -95,9 +164,11 @@ function resolveProfile(index, name, seen = new Set()) {
 
 // The printer's project settings, as the slicer writes them into a project
 // 3MF, and its bed: { width, depth, exclude: [{ x0, y0, x1, y1 }] }.
-export function printerSettings(printer) {
-  if (!existsSync(printer.profiles)) throw new Error(`${printer.slicer}'s profiles were not found in ${printer.profiles}. Open ${printer.slicer} once to install them.`);
-  const index = profileIndex(printer.profiles);
+// `chosen` is the profile folder the owner chose for each slicer, by slicer id.
+export function printerSettings(printer, { chosen = {}, ...options } = {}) {
+  const found = findProfiles(printer, { chosen, ...options });
+  if (!found) throw Object.assign(new Error(missingProfilesMessage(printer, chosen)), { status: 424, slicer: printer.slicerId });
+  const { index } = found;
   const machine = resolveProfile(index, printer.machine);
   const process = resolveProfile(index, printer.process);
   const filament = resolveProfile(index, printer.filament);
@@ -357,10 +428,10 @@ export const safeName = (title) => title.replace(/[/\\:*?"<>|]+/g, '-').replace(
 // Makes the plates for `blocks` ([{ key, code, name, qty, stlPath }]) and
 // writes the 3MF and its plate list into `folder` (made if needed). Never
 // replaces a file. Returns { file, list, plates: plateSummary }.
-export async function writePlates({ title, printerId, blocks, skipped = [], folder, onProgress = () => {} }) {
+export async function writePlates({ title, printerId, blocks, skipped = [], folder, profiles = {}, onProgress = () => {} }) {
   const printer = PRINTERS[printerId];
   if (!printer) throw new Error(`There is no printer "${printerId}".`);
-  const { config, bed } = printerSettings(printer);
+  const { config, bed } = printerSettings(printer, { chosen: profiles });
   const loaded = [];
   for (const [i, block] of blocks.entries()) {
     onProgress({ step: 'read', done: i, total: blocks.length, name: block.name });

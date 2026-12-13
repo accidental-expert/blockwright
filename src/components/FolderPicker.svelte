@@ -6,15 +6,16 @@
   import { listFolders } from '../lib/localApi.js';
 
   // start: the folder to open first ('' = home). onpick(path) gets the chosen folder.
+  // showHidden lists hidden folders too, such as a program's settings folder.
   // canCreate shows a New folder button.
-  let { title = 'Choose a folder', start = '', canCreate = false, onpick, onclose } = $props();
+  let { title = 'Choose a folder', start = '', canCreate = false, showHidden = false, onpick, onclose } = $props();
   let naming = $state(false); // the new-folder name box is open
   let newName = $state('');
 
   async function create(event) {
     event.preventDefault();
     loading = true;
-    const result = await listFolders(listing.path, newName);
+    const result = await listFolders(listing.path, newName, showHidden);
     loading = false;
     if (!result.ok) {
       message = result.message;
@@ -34,7 +35,7 @@
 
   async function open(path) {
     loading = true;
-    const result = await listFolders(path);
+    const result = await listFolders(path, undefined, showHidden);
     loading = false;
     if (!result.ok) {
       message = result.message;

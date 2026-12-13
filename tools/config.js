@@ -54,7 +54,7 @@ export function moveLegacyConfig(path) {
   if (!existsSync(path) && existsSync(legacy)) renameSync(legacy, path);
 }
 
-const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null };
+const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {} };
 
 // Returns the settings with defaults filled in and folders made absolute.
 // A missing file gives the defaults. A file that is not valid JSON, or has a
@@ -86,7 +86,14 @@ export function loadConfig(path = defaultConfigPath()) {
     throw new Error(`In ${path}, "port" must be a whole number from 1 to 65535.`);
   }
 
+  // The profile folder the owner chose for a slicer, by slicer id (see plates.js).
+  const profiles = config.slicerProfiles;
+  if (profiles === null || typeof profiles !== 'object' || Array.isArray(profiles) || Object.values(profiles).some((value) => typeof value !== 'string' || value === '')) {
+    throw new Error(`In ${path}, "slicerProfiles" must name a folder for each slicer, such as {"bambu": "..."}.`);
+  }
+
   const base = dirname(path);
+  config.slicerProfiles = Object.fromEntries(Object.entries(profiles).map(([id, folder]) => [id, resolve(base, folder)]));
   for (const key of ['stlFolder', 'libraryFolder', 'deployFolder']) {
     if (config[key] !== null) config[key] = resolve(base, config[key]);
   }
@@ -148,6 +155,25 @@ export function validateSettings(input, { home = homedir(), base = projectDir, p
 
   if (errors.stlFolder) stlFolder = null;
   return { values: { stlFolder, organize, libraryFolder }, errors };
+}
+
+// Sets (or, with null, removes) the profile folder chosen for slicer `id`,
+// and keeps the other settings.
+export function saveSlicerProfiles(id, folder, path = defaultConfigPath()) {
+  let current = {};
+  try {
+    current = JSON.parse(readFileSync(path, 'utf8'));
+    if (current === null || typeof current !== 'object' || Array.isArray(current)) current = {};
+  } catch {
+    current = {};
+  }
+  const profiles = { ...(current.slicerProfiles && typeof current.slicerProfiles === 'object' ? current.slicerProfiles : {}) };
+  if (folder) profiles[id] = folder;
+  else delete profiles[id];
+  const next = { ...current, slicerProfiles: profiles };
+  if (!Object.keys(profiles).length) delete next.slicerProfiles;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(next, null, 2) + '\n');
 }
 
 // Writes the settings into the config file and keeps its other settings.

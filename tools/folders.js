@@ -49,8 +49,9 @@ function isFolder(path) {
 
 // Returns { path, parent, folders: [name], stlFiles, pdfFiles, places, problem }.
 // An empty or relative path starts at home. A path that is not a folder lists
-// its nearest folder above, with `problem` saying why.
-export function listFolders(input, { platform = process.platform, home = homedir() } = {}) {
+// its nearest folder above, with `problem` saying why. Hidden folders are
+// left out unless `hidden` is true.
+export function listFolders(input, { platform = process.platform, home = homedir(), hidden = false } = {}) {
   const text = (input ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
   const expanded = text === '~' ? home : /^~[\\/]/.test(text) ? join(home, text.slice(2)) : text;
   let path = expanded && isAbsolute(expanded) ? resolve(expanded) : home;
@@ -65,7 +66,7 @@ export function listFolders(input, { platform = process.platform, home = homedir
   let stlFiles = 0;
   let pdfFiles = 0;
   for (const entry of entries) {
-    if (entry.name.startsWith('.')) continue;
+    if (entry.name.startsWith('.') && !hidden) continue;
     // A link to a folder counts as a folder.
     const folder = entry.isDirectory() || (entry.isSymbolicLink() && isFolder(join(path, entry.name)));
     if (folder) folders.push(entry.name);

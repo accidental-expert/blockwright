@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { appDataDir, checkStlFolder, defaultConfigPath, loadConfig, pathExample, saveSettings, validateSettings } from './config.js';
+import { appDataDir, checkStlFolder, defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 
 let root;
 let path;
@@ -253,5 +253,31 @@ describe('saveSettings in a new app folder', () => {
     const nested = join(root, 'app', 'Blockwright', 'blockwright.config.json');
     saveSettings({ stlFolder: root, organize: false, libraryFolder: join(root, 'library') }, nested);
     expect(JSON.parse(readFileSync(nested, 'utf8')).stlFolder).toBe(root);
+  });
+});
+
+describe('slicerProfiles', () => {
+  let dir;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'blockwright-slicer-config-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('saves and forgets a folder for a slicer and keeps the other settings', () => {
+    const path = join(dir, 'blockwright.config.json');
+    writeFileSync(path, JSON.stringify({ stlFolder: '/stls', port: 8090 }));
+    expect(loadConfig(path).slicerProfiles).toEqual({});
+    saveSlicerProfiles('bambu', '/profiles/BBL', path);
+    expect(loadConfig(path)).toMatchObject({ stlFolder: '/stls', port: 8090, slicerProfiles: { bambu: '/profiles/BBL' } });
+    saveSlicerProfiles('bambu', null, path);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ stlFolder: '/stls', port: 8090 });
+  });
+
+  it('refuses a slicerProfiles that is not folders by slicer', () => {
+    const path = join(dir, 'blockwright.config.json');
+    writeFileSync(path, JSON.stringify({ slicerProfiles: ['/x'] }));
+    expect(() => loadConfig(path)).toThrow(/slicerProfiles/);
+    writeFileSync(path, JSON.stringify({ slicerProfiles: { bambu: 3 } }));
+    expect(() => loadConfig(path)).toThrow(/slicerProfiles/);
   });
 });

@@ -221,3 +221,34 @@ describe('POST /api/reveal for a layout', () => {
     expect((await postReveal({ layout: 'Layouts/map.json' }, { headers: { ...GOOD_HEADERS, origin: 'http://evil.example' } })).status).toBe(403);
   });
 });
+
+describe('POST /api/slicer-profiles', () => {
+  const postProfiles = (body, overrides = {}) => call({ method: 'POST', url: '/slicer-profiles', headers: GOOD_HEADERS, body: JSON.stringify(body), ...overrides });
+  const profile = (folder, name, data = {}) => {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, `${name}.json`), JSON.stringify({ name, ...data }));
+  };
+
+  it('saves a folder that has the profiles, refuses one without, and can forget it', async () => {
+    const elegoo = join(root, 'Elegoo');
+    profile(join(elegoo, 'machine'), 'Elegoo Centauri Carbon 0.4 nozzle');
+    profile(join(elegoo, 'process'), '0.20mm Standard @Elegoo CC 0.4 nozzle');
+    profile(join(elegoo, 'filament'), 'Elegoo PLA @ECC');
+
+    const refused = await postProfiles({ slicer: 'elegoo', path: join(root, 'stls') });
+    expect(refused.status).toBe(400);
+    expect(refused.body.message).toMatch(/does not have the Elegoo Centauri Carbon profiles/);
+    expect((await postProfiles({ slicer: 'cura', path: elegoo })).status).toBe(400);
+    expect((await postProfiles({ slicer: 'elegoo', path: 'relative' })).status).toBe(400);
+    expect((await postProfiles({ slicer: 'elegoo', path: elegoo }, { headers: { host: HOST } })).status).not.toBe(200);
+
+    const saved = await postProfiles({ slicer: 'elegoo', path: elegoo });
+    expect(saved.status).toBe(200);
+    expect(JSON.parse(readFileSync(configPath, 'utf8')).slicerProfiles).toEqual({ elegoo });
+    expect(saved.body.printers.find((printer) => printer.id === 'cc')).toMatchObject({ profiles: elegoo, chosen: true, problem: null });
+
+    const forgot = await postProfiles({ slicer: 'elegoo', path: null });
+    expect(forgot.status).toBe(200);
+    expect(JSON.parse(readFileSync(configPath, 'utf8')).slicerProfiles).toBeUndefined();
+  });
+});
