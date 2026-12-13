@@ -13,14 +13,15 @@ import { createOnDemand } from './tools/on-demand.js';
 // a site's dist/ folder, which also holds the model library.
 //
 // `npm run dev` and `npm start` serve /library from libraryFolder in
-// dblocks.config.json. Set DBLOCKS_LIBRARY to use a different folder.
+// blockwright.config.json. Set BLOCKWRIGHT_LIBRARY (or the old DBLOCKS_LIBRARY) to use a different folder.
 // The folder is read for each request, because the setup form can change it.
 //
 // Pictures and classic grid blocks that are not in the library yet are made
 // when the page asks for them, and the rest when the server is idle (see
 // tools/on-demand.js). A HEAD request makes the file too, without sending it.
 function libraryDir() {
-  if (process.env.DBLOCKS_LIBRARY) return resolve(process.env.DBLOCKS_LIBRARY);
+  const override = process.env.BLOCKWRIGHT_LIBRARY ?? process.env.DBLOCKS_LIBRARY;
+  if (override) return resolve(override);
   try {
     return loadConfig().libraryFolder;
   } catch {

@@ -3,8 +3,8 @@
 // Usage:
 //   node tools/build-library.js [--source "<download folder>"] [--library "<library folder>"] [--copy | --no-copy] [--pictures] [--dry-run]
 //
-// --source and --library default to stlFolder and libraryFolder in dblocks.config.json.
-// --copy and --no-copy default to "organize" in dblocks.config.json, which defaults to false.
+// --source and --library default to stlFolder and libraryFolder in blockwright.config.json.
+// --copy and --no-copy default to "organize" in blockwright.config.json, which defaults to false.
 // The source folder is only read. Nothing in it is changed, moved or deleted.
 //
 // With --copy, the STL files and set PDFs are copied into the library, so any

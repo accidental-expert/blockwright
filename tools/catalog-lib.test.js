@@ -357,7 +357,7 @@ describe('classic grid versions', () => {
 
 describe('parseArgs', () => {
   const withFolder = (test) => {
-    const root = mkdtempSync(join(tmpdir(), 'dblocks-args-'));
+    const root = mkdtempSync(join(tmpdir(), 'blockwright-args-'));
     mkdirSync(join(root, 'stls'));
     try {
       test(root);
@@ -365,7 +365,7 @@ describe('parseArgs', () => {
       rmSync(root, { recursive: true, force: true });
     }
   };
-  const config = (root, settings = {}) => ({ found: true, path: join(root, 'dblocks.config.json'), stlFolder: null, libraryFolder: join(root, 'library'), ...settings });
+  const config = (root, settings = {}) => ({ found: true, path: join(root, 'blockwright.config.json'), stlFolder: null, libraryFolder: join(root, 'library'), ...settings });
 
   it('uses the folders from the command line', () =>
     withFolder((root) => {

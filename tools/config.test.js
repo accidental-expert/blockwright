@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,8 +8,8 @@ let root;
 let path;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-config-'));
-  path = join(root, 'dblocks.config.json');
+  root = mkdtempSync(join(tmpdir(), 'blockwright-config-'));
+  path = join(root, 'blockwright.config.json');
 });
 
 afterEach(() => {
@@ -19,6 +19,19 @@ afterEach(() => {
 const write = (settings) => writeFileSync(path, typeof settings === 'string' ? settings : JSON.stringify(settings));
 
 describe('loadConfig', () => {
+  it('renames an old dblocks.config.json to the new name', () => {
+    writeFileSync(join(root, 'dblocks.config.json'), JSON.stringify({ port: 9090 }));
+    expect(loadConfig(path)).toMatchObject({ found: true, port: 9090 });
+    expect(existsSync(join(root, 'dblocks.config.json'))).toBe(false);
+  });
+
+  it('leaves an old dblocks.config.json alone when the new file exists', () => {
+    write({ port: 9091 });
+    writeFileSync(join(root, 'dblocks.config.json'), JSON.stringify({ port: 9090 }));
+    expect(loadConfig(path).port).toBe(9091);
+    expect(existsSync(join(root, 'dblocks.config.json'))).toBe(true);
+  });
+
   it('gives the defaults when there is no file', () => {
     const config = loadConfig(path);
     expect(config).toMatchObject({ found: false, stlFolder: null, organize: false, libraryFolder: join(root, 'library'), host: '127.0.0.1', port: 8080, deployFolder: null });
@@ -70,7 +83,7 @@ describe('loadConfig', () => {
 
 describe('checkStlFolder', () => {
   it('asks for a config file when there is none', () => {
-    expect(() => checkStlFolder(loadConfig(path))).toThrow(/No dblocks.config.json found/);
+    expect(() => checkStlFolder(loadConfig(path))).toThrow(/No blockwright.config.json found/);
   });
 
   it('asks for stlFolder when it is not set', () => {

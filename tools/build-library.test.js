@@ -16,7 +16,7 @@ const sha1 = (text) => createHash('sha1').update(text).digest('hex');
 
 let root;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-build-'));
+  root = mkdtempSync(join(tmpdir(), 'blockwright-build-'));
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });

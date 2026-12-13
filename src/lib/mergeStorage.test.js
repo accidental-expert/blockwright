@@ -33,14 +33,14 @@ describe('merge state storage', () => {
   });
 
   it('ignores damaged data', () => {
-    store.set('dblocks-merge-v1', '{not json');
+    store.set('blockwright-merge-v1', '{not json');
     expect(loadMergeState().layout).toEqual(createLayout(3, 3));
-    store.set('dblocks-merge-v1', JSON.stringify({ layout: { cols: 2, rows: 2, cells: [] }, baseStyle: 'xl' }));
+    store.set('blockwright-merge-v1', JSON.stringify({ layout: { cols: 2, rows: 2, cells: [] }, baseStyle: 'xl' }));
     expect(loadMergeState().layout).toEqual(createLayout(3, 3));
   });
 
   it('uses 1x1 plugs when the saved base style is unknown', () => {
-    store.set('dblocks-merge-v1', JSON.stringify({ layout: createLayout(1, 1), baseStyle: 'round' }));
+    store.set('blockwright-merge-v1', JSON.stringify({ layout: createLayout(1, 1), baseStyle: 'round' }));
     expect(loadMergeState().baseStyle).toBe('cells');
   });
 

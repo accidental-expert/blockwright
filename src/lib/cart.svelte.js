@@ -1,7 +1,7 @@
 // The download queue ("cart"). It holds model ids and remembers them in this
 // browser's localStorage, so the queue survives a page reload.
 
-const STORAGE_KEY = 'dblocks-cart-v1';
+const STORAGE_KEY = 'blockwright-cart-v1';
 
 function loadIds() {
   try {

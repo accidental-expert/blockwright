@@ -8,7 +8,7 @@ let stl;
 const design = (title) => ({ title, levels: [{ index: 0, tiles: [] }] });
 
 beforeEach(() => {
-  stl = mkdtempSync(join(tmpdir(), 'dblocks-layouts-'));
+  stl = mkdtempSync(join(tmpdir(), 'blockwright-layouts-'));
   mkdirSync(join(stl, '00_DB_BuilderMaps', 'Sub'), { recursive: true });
   writeFileSync(join(stl, '00_DB_BuilderMaps', '10-Temple.json'), JSON.stringify(design('Temple')));
   writeFileSync(join(stl, '00_DB_BuilderMaps', 'Sub', '2-Cave.json'), JSON.stringify(design('Cave')));

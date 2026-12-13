@@ -14,7 +14,7 @@ function write(path, text) {
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-deploy-'));
+  root = mkdtempSync(join(tmpdir(), 'blockwright-deploy-'));
   buildDir = join(root, 'build');
   siteDir = join(root, 'site');
   write(join(buildDir, 'index.html'), 'new page');

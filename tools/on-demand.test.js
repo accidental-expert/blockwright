@@ -99,7 +99,7 @@ describe('createOnDemand', () => {
   }
 
   beforeEach(() => {
-    library = mkdtempSync(join(tmpdir(), 'dblocks-on-demand-'));
+    library = mkdtempSync(join(tmpdir(), 'blockwright-on-demand-'));
     cutPage = vi.fn(async ({ outDir, page }) => {
       mkdirSync(outDir, { recursive: true });
       if (page === 3) {

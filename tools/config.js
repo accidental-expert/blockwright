@@ -1,7 +1,7 @@
-// Reads dblocks.config.json from the project folder.
+// Reads blockwright.config.json from the project folder.
 //
 // The file is not in git. The setup form in the page writes it (see local-api.js),
-// or you can copy dblocks.config.example.json and edit it.
+// or you can copy blockwright.config.example.json and edit it.
 // Every setting has a default except stlFolder, which only the commands that
 // build the library need. A relative folder is relative to the project folder.
 //
@@ -13,13 +13,22 @@
 //   port           the port that `npm start` serves on (default: 8080)
 //   deployFolder   the site folder that `npm run deploy` copies the page to (optional)
 
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const CONFIG_NAME = 'dblocks.config.json';
+export const CONFIG_NAME = 'blockwright.config.json';
+// Blockwright was called dblocks, and its settings file had this name.
+export const LEGACY_CONFIG_NAME = 'dblocks.config.json';
+
+// Renames an old dblocks.config.json beside the settings file to the new name,
+// unless a new one is already there.
+export function moveLegacyConfig(path) {
+  const legacy = join(dirname(path), LEGACY_CONFIG_NAME);
+  if (!existsSync(path) && existsSync(legacy)) renameSync(legacy, path);
+}
 
 const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null };
 
@@ -27,6 +36,7 @@ const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', h
 // A missing file gives the defaults. A file that is not valid JSON, or has a
 // setting of the wrong type, throws an Error that names the problem.
 export function loadConfig(path = join(projectDir, CONFIG_NAME)) {
+  moveLegacyConfig(path);
   let settings = {};
   if (existsSync(path)) {
     try {
@@ -62,7 +72,7 @@ export function loadConfig(path = join(projectDir, CONFIG_NAME)) {
 // Throws an Error that says what to do when stlFolder is not set or is not a folder.
 export function checkStlFolder(config) {
   if (!config.found) {
-    throw new Error(`No ${CONFIG_NAME} found. Copy dblocks.config.example.json to ${CONFIG_NAME} and set "stlFolder" to the folder that holds your STL files.`);
+    throw new Error(`No ${CONFIG_NAME} found. Copy blockwright.config.example.json to ${CONFIG_NAME} and set "stlFolder" to the folder that holds your STL files.`);
   }
   if (!config.stlFolder) {
     throw new Error(`Set "stlFolder" in ${config.path} to the folder that holds your STL files.`);

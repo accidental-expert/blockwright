@@ -6,7 +6,7 @@
 // Usage (macOS only, because the picture positions need macOS text recognition):
 //   npm run stored-data -- [--source <STL folder>] [--library <library folder>]
 //
-// --source and --library default to stlFolder and libraryFolder in dblocks.config.json.
+// --source and --library default to stlFolder and libraryFolder in blockwright.config.json.
 // The library's caches are used where they match, so only new or changed files are read
 // and only new or changed XL blocks are converted. Nothing in the library is changed.
 // Run this after a set is added to sets.js or the seller changes a file, then commit tools/stored/.
@@ -159,7 +159,7 @@ async function main(argv) {
     source = config.stlFolder;
   }
   const library = valueOf('--library') ?? config.libraryFolder;
-  const work = mkdtempSync(join(tmpdir(), 'dblocks-stored-'));
+  const work = mkdtempSync(join(tmpdir(), 'blockwright-stored-'));
   try {
     console.log('Measuring STL files');
     const records = measure(source, library);

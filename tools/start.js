@@ -4,7 +4,7 @@
 //   npm start                     serve, and update the library in the background
 //   npm start -- --skip-library   serve without updating the library
 //
-// Without usable settings in dblocks.config.json, the page shows a setup form.
+// Without usable settings in blockwright.config.json, the page shows a setup form.
 // The form saves the settings and starts the library build (see local-api.js).
 // The library build is incremental, so a later start only handles new or changed files.
 

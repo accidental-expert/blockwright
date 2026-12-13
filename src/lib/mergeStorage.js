@@ -3,7 +3,7 @@
 
 import { createLayout, isLayout } from './mergeLayout.js';
 
-const STORAGE_KEY = 'dblocks-merge-v1';
+const STORAGE_KEY = 'blockwright-merge-v1';
 const BASE_STYLES = ['cells', 'xl'];
 
 // Returns { layout, baseStyle }. Missing or damaged data gives an empty 3x3 layout with 1x1 plugs.

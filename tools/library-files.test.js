@@ -12,7 +12,7 @@ let resolveFile;
 const writeMap = (map) => writeFileSync(join(library, FILE_MAP_NAME), typeof map === 'string' ? map : JSON.stringify(map));
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-files-'));
+  root = mkdtempSync(join(tmpdir(), 'blockwright-files-'));
   library = join(root, 'library');
   source = join(root, 'stls');
   mkdirSync(library);

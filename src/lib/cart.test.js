@@ -50,9 +50,9 @@ describe('createCart', () => {
   });
 
   it('starts empty when saved data is broken', () => {
-    store.set('dblocks-cart-v1', '{not json');
+    store.set('blockwright-cart-v1', '{not json');
     expect(createCart().ids).toEqual([]);
-    store.set('dblocks-cart-v1', '{"a":1}');
+    store.set('blockwright-cart-v1', '{"a":1}');
     expect(createCart().ids).toEqual([]);
   });
 

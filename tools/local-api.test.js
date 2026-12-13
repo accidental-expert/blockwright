@@ -46,8 +46,8 @@ const postSettings = (settings, overrides = {}) =>
   call({ method: 'POST', url: '/settings', headers: GOOD_HEADERS, body: JSON.stringify(settings), ...overrides });
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-api-'));
-  configPath = join(root, 'dblocks.config.json');
+  root = mkdtempSync(join(tmpdir(), 'blockwright-api-'));
+  configPath = join(root, 'blockwright.config.json');
   stlFolder = join(root, 'stls');
   mkdirSync(join(stlFolder, 'Grounds'), { recursive: true });
   writeFileSync(join(stlFolder, 'Grounds', 'MT1-001-Ground.stl'), 'solid');
@@ -212,7 +212,7 @@ describe('POST /api/reveal for a layout', () => {
   const postReveal = (body, overrides = {}) => call({ method: 'POST', url: '/reveal', headers: GOOD_HEADERS, body: JSON.stringify(body), ...overrides });
 
   it('only shows layout files inside the layout folders', async () => {
-    expect((await postReveal({ layout: '../dblocks.config.json' })).status).toBe(404);
+    expect((await postReveal({ layout: '../blockwright.config.json' })).status).toBe(404);
     expect((await postReveal({ layout: 'Layouts/../../secret.json' })).status).toBe(404);
     expect((await postReveal({ layout: 'Layouts/map.txt' })).status).toBe(404);
   });

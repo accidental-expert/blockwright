@@ -49,7 +49,7 @@ const imageStream = (bytes) => ({ dictionary: `/BitsPerComponent 8/ColorSpace/De
 
 let root;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-pictures-'));
+  root = mkdtempSync(join(tmpdir(), 'blockwright-pictures-'));
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });

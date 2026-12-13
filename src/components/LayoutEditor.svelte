@@ -41,7 +41,7 @@
   // `initialPath` opens a layout file from the STL folder instead of the draft.
   let { catalog, hasServer = false, initialPath = null, onclose, onqueue } = $props();
 
-  const DRAFT_KEY = 'dblocks-layout-draft-v1';
+  const DRAFT_KEY = 'blockwright-layout-draft-v1';
   const HISTORY_LIMIT = 200;
 
   const index = $derived(codeIndex(catalog));

@@ -13,7 +13,7 @@
   const startsLeftOut = (version) => /grid\s*3\s*x\s*3/i.test(version.name ?? '');
 
   let options = $state(null); // { margin, printers } from the server
-  let printer = $state(localStorage.getItem('dblocks.platePrinter') ?? 'a1');
+  let printer = $state(localStorage.getItem('blockwright.platePrinter') ?? 'a1');
   // svelte-ignore state_referenced_locally
   let chosen = $state(Object.fromEntries(list.map(({ version }) => [version.id, !startsLeftOut(version)])));
   let status = $state('idle'); // 'idle' | 'working' | 'done' | 'error'
@@ -44,7 +44,7 @@
   }
 
   async function make() {
-    localStorage.setItem('dblocks.platePrinter', printer);
+    localStorage.setItem('blockwright.platePrinter', printer);
     status = 'working';
     errorText = '';
     started = Date.now();

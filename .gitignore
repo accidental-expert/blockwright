@@ -1,6 +1,7 @@
 node_modules/
 build/
 .DS_Store
+blockwright.config.json
 dblocks.config.json
 library/
 colorize-out/

@@ -10,7 +10,7 @@ let library;
 const catalogModel = (id) => JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8')).models.find((model) => model.id === id);
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'dblocks-notes-'));
+  root = mkdtempSync(join(tmpdir(), 'blockwright-notes-'));
   source = join(root, 'stls');
   library = join(root, 'library');
   mkdirSync(join(source, 'Custom Blocks'), { recursive: true });

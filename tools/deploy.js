@@ -3,7 +3,7 @@
 // Usage:
 //   node tools/deploy.js [--site <dist folder>]
 //
-// The default site folder is deployFolder in dblocks.config.json.
+// The default site folder is deployFolder in blockwright.config.json.
 //
 // The site folder also holds the model library and hand-placed files,
 // including a hand-made index.html. This script never touches those. It only
@@ -25,7 +25,7 @@ export function siteDirFromArgs(argv, config) {
   const index = argv.indexOf('--site');
   if (index >= 0 && argv[index + 1]) return argv[index + 1];
   if (config.deployFolder) return config.deployFolder;
-  throw new Error('No site folder. Pass --site <folder>, or set "deployFolder" in dblocks.config.json.');
+  throw new Error('No site folder. Pass --site <folder>, or set "deployFolder" in blockwright.config.json.');
 }
 
 // Copies `buildDir` into `siteDir`. Returns a list of messages.

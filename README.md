@@ -52,7 +52,7 @@ Everything else works the same.
 5. In the form that appears, set the folder that holds your STL files and PDFs, and click "Save and build the library".
    On Windows, you can paste a folder path from Explorer's "Copy as path".
 
-The server checks the settings, writes them to `dblocks.config.json`, and builds the library.
+The server checks the settings, writes them to `blockwright.config.json`, and builds the library.
 The catalog shows a few seconds after the build lists your files.
 It lists only the models in your STL folder.
 
@@ -81,8 +81,8 @@ To change the folders, click "Settings" in the catalog.
 
 ### Settings
 
-`dblocks.config.json` is not in git. The setup form writes `stlFolder`, `organize` and `libraryFolder`.
-You can also write the file by hand; `dblocks.config.example.json` shows the format.
+`blockwright.config.json` is not in git. The setup form writes `stlFolder`, `organize` and `libraryFolder`.
+You can also write the file by hand; `blockwright.config.example.json` shows the format.
 A relative folder is relative to the project folder.
 
 | Setting | Default | Meaning |

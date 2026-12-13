@@ -331,7 +331,7 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
 export function localApi(options) {
   const handler = createApiHandler(options);
   return {
-    name: 'dblocks-local-api',
+    name: 'blockwright-local-api',
     configurePreviewServer(server) {
       server.middlewares.use('/api', handler);
     }
