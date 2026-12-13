@@ -4,7 +4,7 @@
 // which runs on the same computer, lists them. Only names are sent: the
 // subfolders of one folder, and how many STL and PDF files it holds directly.
 
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, resolve } from 'node:path';
 
@@ -102,4 +102,78 @@ export function makeFolder(parent, name) {
     return { problem: `The folder could not be made: ${error.message}` };
   }
   return { path };
+}
+
+// Folder names that cloud sync apps use. Files there may be downloaded only
+// when they are read, which is slow.
+const CLOUD_NAMES = /(^|[\\/])(pCloudDrive|pCloud Drive|OneDrive[^\\/]*|Dropbox|Google Drive|GoogleDrive|My Drive|iCloud Drive|Mobile Documents|MEGA|Nextcloud|Box|Proton Drive|Sync)([\\/]|$)/i;
+// Mount types that are network or user-space (cloud) drives on Linux.
+const REMOTE_MOUNT = /^(fuse(?!\.(fuse-overlayfs|portal)$)|fuse\.|nfs|cifs|smb|sshfs|9p|davfs)/;
+
+// Returns a short name for the kind of slow drive `path` is on, or null.
+export function cloudDrive(path, { platform = process.platform, mounts = readMounts } = {}) {
+  const named = path.match(CLOUD_NAMES);
+  if (named) return named[2];
+  if (platform !== 'linux') return null;
+  let best = null;
+  for (const mount of mounts()) {
+    const inside = path === mount.point || path.startsWith(mount.point.endsWith('/') ? mount.point : `${mount.point}/`);
+    if (inside && (!best || mount.point.length > best.point.length)) best = mount;
+  }
+  return best && REMOTE_MOUNT.test(best.type) ? 'a network or cloud drive' : null;
+}
+
+function readMounts() {
+  try {
+    return readFileSync('/proc/mounts', 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [, point, type] = line.split(' ');
+        return { point: point.replace(/\\040/g, ' '), type };
+      });
+  } catch {
+    return [];
+  }
+}
+
+// Free space in bytes on the drive that holds `path`, or of its nearest
+// existing folder above. Null when it cannot be read.
+export function freeSpace(path) {
+  let folder = path;
+  while (folder && !isFolder(folder) && dirname(folder) !== folder) folder = dirname(folder);
+  try {
+    const stats = statfsSync(folder);
+    return stats.bavail * stats.bsize;
+  } catch {
+    return null;
+  }
+}
+
+// Adds up the STL and PDF files in `path` and all its subfolders, for the
+// setup form's warning before it copies them. Reads sizes only, not files.
+// Returns { stlFiles, pdfFiles, bytes, cloud } or { problem }.
+export function folderSize(path, options = {}) {
+  if (typeof path !== 'string' || !isAbsolute(path) || !isFolder(path)) return { problem: 'Choose an existing STL folder first.' };
+  let stlFiles = 0;
+  let pdfFiles = 0;
+  let bytes = 0;
+  const walk = (folder) => {
+    for (const entry of safeList(folder)) {
+      if (entry.name.startsWith('.')) continue;
+      const full = join(folder, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(stl|pdf)$/i.test(entry.name)) {
+        try {
+          bytes += statSync(full).size;
+        } catch {
+          continue;
+        }
+        if (/\.stl$/i.test(entry.name)) stlFiles++;
+        else pdfFiles++;
+      }
+    }
+  };
+  walk(path);
+  return { stlFiles, pdfFiles, bytes, cloud: cloudDrive(path, options) };
 }

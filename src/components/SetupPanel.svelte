@@ -1,6 +1,6 @@
 <script>
   import { untrack } from 'svelte';
-  import { saveSettings } from '../lib/localApi.js';
+  import { folderSize, formatBytes, saveSettings } from '../lib/localApi.js';
   import FolderPicker from './FolderPicker.svelte';
   import BuildProgress from './BuildProgress.svelte';
 
@@ -21,6 +21,27 @@
   let picking = $state(null);
 
   const build = $derived(status.build);
+
+  // With organize on: how much will be copied, and whether it fits. Asked again
+  // half a second after the folders stop changing.
+  let estimate = $state(null); // { stlFiles, pdfFiles, bytes, cloud, freeBytes } or null
+  $effect(() => {
+    const from = stlFolder;
+    const to = libraryFolder;
+    if (!organize || !from.trim()) {
+      estimate = null;
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const result = await folderSize(from, to);
+      if (!cancelled) estimate = result.ok ? result.body : null;
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  });
   const running = $derived(build.status === 'running');
 
   async function submit(event) {
@@ -62,7 +83,16 @@
     </label>
     <p class="setup-note muted">
       {#if organize}
-        The copies need about as much disk space as the STL folder. Any web server can serve the new folder.
+        {#if estimate}
+          This copies about <strong>{formatBytes(estimate.bytes)}</strong> ({estimate.stlFiles.toLocaleString()} STL files and {estimate.pdfFiles} PDFs).
+          {#if estimate.cloud}
+            Your STL folder is on {estimate.cloud}, so each file may be downloaded as it is copied, which can take <strong>several hours</strong>.
+          {/if}
+          You can stop the build at any time; the next build continues where it stopped.
+          Any web server can serve the new folder.
+        {:else}
+          The copies need about as much disk space as the STL folder. Any web server can serve the new folder.
+        {/if}
       {:else}
         Blockwright reads the STL files where they are, and keeps its pictures and catalog in {status.defaultLibraryFolder ?? 'its own library folder'}.
       {/if}
@@ -81,6 +111,10 @@
       <p class="setup-message error" role="alert">{errors.libraryFolder}</p>
     {/if}
 
+    {#if organize && estimate && estimate.freeBytes !== null && estimate.freeBytes < estimate.bytes}
+      <p class="setup-message error" role="alert">The drive for the organized copies has only {formatBytes(estimate.freeBytes)} free, and the copies need about {formatBytes(estimate.bytes)}.</p>
+    {/if}
+
     {#if message}<p class="setup-message error" role="alert">{message}</p>{/if}
 
     <div class="setup-actions">
@@ -89,12 +123,15 @@
     </div>
   </form>
 
-  {#if running || build.status === 'failed'}
+  {#if running || build.status === 'failed' || build.status === 'stopped'}
     <div class="setup-build" aria-live="polite">
       {#if running}
         <h3>Building the library</h3>
-        <BuildProgress {build} />
+        <BuildProgress {build} onstopped={onsaved} />
         <p class="muted">The catalog shows once the build has listed your STL files. Files that the catalog has no stored measurements for are read first, which takes longer.</p>
+      {:else if build.status === 'stopped'}
+        <h3>The library build is stopped</h3>
+        <p class="muted">Click "Save and build the library", or restart Blockwright, to continue where it stopped.</p>
       {:else}
         <h3 class="error">The library build failed</h3>
         <p class="error">{build.error}</p>

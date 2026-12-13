@@ -54,6 +54,36 @@ export async function listFolders(path, newFolder) {
   return { ok: false, message: body.message ?? `The folder could not be listed (HTTP ${response.status}).` };
 }
 
+async function postJson(url, body) {
+  let response;
+  try {
+    response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (error) {
+    return { ok: false, message: `The Blockwright server did not answer (${error.message}). Is it still running?` };
+  }
+  const answer = await response.json().catch(() => ({}));
+  if (response.ok) return { ok: true, body: answer };
+  return { ok: false, message: answer.message ?? `The request failed (HTTP ${response.status}).` };
+}
+
+// Adds up the STL and PDF files in the STL folder, before organize copies them.
+// Returns { ok: true, body: { stlFiles, pdfFiles, bytes, cloud, freeBytes } } or { ok: false, message }.
+export function folderSize(path, libraryFolder) {
+  return postJson('./api/folder-size', { path, libraryFolder });
+}
+
+// Stops the running library build. Returns { ok: true, body: status } or { ok: false, message }.
+export function stopBuild() {
+  return postJson('./api/build/stop', {});
+}
+
+// Bytes as "61.2 GB" or "350 MB".
+export function formatBytes(bytes) {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+  if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
+  return `${Math.max(0, Math.round(bytes / 1e3))} KB`;
+}
+
 const PICTURE_URL = './api/picture';
 // Pictures are made at most this many pixels on their longer side before they are sent.
 const PICTURE_MAX_SIDE = 1200;

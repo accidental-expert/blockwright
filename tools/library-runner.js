@@ -32,6 +32,7 @@ export function createLibraryRunner({ spawn = forkBuilder } = {}) {
   // { step, done, total, item, at }, or null. See build-progress.js.
   const state = { status: 'idle', log: [], error: null, startedAt: null, finishedAt: null, progress: null };
   const listeners = new Set();
+  let child = null;
 
   function addOutput(text, partial) {
     const lines = (partial.text + text).split(/\r?\n/);
@@ -71,7 +72,23 @@ export function createLibraryRunner({ spawn = forkBuilder } = {}) {
       return state.status === 'running';
     },
 
-    // Calls `listener(status)` when a build ends with 'done' or 'failed'.
+    // Stops a running build. Copies and caches are written as the build goes,
+    // and the next build skips what is done, so it continues from here.
+    // Returns false when no build is running.
+    stop() {
+      if (state.status !== 'running') return false;
+      state.log.push('Stopped. The next build continues where this one stopped.');
+      try {
+        child?.kill?.();
+      } catch {
+        // The process may already have ended.
+      }
+      child = null;
+      finish('stopped', null);
+      return true;
+    },
+
+    // Calls `listener(status)` when a build ends with 'done', 'failed' or 'stopped'.
     onFinish(listener) {
       listeners.add(listener);
     },
@@ -80,21 +97,26 @@ export function createLibraryRunner({ spawn = forkBuilder } = {}) {
     start(settings) {
       if (state.status === 'running') return false;
       Object.assign(state, { status: 'running', log: [], error: null, startedAt: new Date().toISOString(), finishedAt: null, progress: null });
-      let child;
+      let current;
       try {
-        child = spawn(settings);
+        current = spawn(settings);
       } catch (error) {
         finish('failed', `The library build could not start: ${error.message}`);
         return true;
       }
+      child = current;
+      // A stopped build's process can still send output or exit after a new
+      // build has started; only the current process may change the state.
+      const mine = () => child === current;
       const out = { text: '' };
       const err = { text: '' };
-      child.stdout?.setEncoding?.('utf8');
-      child.stderr?.setEncoding?.('utf8');
-      child.stdout?.on('data', (text) => addOutput(text, out));
-      child.stderr?.on('data', (text) => addOutput(text, err));
-      child.on('error', (error) => finish('failed', `The library build could not start: ${error.message}`));
-      child.on('exit', (code) => {
+      current.stdout?.setEncoding?.('utf8');
+      current.stderr?.setEncoding?.('utf8');
+      current.stdout?.on('data', (text) => mine() && addOutput(text, out));
+      current.stderr?.on('data', (text) => mine() && addOutput(text, err));
+      current.on('error', (error) => mine() && finish('failed', `The library build could not start: ${error.message}`));
+      current.on('exit', (code) => {
+        if (!mine()) return;
         addOutput('\n', out);
         addOutput('\n', err);
         if (code === 0) finish('done', null);

@@ -291,7 +291,11 @@
 
       <main class="results">
         {#if building}
-          <div class="library-update"><BuildProgress build={local.build} compact /></div>
+          <div class="library-update"><BuildProgress build={local.build} compact onstopped={(status) => (local = status)} /></div>
+        {:else if local?.build.status === 'stopped'}
+          <p class="library-update">
+            The library update is stopped. Restart Blockwright, or <button class="link" type="button" onclick={() => (settingsOpen = true)}>open the settings</button> and save, to continue.
+          </p>
         {:else if local?.build.status === 'failed'}
           <p class="library-update error" role="alert">
             The library update failed. <button class="link" type="button" onclick={() => (settingsOpen = true)}>Show the details</button>

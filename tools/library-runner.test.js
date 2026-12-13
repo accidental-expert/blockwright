@@ -60,6 +60,33 @@ describe('createLibraryRunner', () => {
     expect(runner.state.progress).toBeNull();
   });
 
+  it('stops a build, and ignores the stopped process when a new build runs', async () => {
+    const first = fakeChild();
+    first.kill = vi.fn();
+    const second = fakeChild();
+    const children = [first, second];
+    const runner = createLibraryRunner({ spawn: () => children.shift() });
+    const finished = vi.fn();
+    runner.onFinish(finished);
+
+    expect(runner.stop()).toBe(false);
+    runner.start(settings);
+    expect(runner.stop()).toBe(true);
+    expect(first.kill).toHaveBeenCalled();
+    expect(runner.state.status).toBe('stopped');
+    expect(finished).toHaveBeenCalledWith('stopped');
+
+    runner.start(settings);
+    first.stdout.write('late output\n');
+    await flush();
+    first.emit('exit', 1);
+    expect(runner.state.status).toBe('running');
+    expect(runner.state.log).not.toContain('late output');
+
+    second.emit('exit', 0);
+    expect(runner.state.status).toBe('done');
+  });
+
   it('keeps a last line that has no line break', async () => {
     const child = fakeChild();
     const runner = createLibraryRunner({ spawn: () => child });

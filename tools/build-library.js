@@ -328,8 +328,18 @@ export function fileMapFor(source, files, pdfs) {
   return { source, files: map };
 }
 
+// True when `to` is missing or not the size of `from`. A copy cut off part way
+// is the wrong size, so it is copied again.
+function needsCopy(from, to) {
+  return !(existsSync(to) && statSync(to).size === statSync(from).size);
+}
+
+function formatBytes(bytes) {
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
+}
+
 function copyIfChanged(from, to) {
-  if (existsSync(to) && statSync(to).size === statSync(from).size) return false;
+  if (!needsCopy(from, to)) return false;
   mkdirSync(dirname(to), { recursive: true });
   copyFileSync(from, to);
   return true;
@@ -566,22 +576,31 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   console.log(`  ${measured.length} files, ${files.length} distinct models`);
 
   console.log(copy ? 'Copying STL files' : 'Listing STL files');
-  let copied = 0;
-  const copyStep = copy ? 'Copying STL files' : 'Listing STL files';
-  for (const [index, file] of files.entries()) {
-    progress(copyStep, index, files.length, file.fileName);
+  for (const file of files) {
     file.parsed = parseFileName(file.fileName);
     if (!file.parsed.noLock && inNoLogoFolder(relative(source, file.path))) file.parsed = { ...file.parsed, noLock: true };
     if (file.parsed.set === BASICS.code && inCustomFolder(relative(source, file.path))) file.parsed = { ...file.parsed, set: CUSTOM.code };
     const set = setForCode(file.parsed.set);
     file.libraryPath = `sets/${set.slug}/stl/${file.libraryName}`;
-    if (copy && !dryRun && copyIfChanged(file.path, join(library, file.libraryPath))) {
-      copied++;
-      if (copied % 50 === 0) console.log(`  copied ${copied}`);
-    }
   }
-  progress(copyStep, files.length, files.length);
-  if (copy) console.log(`  copied ${copied} new or changed files`);
+  if (copy && !dryRun) {
+    // Only files that are missing or a different size are copied, so a stopped
+    // build continues where it stopped. The sizes give the page a time estimate.
+    const toCopy = files.filter((file) => needsCopy(file.path, join(library, file.libraryPath)));
+    const bytesTotal = toCopy.reduce((sum, file) => sum + statSync(file.path).size, 0);
+    if (toCopy.length > 0) console.log(`  ${toCopy.length} of ${files.length} files to copy, ${formatBytes(bytesTotal)}`);
+    const started = Date.now();
+    let bytesDone = 0;
+    const bytes = () => ({ bytesDone, bytesTotal, rate: bytesDone / Math.max(0.001, (Date.now() - started) / 1000) });
+    for (const [index, file] of toCopy.entries()) {
+      progress('Copying STL files', index, toCopy.length, file.relativePath, bytes());
+      copyIfChanged(file.path, join(library, file.libraryPath));
+      bytesDone += statSync(file.path).size;
+      if ((index + 1) % 50 === 0) console.log(`  copied ${index + 1} of ${toCopy.length}`);
+    }
+    progress('Copying STL files', toCopy.length, toCopy.length, null, bytes());
+    console.log(`  copied ${toCopy.length} new or changed files`);
+  }
 
   console.log(copy ? 'Copying PDFs' : 'Listing PDFs');
   const pdfFor = findSetPdfs([...SETS, ...ALTERNATE_SETS], source, findFiles(source, /\.pdf$/i), {

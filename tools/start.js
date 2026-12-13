@@ -37,7 +37,8 @@ async function start(argv) {
   const runner = createLibraryRunner();
   runner.onFinish((status) => {
     const { log, error } = runner.state;
-    if (status === 'done') console.log(`Library ready: ${log.filter((line) => line.startsWith('Wrote catalog.json')).join('') || 'done'}`);
+    if (status === 'stopped') console.log('Library build stopped. The next build continues where it stopped.');
+    else if (status === 'done') console.log(`Library ready: ${log.filter((line) => line.startsWith('Wrote catalog.json')).join('') || 'done'}`);
     else console.error(`${error}\n${log.slice(-10).join('\n')}`);
   });
 

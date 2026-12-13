@@ -2670,3 +2670,13 @@ svg {
     animation: none;
   }
 }
+
+.small-button {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.build-progress-sizes {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

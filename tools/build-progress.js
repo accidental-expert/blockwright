@@ -2,7 +2,8 @@
 // (library-runner.js), which passes them to the page for its progress bar.
 //
 // The build prints one line per update: PROGRESS_PREFIX + JSON
-// { step, done, total, item }. `total` is null when the step has no count.
+// { step, done, total, item }, and while copying { bytesDone, bytesTotal, rate }
+// (bytes a second). `total` is null when the step has no count.
 // The runner takes these lines out of the log.
 
 export const PROGRESS_PREFIX = '@@progress ';
@@ -15,13 +16,14 @@ export const PROGRESS_INTERVAL_MS = 250;
 export function createProgressReporter({ write = (line) => console.log(line), now = Date.now } = {}) {
   let last = 0;
   let lastStep = null;
-  return (step, done = null, total = null, item = null) => {
+  // extra: more fields for the page, such as { bytesDone, bytesTotal, rate } while copying.
+  return (step, done = null, total = null, item = null, extra = {}) => {
     const time = now();
     const edge = step !== lastStep || done === 0 || (total !== null && done >= total);
     if (!edge && time - last < PROGRESS_INTERVAL_MS) return;
     last = time;
     lastStep = step;
-    write(PROGRESS_PREFIX + JSON.stringify({ step, done, total, item }));
+    write(PROGRESS_PREFIX + JSON.stringify({ step, done, total, item, ...extra }));
   };
 }
 
