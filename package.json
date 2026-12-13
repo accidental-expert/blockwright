@@ -1,9 +1,9 @@
 {
-  "name": "dblocks-catalog",
+  "name": "blockwright",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Searchable catalog and 3D viewer for Dungeon Blocks STL files.",
+  "description": "Self-hosted catalog, map builder and print-plate maker for Dungeon Blocks STL files.",
   "license": "GPL-2.0-or-later",
   "scripts": {
     "start": "node tools/start.js",

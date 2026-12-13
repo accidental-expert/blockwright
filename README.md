@@ -1,9 +1,13 @@
-![The Dungeon Blocks catalog](docs/catalog.png)
+![Blockwright](docs/catalog.png)
 
-# Dungeon Blocks catalog
+# Blockwright
 
-A searchable catalog of Dungeon Blocks STL files with a 3D viewer and a zip download queue.
+A self-hosted catalog, map builder and print-plate maker for Dungeon Blocks terrain.
+Browse your STL files with pictures and a 3D viewer, open and edit map designs in 2D with a 3D preview, and turn a map's build list into ready-to-slice 3MF plates.
 It also makes grids and merges 1x1 blocks into one piece to print.
+
+Blockwright is based on [dblocks](https://github.com/ringmaster/dblocks) by Owen Winkler, and has been changed a lot since (December 2026).
+It is an unofficial fan project, not made by or affiliated with the makers of Dungeon Blocks or dungeonblocksbuilder.com.
 
 This repository holds no models. You need your own Dungeon Blocks STL files and PDFs.
 
@@ -174,7 +178,8 @@ For how the catalog is made, the generators, the block merge and the tests, see 
 
 ## License
 
-Copyright (C) 2026 Owen Winkler
+Copyright (C) 2026 Owen Winkler (original dblocks)
+Changes Copyright (C) 2026 the Blockwright contributors
 
 This program is free software: you can redistribute it and change it under the terms of the [GNU General Public License](LICENSE), version 2 or (at your option) any later version.
 It comes with no warranty. See [LICENSE](LICENSE) for the full terms.

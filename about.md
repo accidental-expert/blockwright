@@ -1,4 +1,4 @@
-# How the Dungeon Blocks catalog works
+# How Blockwright works
 
 This file holds the details behind the [README](README.md).
 

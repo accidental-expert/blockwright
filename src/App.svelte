@@ -231,8 +231,8 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <div>
-        <h1>Dungeon Blocks</h1>
-        <p class="brand-sub">Model catalog</p>
+        <h1>Blockwright</h1>
+        <p class="brand-sub">Dungeon Blocks catalog and map builder</p>
       </div>
     </div>
 
