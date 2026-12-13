@@ -108,6 +108,7 @@
   <FolderPicker
     title={picking === 'stlFolder' ? 'Choose your Dungeon Blocks folder' : 'Choose a folder for the organized copies'}
     start={picking === 'stlFolder' ? stlFolder : libraryFolder}
+    canCreate={picking === 'libraryFolder'}
     onpick={(path) => {
       if (picking === 'stlFolder') stlFolder = path;
       else libraryFolder = path;

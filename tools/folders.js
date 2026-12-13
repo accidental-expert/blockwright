@@ -4,7 +4,7 @@
 // which runs on the same computer, lists them. Only names are sent: the
 // subfolders of one folder, and how many STL and PDF files it holds directly.
 
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, resolve } from 'node:path';
 
@@ -84,4 +84,22 @@ export function listFolders(input, { platform = process.platform, home = homedir
     places: folderPlaces({ platform, home }),
     problem
   };
+}
+
+// Makes the folder `name` inside the folder `parent`, for the picker's New folder button.
+// Returns { path } or { problem }. The name must be one folder, not a path.
+export function makeFolder(parent, name) {
+  const clean = typeof name === 'string' ? name.trim() : '';
+  if (!clean) return { problem: 'Enter a name for the new folder.' };
+  if (/[\\/]/.test(clean) || clean === '.' || clean === '..') return { problem: 'A folder name cannot hold / or \\, or be . or ..' };
+  if (process.platform === 'win32' && /[<>:"|?*]/.test(clean)) return { problem: 'A folder name cannot hold < > : " | ? or *.' };
+  if (typeof parent !== 'string' || !isAbsolute(parent) || !isFolder(parent)) return { problem: 'The folder to make it in does not exist.' };
+  const path = join(parent, clean);
+  if (existsSync(path)) return { problem: `${clean} already exists here.` };
+  try {
+    mkdirSync(path);
+  } catch (error) {
+    return { problem: `The folder could not be made: ${error.message}` };
+  }
+  return { path };
 }

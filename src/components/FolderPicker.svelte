@@ -6,7 +6,26 @@
   import { listFolders } from '../lib/localApi.js';
 
   // start: the folder to open first ('' = home). onpick(path) gets the chosen folder.
-  let { title = 'Choose a folder', start = '', onpick, onclose } = $props();
+  // canCreate shows a New folder button.
+  let { title = 'Choose a folder', start = '', canCreate = false, onpick, onclose } = $props();
+  let naming = $state(false); // the new-folder name box is open
+  let newName = $state('');
+
+  async function create(event) {
+    event.preventDefault();
+    loading = true;
+    const result = await listFolders(listing.path, newName);
+    loading = false;
+    if (!result.ok) {
+      message = result.message;
+      return;
+    }
+    listing = result.listing;
+    typed = listing.path;
+    message = '';
+    naming = false;
+    newName = '';
+  }
 
   let listing = $state(null);
   let message = $state('');
@@ -33,7 +52,11 @@
   };
 
   function keydown(event) {
-    if (event.key === 'Escape') onclose();
+    if (event.key !== 'Escape') return;
+    if (naming) {
+      naming = false;
+      newName = '';
+    } else onclose();
   }
 
   onMount(() => open(start));
@@ -78,10 +101,22 @@
       </p>
     {/if}
 
+    {#if naming}
+      <form class="folder-path" onsubmit={create}>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input type="text" bind:value={newName} placeholder="New folder name" aria-label="New folder name" spellcheck="false" autocomplete="off" autofocus />
+        <button class="button" type="submit" disabled={loading || !newName.trim()}>Make it</button>
+        <button class="button ghost" type="button" onclick={() => { naming = false; newName = ''; }}>Cancel</button>
+      </form>
+    {/if}
+
     {#if message}<p class="setup-message error" role="alert">{message}</p>{/if}
 
     <div class="setup-actions">
       <button class="button" type="button" disabled={!listing || loading} onclick={() => onpick(listing.path)}>Use this folder</button>
+      {#if canCreate && !naming}
+        <button class="button ghost" type="button" disabled={!listing || loading} onclick={() => { naming = true; message = ''; }}>New folder…</button>
+      {/if}
       <button class="button ghost" type="button" onclick={onclose}>Cancel</button>
     </div>
   </div>

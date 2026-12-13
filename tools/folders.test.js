@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { folderPlaces, listFolders } from './folders.js';
+import { folderPlaces, listFolders, makeFolder } from './folders.js';
 
 let root;
 
@@ -59,5 +59,21 @@ describe('folderPlaces', () => {
     const list = (path) => (path === '/mnt' ? ['disk'] : []);
     const places = folderPlaces({ platform: 'linux', home: '/home/you', exists, list });
     expect(places.map((place) => place.path)).toEqual(['/home/you', '/home/you/Downloads', '/mnt', '/']);
+  });
+});
+
+describe('makeFolder', () => {
+  it('makes a folder inside another', () => {
+    expect(makeFolder(root, ' Organized ')).toEqual({ path: join(root, 'Organized') });
+    expect(listFolders(root).folders).toContain('Organized');
+  });
+
+  it('refuses an empty name, a path, a name that exists, and a missing parent', () => {
+    expect(makeFolder(root, '  ').problem).toMatch(/Enter a name/);
+    expect(makeFolder(root, 'a/b').problem).toMatch(/cannot hold/);
+    expect(makeFolder(root, '..').problem).toMatch(/cannot hold/);
+    expect(makeFolder(root, 'Set 2').problem).toMatch(/already exists/);
+    expect(makeFolder(join(root, 'gone'), 'x').problem).toMatch(/does not exist/);
+    expect(makeFolder('relative', 'x').problem).toMatch(/does not exist/);
   });
 });

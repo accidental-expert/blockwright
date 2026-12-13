@@ -41,10 +41,11 @@ export async function saveSettings(settings) {
 // Lists a folder on the computer that runs the server, for the folder picker.
 // Returns { ok: true, listing: { path, parent, folders, stlFiles, pdfFiles, places, problem } }
 // or { ok: false, message }.
-export async function listFolders(path) {
+// With newFolder, the server first makes that folder inside path, and lists the new folder.
+export async function listFolders(path, newFolder) {
   let response;
   try {
-    response = await fetch('./api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+    response = await fetch('./api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newFolder === undefined ? { path } : { path, newFolder }) });
   } catch (error) {
     return { ok: false, message: `The Blockwright server did not answer (${error.message}). Is it still running?` };
   }

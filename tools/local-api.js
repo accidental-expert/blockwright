@@ -1,7 +1,8 @@
 // The setup API that `npm start` adds to the local server.
 //
 //   GET  /api/status    the settings, whether a library exists, and the build progress
-//   POST /api/folders   { path } lists the subfolders of a folder, for the folder picker
+//   POST /api/folders   { path } lists the subfolders of a folder, for the folder picker;
+//                       { path, newFolder } makes the folder newFolder in path first
 //   POST /api/settings  checks { stlFolder, organize, libraryFolder }, writes them to the
 //                       config file, and starts a library build
 //   POST /api/picture   { id, image } sets the custom picture of a block without one from
@@ -32,7 +33,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { defaultConfigPath, loadConfig, pathExample, saveSettings, validateSettings } from './config.js';
-import { listFolders } from './folders.js';
+import { listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { revealFile } from './reveal-file.js';
@@ -160,6 +161,11 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
         input = JSON.parse(await readBody(request));
       } catch {
         return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      if (input?.newFolder !== undefined) {
+        const made = makeFolder(input.path, input.newFolder);
+        if (made.problem) return send(response, 422, { message: made.problem });
+        return send(response, 200, listFolders(made.path));
       }
       return send(response, 200, listFolders(typeof input?.path === 'string' ? input.path : ''));
     }
