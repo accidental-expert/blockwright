@@ -2680,3 +2680,15 @@ svg {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* A checkbox with a second line that explains it. */
+.generator-check:has(.hint) {
+  align-items: flex-start;
+}
+
+.generator-check .hint {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
