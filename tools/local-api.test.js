@@ -122,7 +122,7 @@ describe('POST /api/settings', () => {
     const result = await postSettings({ stlFolder, organize: true, libraryFolder });
     expect(result.status).toBe(200);
     expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ port: 9000, deployFolder: '/srv/site', stlFolder, organize: true, libraryFolder });
-    expect(runner.start).toHaveBeenCalledWith({ stlFolder, organize: true, libraryFolder });
+    expect(runner.start).toHaveBeenCalledWith({ stlFolder, organize: true, libraryFolder, platesFolder: null });
     expect(result.body).toMatchObject({ configured: true, problem: null, hasCatalog: false, settings: { stlFolder, organize: true, libraryFolder } });
   });
 });

@@ -14,10 +14,13 @@
   let organize = $state(untrack(() => status.settings.organize === true));
   // Without organize, the server uses the library folder in the project, so the field starts empty.
   let libraryFolder = $state(untrack(() => (status.settings.organize ? status.settings.libraryFolder : '')));
+  // Print plates go to Builds/ in the STL folder unless the owner chooses another folder.
+  let otherPlates = $state(untrack(() => !!status.settings.platesFolder));
+  let platesFolder = $state(untrack(() => status.settings.platesFolder ?? ''));
   let errors = $state({});
   let message = $state('');
   let saving = $state(false);
-  // Which field the folder picker fills: 'stlFolder', 'libraryFolder' or null when closed.
+  // Which field the folder picker fills: 'stlFolder', 'libraryFolder', 'platesFolder' or null when closed.
   let picking = $state(null);
 
   const build = $derived(status.build);
@@ -48,7 +51,7 @@
     event.preventDefault();
     saving = true;
     message = '';
-    const result = await saveSettings({ stlFolder, organize, libraryFolder });
+    const result = await saveSettings({ stlFolder, organize, libraryFolder, platesFolder: otherPlates ? platesFolder : '' });
     saving = false;
     errors = result.errors ?? {};
     if (result.ok) onsaved(result.status);
@@ -114,6 +117,29 @@
       <p class="setup-message error" role="alert">The drive for the organized copies has only {formatBytes(estimate.freeBytes)} free, and the copies need about {formatBytes(estimate.bytes)}.</p>
     {/if}
 
+    <label class="generator-check">
+      <input type="checkbox" name="otherPlates" bind:checked={otherPlates} disabled={running} />
+      <span>Save print plates in another folder</span>
+    </label>
+    <p class="setup-note muted">
+      {#if otherPlates}
+        <strong>Not recommended.</strong> Print plates normally go to Builds/ in your STL folder, next to your layouts and block notes, so they are kept and backed up along with your STL files.
+        A folder elsewhere is not, unless you back it up yourself. Do not choose a folder inside the organized copies: that folder only holds files Blockwright can make again, and you can delete and rebuild it at any time.
+      {:else}
+        Print plates (a 3MF and a plate list) go to Builds/ in your STL folder, next to your layouts and block notes.
+      {/if}
+    </p>
+    {#if otherPlates}
+      <label class="generator-field">
+        <span>Folder for print plates</span>
+        <span class="folder-input">
+          <input type="text" name="platesFolder" bind:value={platesFolder} disabled={running} aria-invalid={!!errors.platesFolder} spellcheck="false" autocomplete="off" />
+          <button class="button ghost" type="button" disabled={running} onclick={() => (picking = 'platesFolder')}>Browse…</button>
+        </span>
+        {#if errors.platesFolder}<span class="error">{errors.platesFolder}</span>{/if}
+      </label>
+    {/if}
+
     {#if message}<p class="setup-message error" role="alert">{message}</p>{/if}
 
     <div class="setup-actions">
@@ -144,12 +170,13 @@
 
 {#if picking}
   <FolderPicker
-    title={picking === 'stlFolder' ? 'Choose your Dungeon Blocks folder' : 'Choose a folder for the organized copies'}
-    start={picking === 'stlFolder' ? stlFolder : libraryFolder}
-    canCreate={picking === 'libraryFolder'}
+    title={{ stlFolder: 'Choose your Dungeon Blocks folder', libraryFolder: 'Choose a folder for the organized copies', platesFolder: 'Choose a folder for print plates' }[picking]}
+    start={{ stlFolder, libraryFolder, platesFolder }[picking]}
+    canCreate={picking !== 'stlFolder'}
     onpick={(path) => {
       if (picking === 'stlFolder') stlFolder = path;
-      else libraryFolder = path;
+      else if (picking === 'libraryFolder') libraryFolder = path;
+      else platesFolder = path;
       picking = null;
     }}
     onclose={() => (picking = null)}

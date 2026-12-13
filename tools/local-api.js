@@ -20,8 +20,8 @@
 //   GET  /api/plates    the printers plates can be made for, and where their slicer profiles are
 //   POST /api/plates    { title, printer, blocks: [{ id, qty }], skipped: [{ id, qty }] } packs the
 //                       blocks onto print plates and writes a project 3MF and a plate list to
-//                       Builds/<title>/ in the STL folder (see plates.js); answers
-//                       { folder, file, list, plates }
+//                       Builds/<title>/ in the STL folder, or <platesFolder>/<title>/ (see
+//                       plates.js); answers { folder, build, file, list, plates }
 //   POST /api/slicer-profiles { slicer, path } uses the folder `path` for the slicer's printer
 //                       profiles (null goes back to looking in the usual places); answers like
 //                       GET /api/plates
@@ -48,6 +48,9 @@ import { modelCode } from '../src/lib/catalog.js';
 
 export const BUILDS_FOLDER = 'Builds';
 
+// Where print plates go: platesFolder when set, or else Builds/ in the STL folder.
+export const platesRoot = (config) => config.platesFolder ?? join(config.stlFolder, BUILDS_FOLDER);
+
 const MAX_BODY_BYTES = 16 * 1024;
 // Base64 makes an image a third larger.
 const MAX_PICTURE_BODY_BYTES = Math.ceil(MAX_PICTURE_BYTES * 1.4) + 1024;
@@ -67,9 +70,9 @@ export function readStatus(configPath, runner) {
   try {
     config = loadConfig(configPath);
   } catch (error) {
-    return { configured: false, problem: error.message, settings: { stlFolder: '', organize: false, libraryFolder: '' }, hasCatalog: false, pathExample: pathExample(), build: runner.state };
+    return { configured: false, problem: error.message, settings: { stlFolder: '', organize: false, libraryFolder: '', platesFolder: '' }, hasCatalog: false, pathExample: pathExample(), build: runner.state };
   }
-  const settings = { stlFolder: config.stlFolder ?? '', organize: config.organize, libraryFolder: config.libraryFolder };
+  const settings = { stlFolder: config.stlFolder ?? '', organize: config.organize, libraryFolder: config.libraryFolder, platesFolder: config.platesFolder ?? '' };
   let problem = null;
   if (config.found && config.stlFolder) {
     const { errors } = validateSettings(settings, { base: dirname(configPath) });
@@ -270,13 +273,13 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
 
     if (path === '/plates') {
       if (request.method === 'GET') {
-        let chosen = {};
+        let config = { slicerProfiles: {}, platesFolder: null };
         try {
-          chosen = loadConfig(configPath).slicerProfiles;
+          config = loadConfig(configPath);
         } catch {
           // A broken settings file shows on the setup page; look in the usual places.
         }
-        return send(response, 200, { margin: MARGIN_MM, printers: printerList(chosen) });
+        return send(response, 200, { margin: MARGIN_MM, printers: printerList(config.slicerProfiles), platesFolder: config.platesFolder });
       }
       if (request.method !== 'POST') return send(response, 405, { message: 'Use GET or POST.' });
       const refusal = refusalFor(request);
@@ -308,9 +311,10 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         const skipped = (Array.isArray(input.skipped) ? input.skipped : []).map(describe);
         const title = typeof input.title === 'string' && input.title.trim() ? input.title.trim().slice(0, 120) : 'Untitled layout';
         const folderName = safeName(title);
-        const folder = join(config.stlFolder, BUILDS_FOLDER, folderName);
+        const folder = join(platesRoot(config), folderName);
         const result = await writePlates({ title, printerId: input.printer, blocks, skipped, folder, profiles: config.slicerProfiles });
-        return send(response, 200, { folder: `${BUILDS_FOLDER}/${folderName}`, ...result });
+        // `folder` is shown on the page; `build` is the 3MF's path for /api/reveal.
+        return send(response, 200, { folder: config.platesFolder ? join(config.platesFolder, folderName) : `${BUILDS_FOLDER}/${folderName}`, build: `${folderName}/${result.file}`, ...result });
       } catch (error) {
         return send(response, error.status ?? 500, { message: `The plates were not made: ${error.message}`, ...(error.slicer ? { slicer: error.slicer } : {}) });
       } finally {
@@ -358,10 +362,10 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       }
       try {
         if (typeof input?.build === 'string') {
-          // Only a file inside Builds/ in the STL folder.
-          const builds = resolve(loadConfig(configPath).stlFolder, BUILDS_FOLDER);
+          // Only a file inside the plates folder: Builds/ in the STL folder, or platesFolder.
+          const builds = resolve(platesRoot(loadConfig(configPath)));
           const file = resolve(builds, input.build);
-          if (!file.startsWith(builds + sep) || !existsSync(file)) return send(response, 404, { message: 'That is not a file in Builds/.' });
+          if (!file.startsWith(builds + sep) || !existsSync(file)) return send(response, 404, { message: 'That is not a file in the plates folder.' });
           const result = await reveal(file);
           return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
         }

@@ -54,7 +54,7 @@ export function moveLegacyConfig(path) {
   if (!existsSync(path) && existsSync(legacy)) renameSync(legacy, path);
 }
 
-const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {} };
+const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {}, platesFolder: null };
 
 // Returns the settings with defaults filled in and folders made absolute.
 // A missing file gives the defaults. A file that is not valid JSON, or has a
@@ -74,7 +74,7 @@ export function loadConfig(path = defaultConfigPath()) {
   }
 
   const config = { ...DEFAULTS, ...settings, found: existsSync(path), path };
-  for (const key of ['stlFolder', 'libraryFolder', 'host', 'deployFolder']) {
+  for (const key of ['stlFolder', 'libraryFolder', 'host', 'deployFolder', 'platesFolder']) {
     if (config[key] !== null && (typeof config[key] !== 'string' || config[key] === '')) {
       throw new Error(`In ${path}, "${key}" must be text.`);
     }
@@ -94,7 +94,7 @@ export function loadConfig(path = defaultConfigPath()) {
 
   const base = dirname(path);
   config.slicerProfiles = Object.fromEntries(Object.entries(profiles).map(([id, folder]) => [id, resolve(base, folder)]));
-  for (const key of ['stlFolder', 'libraryFolder', 'deployFolder']) {
+  for (const key of ['stlFolder', 'libraryFolder', 'deployFolder', 'platesFolder']) {
     if (config[key] !== null) config[key] = resolve(base, config[key]);
   }
   return config;
@@ -153,8 +153,17 @@ export function validateSettings(input, { home = homedir(), base = projectDir, p
     errors.libraryFolder = 'This folder holds other files. Choose an empty folder, a new one, or an existing library.';
   }
 
+  // Print plates go to Builds/ in the STL folder unless another folder is given.
+  const platesText = expand(text(input?.platesFolder));
+  const platesFolder = platesText || null;
+  if (platesFolder) {
+    if (!isAbsolute(platesFolder)) errors.platesFolder = `Enter the full path, such as ${pathExample(platform)}.`;
+    else if (existsSync(platesFolder) && !isFolder(platesFolder)) errors.platesFolder = 'This is a file, not a folder.';
+    else if (!existsSync(platesFolder) && !isFolder(dirname(platesFolder))) errors.platesFolder = 'Neither this folder nor the folder it would go in exists.';
+  }
+
   if (errors.stlFolder) stlFolder = null;
-  return { values: { stlFolder, organize, libraryFolder }, errors };
+  return { values: { stlFolder, organize, libraryFolder, platesFolder }, errors };
 }
 
 // Sets (or, with null, removes) the profile folder chosen for slicer `id`,
@@ -186,9 +195,12 @@ export function saveSettings(values, path = defaultConfigPath()) {
   } catch {
     current = {};
   }
-  const { stlFolder, organize, libraryFolder } = values;
+  const { stlFolder, organize, libraryFolder, platesFolder = null } = values;
+  const next = { ...current, stlFolder, organize, libraryFolder };
+  if (platesFolder) next.platesFolder = platesFolder;
+  else delete next.platesFolder;
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify({ ...current, stlFolder, organize, libraryFolder }, null, 2) + '\n');
+  writeFileSync(path, JSON.stringify(next, null, 2) + '\n');
 }
 
 function isFolder(path) {

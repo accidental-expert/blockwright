@@ -98,7 +98,7 @@
         {/each}
       </ol>
       <div class="plates-actions">
-        <button class="button" type="button" onclick={() => revealBuild(`${result.folder.replace(/^Builds\//, '')}/${result.file}`)}>Show in folder</button>
+        <button class="button" type="button" onclick={() => revealBuild(result.build)}>Show in folder</button>
         <button class="button ghost" type="button" onclick={onclose}>Done</button>
       </div>
     {:else}
@@ -147,7 +147,7 @@
       </ul>
 
       {#if status === 'error'}<p class="error small">{errorText}</p>{/if}
-      <p class="muted small">Blocks keep {options.margin} mm from the plate edge. The 3MF and a plate list go to Builds/ in the STL folder; open the 3MF in {slicerName}.</p>
+      <p class="muted small">Blocks keep {options.margin} mm from the plate edge. The 3MF and a plate list go to {options.platesFolder ?? 'Builds/ in the STL folder'}; open the 3MF in {slicerName}.</p>
       <div class="plates-actions">
         <button class="button" type="button" onclick={make} disabled={status === 'working' || pickedCount === 0 || !current?.profiles}>
           {status === 'working' ? `Making plates… ${elapsed} s` : 'Make plates'}
