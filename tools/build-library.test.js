@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLibrary, findSourceStls, planClassicGrid, storedClassicResults, storedMeasurement } from './build-library.js';
+import { buildLibrary, copyNotes, findSourceStls, planClassicGrid, storedClassicResults, storedMeasurement } from './build-library.js';
+import { createSidecarFinder } from './custom-pictures.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { METHOD_VERSION } from './regrid.js';
 
@@ -175,5 +176,35 @@ describe('buildLibrary with stored measurements', () => {
     expect(lines.some((line) => /read \d+ files/.test(line ?? ''))).toBe(false);
     // The stored measurement is used as is.
     expect(JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8')).models[0]).toMatchObject({ size: [70, 35, 20], footprint: '1x2' });
+  });
+});
+
+describe('copyNotes', () => {
+  it('copies a note next to the copy, named after it, and keeps newer copies', () => {
+    const source = join(root, 'stls');
+    const library = join(root, 'library');
+    mkdirSync(join(source, 'Custom Blocks'), { recursive: true });
+    writeFileSync(join(source, 'Custom Blocks', 'tower.stl'), 'solid');
+    writeFileSync(join(source, 'Custom Blocks', 'tower.TXT'), 'Roof needs supports.');
+    writeFileSync(join(source, 'Custom Blocks', 'wall.stl'), 'solid');
+    const files = [
+      { path: join(source, 'Custom Blocks', 'tower.stl'), libraryPath: 'sets/custom/stl/tower (older version).stl' },
+      { path: join(source, 'Custom Blocks', 'wall.stl'), libraryPath: 'sets/custom/stl/wall.stl' }
+    ];
+    const copied = join(library, 'sets', 'custom', 'stl', 'tower (older version).txt');
+    expect(copyNotes(files, library, createSidecarFinder())).toBe(1);
+    expect(readFileSync(copied, 'utf8')).toBe('Roof needs supports.');
+    expect(existsSync(join(library, 'sets', 'custom', 'stl', 'wall.md'))).toBe(false);
+
+    // A note edited on the page is newer than the source note: it stays.
+    writeFileSync(copied, 'Edited on the page.');
+    expect(copyNotes(files, library, createSidecarFinder())).toBe(0);
+    expect(readFileSync(copied, 'utf8')).toBe('Edited on the page.');
+
+    // A source note changed later wins.
+    const later = new Date(Date.now() + 60000);
+    utimesSync(join(source, 'Custom Blocks', 'tower.TXT'), later, later);
+    expect(copyNotes(files, library, createSidecarFinder())).toBe(1);
+    expect(readFileSync(copied, 'utf8')).toBe('Roof needs supports.');
   });
 });

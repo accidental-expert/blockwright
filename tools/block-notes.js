@@ -15,7 +15,7 @@
 // blocks are named by their set.
 
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, isAbsolute } from 'node:path';
 import { writeFileAtomic } from './pdf-pictures.js';
 import { stlPathFor } from './custom-pictures.js';
 import { CUSTOM } from './sets.js';
@@ -27,6 +27,11 @@ export const MAX_TAGS = 30;
 export const MAX_TAG_LENGTH = 40;
 
 const stemOf = (stlPath) => basename(stlPath, extname(stlPath));
+
+function isInside(folder, path) {
+  const rel = relative(resolve(folder), resolve(path));
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+}
 
 // The note file next to an STL, or null.
 export function noteFileFor(stlPath) {
@@ -98,6 +103,10 @@ export function setBlockNotes(library, id, { notes, name, tags = [] }) {
   if (text) {
     // A plain write: the STL folder may be a cloud drive.
     writeFileSync(existing ?? join(dirname(stlPath), `${stemOf(stlPath)}.md`), text);
+  } else if (existing && isInside(library, existing)) {
+    // A note next to a copy in the library is emptied, not removed: the build
+    // copies a note from the STL folder to a copy that has none (see copyNotes).
+    writeFileSync(existing, '');
   } else if (existing) {
     rmSync(existing, { force: true });
   }

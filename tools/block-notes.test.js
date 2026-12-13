@@ -45,6 +45,18 @@ describe('setBlockNotes', () => {
     expect(catalogModel('ud-001').notes).toBeUndefined();
   });
 
+  it('empties a note next to a copy in the library instead of removing it', () => {
+    rmSync(join(library, 'files.json'));
+    mkdirSync(join(library, 'sets', 'ud', 'stl'), { recursive: true });
+    writeFileSync(join(library, 'sets', 'ud', 'stl', 'UD-001-Wall.stl'), 'solid');
+    setBlockNotes(library, 'ud-001', { notes: 'Painted grey.', name: null });
+    const note = join(library, 'sets', 'ud', 'stl', 'UD-001-Wall.md');
+    expect(readFileSync(note, 'utf8')).toBe('Painted grey.\n');
+    setBlockNotes(library, 'ud-001', { notes: '', name: null });
+    expect(readFileSync(note, 'utf8')).toBe('');
+    expect(readNotes(note)).toBeNull();
+  });
+
   it('renames a custom block without renaming its file, and can go back', () => {
     const result = setBlockNotes(library, 'custom-tower', { notes: '', name: 'Wizard Tower' });
     expect(result.model).toMatchObject({ name: 'Wizard Tower', fileTitle: 'tower' });

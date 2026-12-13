@@ -40,7 +40,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   attachAlternates,
@@ -63,7 +63,7 @@ import { createProgressReporter } from './build-progress.js';
 import { FILE_MAP_NAME } from './library-files.js';
 import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, writeFileAtomic } from './pdf-pictures.js';
 import { createSidecarFinder, customPictureFor, removeUnusedPictures } from './custom-pictures.js';
-import { NOTE_EXTENSIONS, readNotes } from './block-notes.js';
+import { NOTE_EXTENSIONS, noteFileFor, readNotes } from './block-notes.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { convertBlocks } from './regrid-pool.js';
 import { METHOD_VERSION } from './regrid.js';
@@ -334,6 +334,26 @@ function needsCopy(from, to) {
   return !(existsSync(to) && statSync(to).size === statSync(from).size);
 }
 
+// Copies the note file next to each source STL (see block-notes.js) to sit next
+// to the STL's copy, named after the copy. A note is copied when the copy has
+// none or the source note was changed after it, so notes edited on the page,
+// which are written next to the copy, are not overwritten by older ones.
+// Returns how many notes were copied.
+export function copyNotes(files, library, findSidecar) {
+  let copied = 0;
+  for (const file of files) {
+    const note = findSidecar(file.path, NOTE_EXTENSIONS);
+    if (!note) continue;
+    const copyStl = join(library, file.libraryPath);
+    const target = noteFileFor(copyStl) ?? join(dirname(copyStl), basename(copyStl, extname(copyStl)) + extname(note).toLowerCase());
+    if (existsSync(target) && statSync(target).mtimeMs >= statSync(note).mtimeMs) continue;
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(note, target);
+    copied++;
+  }
+  return copied;
+}
+
 function formatBytes(bytes) {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
 }
@@ -575,6 +595,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   const files = resolveDuplicates(measured);
   console.log(`  ${measured.length} files, ${files.length} distinct models`);
 
+  const findSidecar = createSidecarFinder();
   console.log(copy ? 'Copying STL files' : 'Listing STL files');
   for (const file of files) {
     file.parsed = parseFileName(file.fileName);
@@ -600,6 +621,8 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     }
     progress('Copying STL files', toCopy.length, toCopy.length, null, bytes());
     console.log(`  copied ${toCopy.length} new or changed files`);
+    const notesCopied = copyNotes(files, library, findSidecar);
+    if (notesCopied > 0) console.log(`  copied ${notesCopied} new or changed note files`);
   }
 
   console.log(copy ? 'Copying PDFs' : 'Listing PDFs');
@@ -638,7 +661,6 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   const sectionFor = new Map(pictures.map((picture) => [picture.file, sectionLabel(picture.section)]));
 
   const usedIds = new Set();
-  const findSidecar = createSidecarFinder();
   const entryFor = (file) => {
     const { set: setCode, number, noLock, name } = file.parsed;
     const pdfPicture = pictureFor.get(file.libraryPath) ?? null;
@@ -647,7 +669,10 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     const customPicture = dryRun ? null : customPictureFor(library, file, findSidecar);
     const picture = customPicture ?? pdfPicture;
     // Notes, and a custom block's new name, from the text file next to the STL (see block-notes.js).
-    const noted = dryRun ? null : readNotes(findSidecar(file.path, NOTE_EXTENSIONS) ?? findSidecar(join(library, file.libraryPath), NOTE_EXTENSIONS));
+    // With copies, the note next to the copy is the one kept up to date (see copyNotes).
+    const libraryNote = () => noteFileFor(join(library, file.libraryPath));
+    const sourceNote = () => findSidecar(file.path, NOTE_EXTENSIONS);
+    const noted = dryRun ? null : readNotes(copy ? libraryNote() ?? sourceNote() : sourceNote() ?? libraryNote());
     const shownName = noted?.name && setCode === CUSTOM.code ? noted.name : name;
     let id = slugify(`${setCode}-${number ?? ''}-${name}${file.variant ? `-${file.variant}` : ''}`);
     while (usedIds.has(id)) id += '-x';
