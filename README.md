@@ -49,8 +49,8 @@ Everything else works the same.
 2. In the cloned directory, run `npm install`.
 3. Run `npm start`.
 4. Open http://127.0.0.1:8080 in a browser.
-5. In the form that appears, set the folder that holds your STL files and PDFs, and click "Save and build the library".
-   On Windows, you can paste a folder path from Explorer's "Copy as path".
+5. In the form that appears, click "Browse…" and choose the folder that holds your STL files and PDFs, then click "Save and build the library".
+   You can also paste the path; on Windows, Explorer's "Copy as path" works.
 
 The server checks the settings, writes them to `blockwright.config.json`, and builds the library.
 The catalog shows a few seconds after the build lists your files.
@@ -69,7 +69,7 @@ Without "Organize copies", the pictures and the classic grid versions of XL bloc
 
 The STL folder can have any subfolders, and the catalog only reads it.
 By default, the catalog serves the STL files and PDFs from where they are.
-The library in the project's `library` folder then holds only the catalog, the pictures and the converted XL blocks.
+The `library` folder beside the settings file then holds only the catalog, the pictures and the converted XL blocks.
 
 To get copies of the STL files sorted into one folder per set, check "Organize copies of the STL files by set in a new folder" and give a new or empty folder.
 The copies need about as much disk space as the STL folder.
@@ -83,7 +83,21 @@ To change the folders, click "Settings" in the catalog.
 
 `blockwright.config.json` is not in git. The setup form writes `stlFolder`, `organize` and `libraryFolder`.
 You can also write the file by hand; `blockwright.config.example.json` shows the format.
-A relative folder is relative to the project folder.
+A relative folder is relative to the folder that holds the settings file.
+
+Where the settings file (and, by default, the library) is kept:
+
+1. The path in the `BLOCKWRIGHT_CONFIG` environment variable, if it is set.
+2. The project folder, if `blockwright.config.json` (or an old `dblocks.config.json`) is already there.
+3. Otherwise the per-user app folder:
+
+| System | Folder |
+|--------|--------|
+| Linux | `~/.config/Blockwright` (or `$XDG_CONFIG_HOME/Blockwright`) |
+| Windows | `%APPDATA%\Blockwright` |
+| macOS | `~/Library/Application Support/Blockwright` |
+
+An old `dblocks.config.json` is renamed to `blockwright.config.json` the first time it is read.
 
 | Setting | Default | Meaning |
 |---------|---------|---------|

@@ -2470,3 +2470,102 @@ svg {
   max-height: 40vh;
   overflow: auto;
 }
+
+/* Folder picker (setup form) */
+
+.folder-overlay {
+  z-index: 80;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.folder-path {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.folder-path input {
+  flex: 1;
+  min-width: 0;
+}
+
+.folder-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.folder-place {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.folder-place:hover,
+.folder-place.current {
+  border-color: var(--accent);
+}
+
+.folder-list {
+  flex: 1;
+  min-height: 10rem;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg-sunken);
+}
+
+.folder-list[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.folder-list li.muted {
+  padding: 0.4rem 0.5rem;
+}
+
+.folder-list button {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-list button:hover,
+.folder-list button:focus-visible {
+  background: var(--surface-hover);
+}
+
+.folder-input {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.folder-input input {
+  flex: 1;
+  min-width: 0;
+}

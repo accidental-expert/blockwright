@@ -1,4 +1,13 @@
-// Reads blockwright.config.json from the project folder.
+// Reads blockwright.config.json.
+//
+// Where the file is (see defaultConfigPath):
+//   1. the path in the BLOCKWRIGHT_CONFIG environment variable, if set;
+//   2. the project folder, if the file (or an old dblocks.config.json) is there,
+//      which is where a git checkout has always kept it;
+//   3. otherwise the per-user app folder: ~/.config/Blockwright on Linux,
+//      %APPDATA%\Blockwright on Windows, ~/Library/Application Support/Blockwright
+//      on macOS. A packaged app cannot write to its own folder, so new installs
+//      keep their settings and library there. Electron uses the same folder.
 //
 // The file is not in git. The setup form in the page writes it (see local-api.js),
 // or you can copy blockwright.config.example.json and edit it.
@@ -13,7 +22,7 @@
 //   port           the port that `npm start` serves on (default: 8080)
 //   deployFolder   the site folder that `npm run deploy` copies the page to (optional)
 
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +34,21 @@ export const LEGACY_CONFIG_NAME = 'dblocks.config.json';
 
 // Renames an old dblocks.config.json beside the settings file to the new name,
 // unless a new one is already there.
+// The per-user folder for Blockwright's settings and library on this kind of computer.
+export function appDataDir({ platform = process.platform, env = process.env, home = homedir() } = {}) {
+  if (platform === 'win32') return join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'Blockwright');
+  if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'Blockwright');
+  return join(env.XDG_CONFIG_HOME || join(home, '.config'), 'Blockwright');
+}
+
+// Where the settings file is read from and saved to. See the top of this file.
+export function defaultConfigPath({ env = process.env, project = projectDir, ...options } = {}) {
+  if (env.BLOCKWRIGHT_CONFIG) return resolve(env.BLOCKWRIGHT_CONFIG);
+  const inProject = join(project, CONFIG_NAME);
+  if (existsSync(inProject) || existsSync(join(project, LEGACY_CONFIG_NAME))) return inProject;
+  return join(appDataDir({ env, ...options }), CONFIG_NAME);
+}
+
 export function moveLegacyConfig(path) {
   const legacy = join(dirname(path), LEGACY_CONFIG_NAME);
   if (!existsSync(path) && existsSync(legacy)) renameSync(legacy, path);
@@ -35,7 +59,7 @@ const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', h
 // Returns the settings with defaults filled in and folders made absolute.
 // A missing file gives the defaults. A file that is not valid JSON, or has a
 // setting of the wrong type, throws an Error that names the problem.
-export function loadConfig(path = join(projectDir, CONFIG_NAME)) {
+export function loadConfig(path = defaultConfigPath()) {
   moveLegacyConfig(path);
   let settings = {};
   if (existsSync(path)) {
@@ -90,12 +114,12 @@ export function pathExample(platform = process.platform) {
 }
 
 // Checks the settings that the setup form sends: { stlFolder, organize, libraryFolder }.
-// Without `organize`, the library folder is always "library" in the project
-// folder, because it then holds only the catalog, the pictures and the
+// Without `organize`, the library folder is always "library" beside the settings
+// file, because it then holds only the catalog, the pictures and the
 // converted XL blocks. With `organize`, the library folder must be given.
 // Spaces and quotes around a folder are removed, because Windows Explorer's
 // "Copy as path" adds quotes. `~` at the start of a folder means the home folder. A relative library folder
-// is relative to the project folder; the STL folder must be a full path.
+// is relative to `base`, the folder that holds the settings file; the STL folder must be a full path.
 // Returns { values, errors }: values holds absolute folders, and errors maps
 // each bad setting to a message. The values are usable only when errors is empty.
 export function validateSettings(input, { home = homedir(), base = projectDir, platform = process.platform } = {}) {
@@ -128,7 +152,7 @@ export function validateSettings(input, { home = homedir(), base = projectDir, p
 
 // Writes the settings into the config file and keeps its other settings.
 // A config file that is not valid JSON is replaced.
-export function saveSettings(values, path = join(projectDir, CONFIG_NAME)) {
+export function saveSettings(values, path = defaultConfigPath()) {
   let current = {};
   try {
     current = JSON.parse(readFileSync(path, 'utf8'));
@@ -137,6 +161,7 @@ export function saveSettings(values, path = join(projectDir, CONFIG_NAME)) {
     current = {};
   }
   const { stlFolder, organize, libraryFolder } = values;
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify({ ...current, stlFolder, organize, libraryFolder }, null, 2) + '\n');
 }
 

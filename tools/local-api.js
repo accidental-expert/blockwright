@@ -1,6 +1,7 @@
 // The setup API that `npm start` adds to the local server.
 //
 //   GET  /api/status    the settings, whether a library exists, and the build progress
+//   POST /api/folders   { path } lists the subfolders of a folder, for the folder picker
 //   POST /api/settings  checks { stlFolder, organize, libraryFolder }, writes them to the
 //                       config file, and starts a library build
 //   POST /api/picture   { id, image } sets the custom picture of a block without one from
@@ -29,8 +30,9 @@
 //   - is JSON, which a cross-site form cannot send without a CORS preflight
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
-import { CONFIG_NAME, loadConfig, pathExample, projectDir, saveSettings, validateSettings } from './config.js';
+import { dirname, join, resolve, sep } from 'node:path';
+import { defaultConfigPath, loadConfig, pathExample, saveSettings, validateSettings } from './config.js';
+import { listFolders } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { revealFile } from './reveal-file.js';
@@ -64,7 +66,7 @@ export function readStatus(configPath, runner) {
   const settings = { stlFolder: config.stlFolder ?? '', organize: config.organize, libraryFolder: config.libraryFolder };
   let problem = null;
   if (config.found && config.stlFolder) {
-    const { errors } = validateSettings(settings);
+    const { errors } = validateSettings(settings, { base: dirname(configPath) });
     problem = errors.stlFolder ?? errors.libraryFolder ?? null;
   }
   return {
@@ -75,6 +77,8 @@ export function readStatus(configPath, runner) {
     // Changes each time the build writes the catalog, so the page knows to load it again.
     catalogTime: catalogTime(config.libraryFolder),
     pathExample: pathExample(),
+    // The folder that holds the settings file, and the library unless organize is on.
+    appFolder: dirname(configPath),
     build: runner.state
   };
 }
@@ -112,7 +116,7 @@ export function refusalFor(request) {
 }
 
 // Returns a connect middleware for the /api routes. The paths it sees have /api removed.
-export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), runner }) {
+export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
   let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
     const [path, query = ''] = request.url.split('?');
@@ -134,7 +138,7 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       } catch {
         return send(response, 400, { message: 'The settings were not valid JSON.' });
       }
-      const { values, errors } = validateSettings(input);
+      const { values, errors } = validateSettings(input, { base: dirname(configPath) });
       if (Object.keys(errors).length > 0) return send(response, 422, { message: 'Some settings need a change.', errors });
 
       try {
@@ -144,6 +148,20 @@ export function createApiHandler({ configPath = join(projectDir, CONFIG_NAME), r
       }
       runner.start(values);
       return send(response, 200, readStatus(configPath, runner));
+    }
+
+    if (path === '/folders') {
+      // POST, not GET, so the loopback and same-page checks apply: folder names are private.
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      return send(response, 200, listFolders(typeof input?.path === 'string' ? input.path : ''));
     }
 
     if (path === '/layouts' || path === '/layout') {

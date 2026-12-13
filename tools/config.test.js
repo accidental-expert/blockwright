@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkStlFolder, loadConfig, pathExample, saveSettings, validateSettings } from './config.js';
+import { appDataDir, checkStlFolder, defaultConfigPath, loadConfig, pathExample, saveSettings, validateSettings } from './config.js';
 
 let root;
 let path;
@@ -216,5 +216,42 @@ describe('saveSettings', () => {
   it('creates the file when there is none', () => {
     saveSettings({ stlFolder: '/stls', organize: false, libraryFolder: '/library' }, path);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ stlFolder: '/stls', organize: false, libraryFolder: '/library' });
+  });
+});
+
+describe('appDataDir', () => {
+  it('uses the usual per-user folder on each system', () => {
+    expect(appDataDir({ platform: 'linux', env: {}, home: '/home/you' })).toBe('/home/you/.config/Blockwright');
+    expect(appDataDir({ platform: 'linux', env: { XDG_CONFIG_HOME: '/cfg' }, home: '/home/you' })).toBe('/cfg/Blockwright');
+    expect(appDataDir({ platform: 'darwin', env: {}, home: '/Users/you' })).toBe('/Users/you/Library/Application Support/Blockwright');
+    expect(appDataDir({ platform: 'win32', env: { APPDATA: 'C:/Users/you/AppData/Roaming' }, home: 'C:/Users/you' })).toBe(join('C:/Users/you/AppData/Roaming', 'Blockwright'));
+  });
+});
+
+describe('defaultConfigPath', () => {
+  it('uses BLOCKWRIGHT_CONFIG when it is set', () => {
+    expect(defaultConfigPath({ env: { BLOCKWRIGHT_CONFIG: path }, project: root })).toBe(path);
+  });
+
+  it('keeps a settings file that is already in the project folder', () => {
+    write({});
+    expect(defaultConfigPath({ env: {}, project: root })).toBe(path);
+  });
+
+  it('keeps an old dblocks.config.json in the project folder, to be renamed', () => {
+    writeFileSync(join(root, 'dblocks.config.json'), '{}');
+    expect(defaultConfigPath({ env: {}, project: root })).toBe(path);
+  });
+
+  it('uses the per-user app folder otherwise', () => {
+    expect(defaultConfigPath({ env: {}, project: root, platform: 'linux', home: '/home/you' })).toBe('/home/you/.config/Blockwright/blockwright.config.json');
+  });
+});
+
+describe('saveSettings in a new app folder', () => {
+  it('makes the folder first', () => {
+    const nested = join(root, 'app', 'Blockwright', 'blockwright.config.json');
+    saveSettings({ stlFolder: root, organize: false, libraryFolder: join(root, 'library') }, nested);
+    expect(JSON.parse(readFileSync(nested, 'utf8')).stlFolder).toBe(root);
   });
 });

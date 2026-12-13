@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import { saveSettings } from '../lib/localApi.js';
+  import FolderPicker from './FolderPicker.svelte';
 
   // status: what GET /api/status returned (see localApi.js).
   // onsaved(status): called with the new status after the server saved the settings.
@@ -15,6 +16,8 @@
   let errors = $state({});
   let message = $state('');
   let saving = $state(false);
+  // Which field the folder picker fills: 'stlFolder', 'libraryFolder' or null when closed.
+  let picking = $state(null);
 
   const build = $derived(status.build);
   const running = $derived(build.status === 'running');
@@ -32,9 +35,9 @@
 </script>
 
 <section class="setup" aria-labelledby="setup-title">
-  <h2 id="setup-title">Set up your catalog</h2>
+  <h2 id="setup-title">Set up Blockwright</h2>
   <p class="muted">
-    Choose the folder with your downloaded Dungeon Blocks STL files and PDFs. The catalog only reads this folder.
+    Choose the folder with your downloaded Dungeon Blocks STL files and PDFs. Blockwright only reads this folder.
     It cuts a picture of each block from the PDFs, and converts the XL blocks for the classic grid.
   </p>
 
@@ -44,8 +47,11 @@
 
   <form class="generator-fields" onsubmit={submit}>
     <label class="generator-field">
-      <span>STL folder <span class="hint">the full path, such as {status.pathExample}</span></span>
-      <input type="text" name="stlFolder" bind:value={stlFolder} disabled={running} aria-invalid={!!errors.stlFolder} spellcheck="false" autocomplete="off" />
+      <span>STL folder <span class="hint">choose it with Browse, or paste the full path, such as {status.pathExample}</span></span>
+      <span class="folder-input">
+        <input type="text" name="stlFolder" bind:value={stlFolder} disabled={running} aria-invalid={!!errors.stlFolder} spellcheck="false" autocomplete="off" />
+        <button class="button ghost" type="button" disabled={running} onclick={() => (picking = 'stlFolder')}>Browse…</button>
+      </span>
       {#if errors.stlFolder}<span class="error">{errors.stlFolder}</span>{/if}
     </label>
 
@@ -57,14 +63,17 @@
       {#if organize}
         The copies need about as much disk space as the STL folder. Any web server can serve the new folder.
       {:else}
-        The catalog reads the STL files where they are.
+        Blockwright reads the STL files where they are, and keeps its pictures and catalog in {status.appFolder ?? 'its own folder'}.
       {/if}
     </p>
 
     {#if organize}
       <label class="generator-field">
         <span>Folder for the organized copies <span class="hint">a new or empty folder</span></span>
-        <input type="text" name="libraryFolder" bind:value={libraryFolder} disabled={running} aria-invalid={!!errors.libraryFolder} spellcheck="false" autocomplete="off" />
+        <span class="folder-input">
+          <input type="text" name="libraryFolder" bind:value={libraryFolder} disabled={running} aria-invalid={!!errors.libraryFolder} spellcheck="false" autocomplete="off" />
+          <button class="button ghost" type="button" disabled={running} onclick={() => (picking = 'libraryFolder')}>Browse…</button>
+        </span>
         {#if errors.libraryFolder}<span class="error">{errors.libraryFolder}</span>{/if}
       </label>
     {:else if errors.libraryFolder}
@@ -94,3 +103,16 @@
     </div>
   {/if}
 </section>
+
+{#if picking}
+  <FolderPicker
+    title={picking === 'stlFolder' ? 'Choose your Dungeon Blocks folder' : 'Choose a folder for the organized copies'}
+    start={picking === 'stlFolder' ? stlFolder : libraryFolder}
+    onpick={(path) => {
+      if (picking === 'stlFolder') stlFolder = path;
+      else libraryFolder = path;
+      picking = null;
+    }}
+    onclose={() => (picking = null)}
+  />
+{/if}

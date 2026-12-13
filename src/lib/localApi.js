@@ -38,6 +38,21 @@ export async function saveSettings(settings) {
   return { ok: false, message: body.message ?? `The settings were not saved (HTTP ${response.status}).`, errors: body.errors ?? {} };
 }
 
+// Lists a folder on the computer that runs the server, for the folder picker.
+// Returns { ok: true, listing: { path, parent, folders, stlFiles, pdfFiles, places, problem } }
+// or { ok: false, message }.
+export async function listFolders(path) {
+  let response;
+  try {
+    response = await fetch('./api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+  } catch (error) {
+    return { ok: false, message: `The Blockwright server did not answer (${error.message}). Is it still running?` };
+  }
+  const body = await response.json().catch(() => ({}));
+  if (response.ok) return { ok: true, listing: body };
+  return { ok: false, message: body.message ?? `The folder could not be listed (HTTP ${response.status}).` };
+}
+
 const PICTURE_URL = './api/picture';
 // Pictures are made at most this many pixels on their longer side before they are sent.
 const PICTURE_MAX_SIDE = 1200;
