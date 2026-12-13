@@ -89,7 +89,6 @@
           {#if estimate.cloud}
             Your STL folder is on {estimate.cloud}, so each file may be downloaded as it is copied, which can take <strong>several hours</strong>.
           {/if}
-          You can stop the build at any time; the next build continues where it stopped.
         {:else}
           The copies need about as much disk space as the STL folder.
         {/if}
