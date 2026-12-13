@@ -5,6 +5,7 @@
 // responsive. Only one build runs at a time.
 
 import { fork } from 'node:child_process';
+import { parseProgress } from './build-progress.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,13 +28,27 @@ function forkBuilder(settings) {
 // EventEmitter with `stdout` and `stderr` streams that emits 'exit' (code) and
 // 'error' (Error). Tests pass a fake one.
 export function createLibraryRunner({ spawn = forkBuilder } = {}) {
-  const state = { status: 'idle', log: [], error: null, startedAt: null, finishedAt: null };
+  // progress: the build's current step for the page's progress bar,
+  // { step, done, total, item, at }, or null. See build-progress.js.
+  const state = { status: 'idle', log: [], error: null, startedAt: null, finishedAt: null, progress: null };
   const listeners = new Set();
 
   function addOutput(text, partial) {
     const lines = (partial.text + text).split(/\r?\n/);
     partial.text = lines.pop();
-    for (const line of lines) if (line.trim()) state.log.push(line);
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const update = parseProgress(line);
+      if (update) {
+        state.progress = { ...update, at: new Date().toISOString() };
+        continue;
+      }
+      state.log.push(line);
+      // A heading (a line that is not indented) starts a step that may send no counts.
+      if (!/^\s/.test(line) && state.status === 'running') {
+        state.progress = { step: line, done: null, total: null, item: null, at: new Date().toISOString() };
+      }
+    }
     if (state.log.length > LOG_LINES) state.log.splice(0, state.log.length - LOG_LINES);
   }
 
@@ -41,6 +56,7 @@ export function createLibraryRunner({ spawn = forkBuilder } = {}) {
     if (state.status !== 'running') return;
     state.status = status;
     state.error = error;
+    state.progress = null;
     state.finishedAt = new Date().toISOString();
     for (const listener of listeners) listener(status);
   }
@@ -63,7 +79,7 @@ export function createLibraryRunner({ spawn = forkBuilder } = {}) {
     // Starts a build. Returns false, and starts nothing, while a build is running.
     start(settings) {
       if (state.status === 'running') return false;
-      Object.assign(state, { status: 'running', log: [], error: null, startedAt: new Date().toISOString(), finishedAt: null });
+      Object.assign(state, { status: 'running', log: [], error: null, startedAt: new Date().toISOString(), finishedAt: null, progress: null });
       let child;
       try {
         child = spawn(settings);

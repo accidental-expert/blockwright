@@ -42,6 +42,24 @@ describe('createLibraryRunner', () => {
     expect(finished).toHaveBeenCalledWith('done');
   });
 
+  it('keeps progress lines out of the log, and turns headings into steps', async () => {
+    const child = fakeChild();
+    const runner = createLibraryRunner({ spawn: () => child });
+    runner.start(settings);
+
+    child.stdout.write('Copying STL files\n');
+    await flush();
+    expect(runner.state.progress).toMatchObject({ step: 'Copying STL files', done: null, total: null });
+
+    child.stdout.write('@@progress {"step":"Copying STL files","done":5,"total":20,"item":"UD-001.stl"}\n  copied 5\n');
+    await flush();
+    expect(runner.state.progress).toMatchObject({ step: 'Copying STL files', done: 5, total: 20, item: 'UD-001.stl' });
+    expect(runner.state.log).toEqual(['Copying STL files', '  copied 5']);
+
+    child.emit('exit', 0);
+    expect(runner.state.progress).toBeNull();
+  });
+
   it('keeps a last line that has no line break', async () => {
     const child = fakeChild();
     const runner = createLibraryRunner({ spawn: () => child });

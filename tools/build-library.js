@@ -59,6 +59,7 @@ import {
   tagsFor
 } from './catalog-lib.js';
 import { checkStlFolder, loadConfig } from './config.js';
+import { createProgressReporter } from './build-progress.js';
 import { FILE_MAP_NAME } from './library-files.js';
 import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, writeFileAtomic } from './pdf-pictures.js';
 import { createSidecarFinder, customPictureFor, removeUnusedPictures } from './custom-pictures.js';
@@ -200,6 +201,9 @@ function measureFile(path, stat) {
   return { bytes: stat.size, mtimeMs: stat.mtimeMs, hash: createHash('sha1').update(buffer).digest('hex'), ...stlStats(buffer) };
 }
 
+// Sends the page's progress bar its updates (see build-progress.js).
+const progress = createProgressReporter();
+
 // Gets every STL's hash, triangle count and size. Results are cached by path,
 // file size and modified time. A file that matches a stored measurement is not
 // read; verifyMeasurements checks it later.
@@ -212,6 +216,7 @@ function measureAll(source, files, cachePath, stored) {
     if ((index + 1) % 250 === 0) console.log(`  looked up ${index + 1} of ${files.length}`);
     const stat = statSync(path);
     const key = relative(source, path);
+    progress('Measuring STL files', index, files.length, key);
     let entry = cache[key];
     if (!entry || entry.bytes !== stat.size || entry.mtimeMs !== stat.mtimeMs) {
       entry = storedMeasurement(stored, basename(path), stat);
@@ -225,6 +230,7 @@ function measureAll(source, files, cachePath, stored) {
     measured.push({ path, relativePath: key, fileName: basename(path), ...entry });
   }
   mkdirSync(dirname(cachePath), { recursive: true });
+  progress('Measuring STL files', files.length, files.length);
   writeFileSync(cachePath, JSON.stringify(cache));
   if (read > 0) console.log(`  read ${read} files that have no stored measurement`);
   return measured;
@@ -241,6 +247,7 @@ function verifyMeasurements(source, cachePath) {
   let differed = 0;
   for (const [index, key] of keys.entries()) {
     const path = join(source, key);
+    progress('Checking files against the stored measurements', index, keys.length, key);
     if (!existsSync(path)) {
       delete cache[key];
       continue;
@@ -256,6 +263,7 @@ function verifyMeasurements(source, cachePath) {
       writeFileSync(cachePath, JSON.stringify(cache));
     }
   }
+  progress('Checking files against the stored measurements', keys.length, keys.length);
   writeFileSync(cachePath, JSON.stringify(cache));
   console.log(`  ${differed} files differed`);
   return differed;
@@ -462,8 +470,10 @@ async function runConversions(jobs, library) {
   const cache = readClassicCache(library);
   console.log(`Converting ${jobs.length} XL blocks for the classic grid`);
   const started = Date.now();
+  progress('Converting XL blocks for the classic grid', 0, jobs.length);
   await convertBlocks(jobs, {
     onDone: (job, result, done) => {
+      progress('Converting XL blocks for the classic grid', done, jobs.length, job.file.libraryName);
       // A crash may not happen again, for example when fewer blocks convert at once, so it is not saved.
       if (!result.crashed) cache[job.file.libraryPath] = { hash: job.file.hash, method: METHOD_VERSION, ...(result.ok ? { ...result, file: job.outputFile } : result) };
       if (!result.ok) console.warn(`  skipped ${job.file.libraryName}: ${result.reason}`);
@@ -533,7 +543,8 @@ export async function buildLibrary({ source, library, copy = false, pictures: fo
   if (work.needVision.length > 0 && runVision(work.needVision, work.pdfFor, library)) work = await writeCatalog(options);
   if (copy && !dryRun && work.toCut.length > 0) {
     console.log('Cutting pictures from the stored picture positions');
-    for (const set of work.toCut) {
+    for (const [index, set] of work.toCut.entries()) {
+      progress('Cutting pictures from the set PDFs', index, work.toCut.length, set.name ?? set.code);
       const result = picturesFromPositions(loadPositions(set, positionsDir), work.pdfFor.get(set.code), join(library, 'sets', set.slug, 'images'));
       console.log(`  ${set.code}: ${result.ok ? `${result.count} pictures` : result.reason}`);
     }
@@ -556,7 +567,9 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
 
   console.log(copy ? 'Copying STL files' : 'Listing STL files');
   let copied = 0;
-  for (const file of files) {
+  const copyStep = copy ? 'Copying STL files' : 'Listing STL files';
+  for (const [index, file] of files.entries()) {
+    progress(copyStep, index, files.length, file.fileName);
     file.parsed = parseFileName(file.fileName);
     if (!file.parsed.noLock && inNoLogoFolder(relative(source, file.path))) file.parsed = { ...file.parsed, noLock: true };
     if (file.parsed.set === BASICS.code && inCustomFolder(relative(source, file.path))) file.parsed = { ...file.parsed, set: CUSTOM.code };
@@ -567,6 +580,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       if (copied % 50 === 0) console.log(`  copied ${copied}`);
     }
   }
+  progress(copyStep, files.length, files.length);
   if (copy) console.log(`  copied ${copied} new or changed files`);
 
   console.log(copy ? 'Copying PDFs' : 'Listing PDFs');
@@ -578,9 +592,11 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     }
   });
   const pdfs = [...SETS, ...ALTERNATE_SETS].filter((set) => pdfFor.has(set.code)).map((set) => ({ libraryPath: libraryPdfPath(set), path: pdfFor.get(set.code) }));
-  for (const pdf of pdfs) {
+  for (const [index, pdf] of pdfs.entries()) {
+    if (copy) progress('Copying PDFs', index, pdfs.length, basename(pdf.path));
     if (copy && !dryRun) copyIfChanged(pdf.path, join(library, pdf.libraryPath));
   }
+  if (copy) progress('Copying PDFs', pdfs.length, pdfs.length);
   console.log(`  found ${pdfFor.size} set PDFs`);
 
   // A library without copies serves the files from the source folder through the map.

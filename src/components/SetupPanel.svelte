@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { saveSettings } from '../lib/localApi.js';
   import FolderPicker from './FolderPicker.svelte';
+  import BuildProgress from './BuildProgress.svelte';
 
   // status: what GET /api/status returned (see localApi.js).
   // onsaved(status): called with the new status after the server saved the settings.
@@ -92,6 +93,7 @@
     <div class="setup-build" aria-live="polite">
       {#if running}
         <h3>Building the library</h3>
+        <BuildProgress {build} />
         <p class="muted">The catalog shows once the build has listed your STL files. Files that the catalog has no stored measurements for are read first, which takes longer.</p>
       {:else}
         <h3 class="error">The library build failed</h3>

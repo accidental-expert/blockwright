@@ -8,6 +8,7 @@
   import ModelCard from './components/ModelCard.svelte';
   import ModelViewer from './components/ModelViewer.svelte';
   import SetupPanel from './components/SetupPanel.svelte';
+  import BuildProgress from './components/BuildProgress.svelte';
   import { createCart } from './lib/cart.svelte.js';
   import { GENERATORS } from './lib/generators.js';
   import { fetchStatus } from './lib/localApi.js';
@@ -290,7 +291,7 @@
 
       <main class="results">
         {#if building}
-          <p class="library-update" aria-live="polite">Updating the library: {local.build.log.at(-1) ?? 'starting'}</p>
+          <div class="library-update"><BuildProgress build={local.build} compact /></div>
         {:else if local?.build.status === 'failed'}
           <p class="library-update error" role="alert">
             The library update failed. <button class="link" type="button" onclick={() => (settingsOpen = true)}>Show the details</button>
