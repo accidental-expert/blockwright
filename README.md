@@ -79,6 +79,13 @@ Each later `npm start` updates the library in the background and handles only ne
 Run `npm start -- --skip-library` to serve without checking for new files.
 To change the folders, click "Settings" in the catalog.
 
+### Desktop app
+
+`npm run app` builds the page and opens Blockwright in its own window (Electron) instead of a browser.
+It runs the same server as `npm start`, on 127.0.0.1 port 47615 (another free port when that one is taken), and uses the same settings.
+Only one copy runs at a time; starting it again brings its window to the front.
+Closing the window stops the app and any library build, which continues at the next start.
+
 ### Settings
 
 `blockwright.config.json` is not in git. The setup form writes `stlFolder`, `organize` and `libraryFolder`.

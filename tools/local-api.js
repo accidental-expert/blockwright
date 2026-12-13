@@ -142,7 +142,9 @@ function printerList(chosen) {
   });
 }
 
-export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
+// `reveal(path)` shows a file in the file manager and resolves { ok, message };
+// the desktop app passes Electron's own (see electron/main.js).
+export function createApiHandler({ configPath = defaultConfigPath(), runner, reveal = revealFile }) {
   let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
     const [path, query = ''] = request.url.split('?');
@@ -360,21 +362,21 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
           const builds = resolve(loadConfig(configPath).stlFolder, BUILDS_FOLDER);
           const file = resolve(builds, input.build);
           if (!file.startsWith(builds + sep) || !existsSync(file)) return send(response, 404, { message: 'That is not a file in Builds/.' });
-          const result = await revealFile(file);
+          const result = await reveal(file);
           return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
         }
         if (typeof input?.layout === 'string') {
           // Only a layout file inside the STL folder's layout folders (see layout-files.js).
           const file = layoutPath(loadConfig(configPath).stlFolder, input.layout);
           if (!file) return send(response, 404, { message: 'That is not a layout file.' });
-          const result = await revealFile(file);
+          const result = await reveal(file);
           return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
         }
         const library = loadConfig(configPath).libraryFolder;
         const catalog = JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8'));
         const model = catalog.models.flatMap((entry) => [entry, ...(entry.alternates ?? [])]).find((entry) => entry.id === input?.id);
         if (!model) return send(response, 404, { message: 'There is no block with that id in the catalog.' });
-        const result = await revealFile(stlPathFor(library, model.file));
+        const result = await reveal(stlPathFor(library, model.file));
         return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
       } catch (error) {
         return send(response, 500, { message: `The folder was not opened: ${error.message}` });
@@ -431,16 +433,5 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner }) {
     }
 
     next();
-  };
-}
-
-// A Vite plugin that adds the API to the preview server that `npm start` runs.
-export function localApi(options) {
-  const handler = createApiHandler(options);
-  return {
-    name: 'blockwright-local-api',
-    configurePreviewServer(server) {
-      server.middlewares.use('/api', handler);
-    }
   };
 }

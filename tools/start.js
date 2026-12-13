@@ -16,10 +16,11 @@ if (major < 22 || (major === 22 && minor < 12)) {
   process.exit(1);
 }
 
-const { build, preview } = await import('vite');
+const { build } = await import('vite');
 const { loadConfig, projectDir } = await import('./config.js');
 const { createLibraryRunner } = await import('./library-runner.js');
-const { localApi, readStatus } = await import('./local-api.js');
+const { readStatus } = await import('./local-api.js');
+const { startServer } = await import('./serve.js');
 
 async function start(argv) {
   // A broken config file must not stop the server; the setup form reports it.
@@ -42,11 +43,7 @@ async function start(argv) {
     else console.error(`${error}\n${log.slice(-10).join('\n')}`);
   });
 
-  const server = await preview({
-    root: projectDir,
-    plugins: [localApi({ runner, ...(config.path ? { configPath: config.path } : {}) })],
-    preview: { host: config.host, port: config.port, strictPort: true }
-  });
+  const { url } = await startServer({ host: config.host, port: config.port, runner, ...(config.path ? { configPath: config.path } : {}) });
 
   const status = config.path ? readStatus(config.path, runner) : { configured: false };
   if (!status.configured) {
@@ -58,8 +55,7 @@ async function start(argv) {
     runner.start(status.settings);
   }
 
-  console.log('The catalog is running. Press Ctrl+C to stop it.');
-  server.printUrls();
+  console.log(`The catalog is running at ${url}\nPress Ctrl+C to stop it.`);
 }
 
 try {

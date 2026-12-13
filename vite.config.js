@@ -1,10 +1,6 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import { loadConfig } from './tools/config.js';
-import { createLibraryResolver } from './tools/library-files.js';
-import { createOnDemand } from './tools/on-demand.js';
+import { createLibraryMiddleware } from './tools/library-middleware.js';
 
 // The page is served next to the library/ folder. Relative asset URLs keep it
 // working from any folder.
@@ -12,75 +8,16 @@ import { createOnDemand } from './tools/on-demand.js';
 // The build goes to build/, not dist/, because tools/deploy.js can copy it into
 // a site's dist/ folder, which also holds the model library.
 //
-// `npm run dev` and `npm start` serve /library from libraryFolder in
-// blockwright.config.json. Set BLOCKWRIGHT_LIBRARY (or the old DBLOCKS_LIBRARY) to use a different folder.
-// The folder is read for each request, because the setup form can change it.
-//
-// Pictures and classic grid blocks that are not in the library yet are made
-// when the page asks for them, and the rest when the server is idle (see
-// tools/on-demand.js). A HEAD request makes the file too, without sending it.
-function libraryDir() {
-  const override = process.env.BLOCKWRIGHT_LIBRARY ?? process.env.DBLOCKS_LIBRARY;
-  if (override) return resolve(override);
-  try {
-    return loadConfig().libraryFolder;
-  } catch {
-    return resolve('library');
-  }
-}
-
-const CONTENT_TYPES = { '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf', '.stl': 'model/stl' };
-
-// How often the server looks for missing files to make while it is idle.
-const FILL_MS = 15000;
-
-// Created when a server starts, so loading this file for the tests starts nothing.
-let onDemand = null;
-
-function startOnDemand() {
-  if (onDemand) return;
-  onDemand = createOnDemand();
-  const fill = () => {
-    if (!onDemand.busy) onDemand.fill(libraryDir());
-  };
-  setTimeout(fill, 2000).unref();
-  setInterval(fill, FILL_MS).unref();
-}
-
+// `npm run dev` serves /library from libraryFolder in blockwright.config.json
+// (see tools/library-middleware.js). `npm start` and the desktop app serve
+// the built page with tools/serve.js instead.
 function serveLibrary() {
   return {
     name: 'serve-library',
     configureServer(server) {
-      startOnDemand();
-      server.middlewares.use('/library', libraryMiddleware);
-    },
-    configurePreviewServer(server) {
-      startOnDemand();
-      server.middlewares.use('/library', libraryMiddleware);
+      server.middlewares.use('/library', createLibraryMiddleware());
     }
   };
-}
-
-const resolveLibraryFile = createLibraryResolver();
-
-// Serves one file from the library, or passes the request on. A library built
-// without copies serves its STL files and PDFs from the source folder.
-async function libraryMiddleware(request, response, next) {
-  try {
-    const library = libraryDir();
-    const libraryPath = decodeURIComponent(request.url.split('?')[0]).replace(/^\/+/, '');
-    const path = resolveLibraryFile(library, libraryPath);
-    if (!path) return next();
-    if (!existsSync(path) && !(await onDemand?.make(library, libraryPath))) return next();
-    const stat = statSync(path);
-    if (!stat.isFile()) return next();
-    response.setHeader('Content-Type', CONTENT_TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream');
-    response.setHeader('Content-Length', stat.size);
-    if (request.method === 'HEAD') return response.end();
-    createReadStream(path).pipe(response);
-  } catch {
-    next();
-  }
 }
 
 export default defineConfig({
