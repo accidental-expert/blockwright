@@ -79,8 +79,7 @@
 
     <label class="generator-check">
       <input type="checkbox" name="organize" bind:checked={organize} disabled={running} />
-      <span>Organize copies of the STL files by set in a new folder
-        <span class="hint">Only needed for a stand-alone copy, for example to put your catalog on a website so others can browse it without Blockwright.</span></span>
+      <span>Organize copies of the STL files by set in a new folder</span>
     </label>
     <p class="setup-note muted">
       {#if organize}
@@ -89,6 +88,7 @@
           {#if estimate.cloud}
             Your STL folder is on {estimate.cloud}, so each file may be downloaded as it is copied, which can take <strong>several hours</strong>.
           {/if}
+          You can stop the build at any time; the next build continues where it stopped.
         {:else}
           The copies need about as much disk space as the STL folder.
         {/if}
