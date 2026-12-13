@@ -77,8 +77,8 @@ export function readStatus(configPath, runner) {
     // Changes each time the build writes the catalog, so the page knows to load it again.
     catalogTime: catalogTime(config.libraryFolder),
     pathExample: pathExample(),
-    // The folder that holds the settings file, and the library unless organize is on.
-    appFolder: dirname(configPath),
+    // Where the library goes when organize is off: "library" beside the settings file.
+    defaultLibraryFolder: join(dirname(configPath), 'library'),
     build: runner.state
   };
 }

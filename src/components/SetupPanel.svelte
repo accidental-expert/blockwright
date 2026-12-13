@@ -63,7 +63,7 @@
       {#if organize}
         The copies need about as much disk space as the STL folder. Any web server can serve the new folder.
       {:else}
-        Blockwright reads the STL files where they are, and keeps its pictures and catalog in {status.appFolder ?? 'its own folder'}.
+        Blockwright reads the STL files where they are, and keeps its pictures and catalog in {status.defaultLibraryFolder ?? 'its own library folder'}.
       {/if}
     </p>
 
