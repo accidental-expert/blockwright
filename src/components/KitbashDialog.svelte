@@ -4,7 +4,7 @@
   // The base is a plain base with the standard plug, or a 1x1 block from the catalog.
   // Parts are moved by dragging them in the view, or with the fields and keys.
   // The geometry is in kitbashGeometry.js; the build runs in a worker (kitbash.js).
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { BASE_PROFILE, CELL_SIZE } from '../lib/blockDimensions.js';
   import { formatBytes, indexModels, libraryUrl, matchesText, modelCode } from '../lib/catalog.js';
   import { runKitbash } from '../lib/kitbash.js';
@@ -110,6 +110,65 @@
   );
   const current = $derived(result && result.signature === signature ? result : null);
 
+  // ---- Undo ----
+  // Every change of the base or the parts is a step. Changes that come quickly one after
+  // another, such as a drag or a held arrow key, are one step.
+  const HISTORY_LIMIT = 200;
+  const BURST_MS = 500;
+  const snapshot = () => ({ base: $state.snapshot(base), baseBlock, parts: parts.map(plainPart), selected });
+  const historyKey = $derived(JSON.stringify([signature, parts.map((part) => part.stick)]));
+  let undoStack = $state.raw([]);
+  let redoStack = $state.raw([]);
+  // svelte-ignore state_referenced_locally
+  let settled = { key: historyKey, snap: snapshot() }; // the state before the current burst of changes
+  let burst = null; // timer while changes are coming in
+
+  function endBurst() {
+    clearTimeout(burst);
+    burst = null;
+    settled = { key: historyKey, snap: snapshot() };
+  }
+
+  $effect(() => {
+    const key = historyKey;
+    untrack(() => {
+      if (key === settled.key && !burst) return;
+      if (!burst) {
+        undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), settled.snap];
+        redoStack = [];
+      }
+      clearTimeout(burst);
+      burst = setTimeout(endBurst, BURST_MS);
+    });
+  });
+
+  function restore(snap) {
+    base = { ...snap.base };
+    baseBlock = snap.baseBlock;
+    parts = snap.parts.map((part) => ({ ...part }));
+    selected = snap.selected !== null && snap.selected < parts.length ? snap.selected : parts.length ? parts.length - 1 : null;
+    // The restored state is the new starting point, so the change is not recorded as a step.
+    settled = { key: historyKey, snap: snapshot() };
+  }
+
+  function undo() {
+    if (burst) endBurst();
+    if (!undoStack.length) return;
+    redoStack = [...redoStack, snapshot()];
+    const snap = undoStack.at(-1);
+    undoStack = undoStack.slice(0, -1);
+    restore(snap);
+  }
+
+  function redo() {
+    if (burst) endBurst();
+    if (!redoStack.length) return;
+    undoStack = [...undoStack, snapshot()];
+    const snap = redoStack.at(-1);
+    redoStack = redoStack.slice(0, -1);
+    restore(snap);
+  }
+
   // The picker lists every block; any can be a part, 1x1 blocks can be the base.
   const setCodes = $derived([...new Set(catalog.models.map((model) => model.set))]);
   const indexed = $derived(indexModels(catalog.models, catalog.sets));
@@ -136,6 +195,7 @@
   });
 
   onDestroy(() => {
+    clearTimeout(burst);
     keep({ name, base: $state.snapshot(base), baseBlock, parts: parts.map(plainPart), nextKey });
     if (result) URL.revokeObjectURL(result.url);
     view?.destroy();
@@ -285,6 +345,14 @@
       return;
     }
     if (event.key === 'Escape') return onclose();
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) redo();
+      else undo();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (!chosen) return;
     const step = event.shiftKey ? NUDGE_MM * 5 : NUDGE_MM;
     const moves = { ArrowLeft: ['x', -step], ArrowRight: ['x', step], ArrowUp: ['y', step], ArrowDown: ['y', -step], PageUp: ['z', step], PageDown: ['z', -step] };
@@ -510,7 +578,7 @@
       {/if}
       <p class="muted small">
         Drag a part in the view to move it. Arrow keys move the selected part 1 mm (Shift: 5 mm), Page Up and Page Down raise and lower it, Q and E turn it,
-        C centers it, Delete removes it. Drag empty space to turn the view.
+        C centers it, Delete removes it. Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes. Drag empty space to turn the view.
       </p>
       {#if loading}<p class="muted small">{loading}…</p>{/if}
       {#if message}<p class="small">{message}</p>{/if}
@@ -526,6 +594,8 @@
       </div>
       <div class="merge-result-info">
         <div class="merge-actions">
+          <button class="button ghost small" type="button" onclick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)">Undo</button>
+          <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z or Ctrl+Y)">Redo</button>
           <button class="button ghost small" type="button" onclick={() => view?.fit()}>Fit the view</button>
         </div>
         <button class={['button wide', { ghost: current }]} type="button" onclick={build} disabled={building || parts.length === 0}>
