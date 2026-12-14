@@ -51,7 +51,8 @@ describe('sidecarFor and libraryPicturePath', () => {
     const stl = join(source, 'Custom Blocks', 'tower.stl');
     expect(sidecarFor(stl)).toBeNull();
     writeFileSync(join(source, 'Custom Blocks', 'tower.PNG'), PNG);
-    expect(sidecarFor(stl)).toBe(join(source, 'Custom Blocks', 'tower.PNG'));
+    // Windows file names ignore case, so there the lower-case spelling is found first; it opens the same file.
+    expect(sidecarFor(stl)?.toLowerCase()).toBe(join(source, 'Custom Blocks', 'tower.PNG').toLowerCase());
   });
 
   it('names the library copy after the STL and the image hash, in the set images folder', () => {

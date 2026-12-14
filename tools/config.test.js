@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appDataDir, checkStlFolder, defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 
@@ -42,7 +42,8 @@ describe('loadConfig', () => {
     const config = loadConfig(path);
     expect(config.found).toBe(true);
     expect(config.stlFolder).toBe(join(root, 'stls'));
-    expect(config.libraryFolder).toBe('/srv/library');
+    // An absolute folder stays where it is (on Windows, on the current drive).
+    expect(config.libraryFolder).toBe(resolve('/srv/library'));
     expect(config.deployFolder).toBe(join(root, '..', 'site'));
   });
 
@@ -224,7 +225,7 @@ describe('appDataDir', () => {
     expect(appDataDir({ platform: 'linux', env: {}, home: '/home/you' })).toBe('/home/you/.config/Blockwright');
     expect(appDataDir({ platform: 'linux', env: { XDG_CONFIG_HOME: '/cfg' }, home: '/home/you' })).toBe('/cfg/Blockwright');
     expect(appDataDir({ platform: 'darwin', env: {}, home: '/Users/you' })).toBe('/Users/you/Library/Application Support/Blockwright');
-    expect(appDataDir({ platform: 'win32', env: { APPDATA: 'C:/Users/you/AppData/Roaming' }, home: 'C:/Users/you' })).toBe(join('C:/Users/you/AppData/Roaming', 'Blockwright'));
+    expect(appDataDir({ platform: 'win32', env: { APPDATA: 'C:/Users/you/AppData/Roaming' }, home: 'C:/Users/you' })).toBe('C:\\Users\\you\\AppData\\Roaming\\Blockwright');
   });
 });
 
@@ -268,7 +269,7 @@ describe('slicerProfiles', () => {
     writeFileSync(path, JSON.stringify({ stlFolder: '/stls', port: 8090 }));
     expect(loadConfig(path).slicerProfiles).toEqual({});
     saveSlicerProfiles('bambu', '/profiles/BBL', path);
-    expect(loadConfig(path)).toMatchObject({ stlFolder: '/stls', port: 8090, slicerProfiles: { bambu: '/profiles/BBL' } });
+    expect(loadConfig(path)).toMatchObject({ stlFolder: resolve('/stls'), port: 8090, slicerProfiles: { bambu: resolve('/profiles/BBL') } });
     saveSlicerProfiles('bambu', null, path);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ stlFolder: '/stls', port: 8090 });
   });
@@ -305,7 +306,7 @@ describe('platesFolder', () => {
   it('is saved when set and removed when cleared', () => {
     const path = join(dir, 'blockwright.config.json');
     saveSettings({ stlFolder: '/stls', organize: false, libraryFolder: '/library', platesFolder: '/plates' }, path);
-    expect(loadConfig(path).platesFolder).toBe('/plates');
+    expect(loadConfig(path).platesFolder).toBe(resolve('/plates'));
     saveSettings({ stlFolder: '/stls', organize: false, libraryFolder: '/library', platesFolder: null }, path);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ stlFolder: '/stls', organize: false, libraryFolder: '/library' });
   });

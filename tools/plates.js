@@ -13,6 +13,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { pathFor } from './platform-path.js';
 import { env as processEnv, platform as processPlatform } from 'node:process';
 import { randomUUID } from 'node:crypto';
 import { parseStl } from '../src/lib/stl.js';
@@ -77,6 +78,7 @@ export const SLICERS = {
 // The folders where `slicer`'s profiles for its vendor may be, most likely first.
 export function profileFolders(slicer, { platform = processPlatform, env = processEnv, home = homedir() } = {}) {
   const { vendor, folder, flatpak, linuxInstalls, programName, appName } = slicer;
+  const { join } = pathFor(platform);
   const settings = [];
   const installs = [];
   if (platform === 'win32') {

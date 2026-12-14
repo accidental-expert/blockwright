@@ -408,10 +408,12 @@ describe('findSetPdfs', () => {
   ];
 
   it('prefers the path in sets.js, falls back to the same file name anywhere, and skips sets without a PDF', () => {
-    const found = findSetPdfs(sets, '/src', ['/src/Other/AA-PDF.pdf', '/src/ToBuild/AA-PDF.pdf', '/src/Sets/BB/BB PDF.pdf']);
+    // Paths as findFiles gives them on this computer.
+    const src = (...parts) => join('/src', ...parts);
+    const found = findSetPdfs(sets, src(), [src('Other', 'AA-PDF.pdf'), src('ToBuild', 'AA-PDF.pdf'), src('Sets', 'BB', 'BB PDF.pdf')]);
     expect([...found]).toEqual([
-      ['AA', '/src/ToBuild/AA-PDF.pdf'],
-      ['BB', '/src/Sets/BB/BB PDF.pdf']
+      ['AA', src('ToBuild', 'AA-PDF.pdf')],
+      ['BB', src('Sets', 'BB', 'BB PDF.pdf')]
     ]);
   });
 });

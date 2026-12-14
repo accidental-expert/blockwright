@@ -88,6 +88,9 @@ Closing the window stops the app and any library build, which continues at the n
 
 `npm run dist:linux` builds `dist-app/Blockwright-<version>-x86_64.AppImage`, one file that runs on most Linux desktops without Node.js.
 The packaged app keeps its settings and library in `~/.config/Blockwright`.
+`npm run dist:win` builds the Windows installer (`Blockwright-<version>-setup.exe`) and a portable `Blockwright-<version>-portable.exe` that runs without installing; build it on Windows.
+The "Build apps" GitHub Actions workflow builds the AppImage and both Windows files: run it from the Actions tab, or push a tag such as `v0.2.0`, and download the files from the run.
+The Windows files are not signed yet, so Windows SmartScreen warns before the first start ("More info", then "Run anyway").
 The app's files are not packed into an asar archive, because the library build runs as a separate process and cuts pictures in worker threads, which both load their code from plain files.
 
 ### Settings

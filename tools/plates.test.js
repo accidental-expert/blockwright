@@ -125,8 +125,8 @@ describe('slicer profile folders', () => {
     expect(mac).toContain('/Applications/BambuStudio.app/Contents/Resources/profiles/BBL');
 
     const windows = profileFolders(SLICERS.elegoo, { platform: 'win32', env: { APPDATA: 'C:/Users/a/AppData/Roaming', ProgramFiles: 'C:/Program Files' }, home: 'C:/Users/a' });
-    expect(windows[0]).toBe('C:/Users/a/AppData/Roaming/ElegooSlicer/system/Elegoo');
-    expect(windows).toContain('C:/Program Files/ElegooSlicer/resources/profiles/Elegoo');
+    expect(windows[0]).toBe('C:\\Users\\a\\AppData\\Roaming\\ElegooSlicer\\system\\Elegoo');
+    expect(windows).toContain('C:\\Program Files\\ElegooSlicer\\resources\\profiles\\Elegoo');
   });
 
   it('finds the first folder that has all three profiles, or the chosen one', () => {

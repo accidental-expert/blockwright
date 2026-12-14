@@ -7,11 +7,12 @@
 import { existsSync, mkdirSync, readdirSync, statfsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, resolve } from 'node:path';
+import { pathFor } from './platform-path.js';
 
 // Places to start from: home, Downloads, and the drives or mount points.
 export function folderPlaces({ platform = process.platform, home = homedir(), exists = existsSync, list = safeList } = {}) {
   const places = [{ label: 'Home', path: home }];
-  const downloads = join(home, 'Downloads');
+  const downloads = pathFor(platform).join(home, 'Downloads');
   if (exists(downloads)) places.push({ label: 'Downloads', path: downloads });
   if (platform === 'win32') {
     for (const letter of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {

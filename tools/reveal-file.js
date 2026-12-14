@@ -7,7 +7,7 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { pathFor } from './platform-path.js';
 import { pathToFileURL } from 'node:url';
 
 // Runs a program without waiting for it. Resolves true when it exits with 0.
@@ -39,9 +39,9 @@ export function revealCommands(path, platform = process.platform) {
   return [
     [
       'dbus-send',
-      ['--session', '--print-reply', '--dest=org.freedesktop.FileManager1', '--type=method_call', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1.ShowItems', `array:string:${pathToFileURL(path).href.replaceAll(',', '%2C')}`, 'string:']
+      ['--session', '--print-reply', '--dest=org.freedesktop.FileManager1', '--type=method_call', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1.ShowItems', `array:string:${pathToFileURL(path, { windows: false }).href.replaceAll(',', '%2C')}`, 'string:']
     ],
-    ['xdg-open', [dirname(path)], { detached: true }]
+    ['xdg-open', [pathFor(platform).dirname(path)], { detached: true }]
   ];
 }
 

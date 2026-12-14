@@ -25,6 +25,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { pathFor } from './platform-path.js';
 import { fileURLToPath } from 'node:url';
 
 export const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,6 +37,7 @@ export const LEGACY_CONFIG_NAME = 'dblocks.config.json';
 // unless a new one is already there.
 // The per-user folder for Blockwright's settings and library on this kind of computer.
 export function appDataDir({ platform = process.platform, env = process.env, home = homedir() } = {}) {
+  const { join } = pathFor(platform);
   if (platform === 'win32') return join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'Blockwright');
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'Blockwright');
   return join(env.XDG_CONFIG_HOME || join(home, '.config'), 'Blockwright');
@@ -46,7 +48,7 @@ export function defaultConfigPath({ env = process.env, project = projectDir, ...
   if (env.BLOCKWRIGHT_CONFIG) return resolve(env.BLOCKWRIGHT_CONFIG);
   const inProject = join(project, CONFIG_NAME);
   if (existsSync(inProject) || existsSync(join(project, LEGACY_CONFIG_NAME))) return inProject;
-  return join(appDataDir({ env, ...options }), CONFIG_NAME);
+  return pathFor(options.platform).join(appDataDir({ env, ...options }), CONFIG_NAME);
 }
 
 export function moveLegacyConfig(path) {
