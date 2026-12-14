@@ -2914,6 +2914,8 @@ svg {
 /* Merge blocks / Kitbash switch at the top of both pages. */
 .mode-tabs {
   display: inline-flex;
+  align-self: flex-start;
+  max-width: calc(100% - 3rem); /* clear of the close button */
   gap: 0.25rem;
   margin-bottom: 0.4rem;
   padding: 0.2rem;
