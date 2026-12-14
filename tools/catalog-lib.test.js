@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { attachAlternates, footprintFor, heightFor, inCustomFolder, isAlternateSet, matchPictures, nameWords, parseFileName, purposesFor, setForCode, slugify, stlStats, tagsFor } from './catalog-lib.js';
+import { attachAlternates, footprintFor, heightFor, inCustomFolder, parseCustomFileName, isAlternateSet, matchPictures, nameWords, parseFileName, purposesFor, setForCode, slugify, stlStats, tagsFor } from './catalog-lib.js';
 import { classicGridAlternate, classicGridPath, fileMapFor, findSetPdfs, inNoLogoFolder, parseArgs, resolveDuplicates } from './build-library.js';
 
 // Builds a binary STL: 80-byte header, triangle count, 50 bytes per triangle.
@@ -546,5 +546,12 @@ describe('displayNameFor', () => {
     expect(displayNameFor('Infinite Spaceship/Extras/IS-Unsupported/Border Angle.stl')).toBe('Sci-Fi Border Angle');
     expect(displayNameFor('Ultimate Dungeon/Basic Elements/Border.stl')).toBeNull();
     expect(displayNameFor('Infinite Spaceship/IS-001-Wall.stl')).toBeNull();
+  });
+});
+
+describe('parseCustomFileName', () => {
+  it('keeps a custom block custom when its name starts with a set code', () => {
+    expect(parseFileName('UD-064 Ground Grid + Ground Stones 2.stl').set).toBe('UD');
+    expect(parseCustomFileName('UD-064 Ground Grid + Ground Stones 2.stl')).toEqual({ set: 'CUSTOM', number: null, noLock: false, name: 'UD-064 Ground Grid + Ground Stones 2' });
   });
 });

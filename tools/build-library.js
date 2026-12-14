@@ -47,6 +47,7 @@ import {
   footprintFor,
   heightFor,
   inCustomFolder,
+  parseCustomFileName,
   HEIGHTS,
   isAlternateSet,
   matchPictures,
@@ -628,7 +629,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   for (const file of files) {
     file.parsed = parseFileName(file.fileName);
     if (!file.parsed.noLock && inNoLogoFolder(relative(source, file.path))) file.parsed = { ...file.parsed, noLock: true };
-    if (file.parsed.set === BASICS.code && inCustomFolder(relative(source, file.path))) file.parsed = { ...file.parsed, set: CUSTOM.code };
+    if (inCustomFolder(relative(source, file.path))) file.parsed = parseCustomFileName(file.fileName);
     const set = setForCode(file.parsed.set);
     file.libraryPath = `sets/${set.slug}/stl/${file.libraryName}`;
   }

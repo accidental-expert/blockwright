@@ -45,6 +45,12 @@ export function setForCode(code) {
   return SET_BY_CODE.get(code) ?? SPECIAL_SETS.get(code) ?? BASICS;
 }
 
+// A file in the custom blocks folder is a custom block named after the whole file, even
+// when its name starts with a set code, such as a kitbash named "UD-064 Ground Grid + Ground Stones 2".
+export function parseCustomFileName(fileName) {
+  return { set: CUSTOM.code, number: null, noLock: false, name: fileName.replace(/\.stl$/i, '') };
+}
+
 // True when a file's first folder below the STL folder is the custom blocks folder.
 export function inCustomFolder(relativePath) {
   const folders = relativePath.split(/[\\/]/).slice(0, -1);
