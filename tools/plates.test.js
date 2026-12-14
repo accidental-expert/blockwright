@@ -130,19 +130,21 @@ describe('slicer profile folders', () => {
   });
 
   it('finds the first folder that has all three profiles, or the chosen one', () => {
-    // Only the folders in the test's home: this computer may have a slicer installed.
-    const folders = profileFolders(SLICERS.elegoo, { platform: 'linux', env: {}, home }).filter((folder) => folder.startsWith(home));
-    const options = { folders };
+    // Two folders in the test's home, written the way this computer writes paths:
+    // this computer may have a slicer installed in the usual places.
+    const settingsFolder = join(home, 'settings', 'ElegooSlicer', 'system', 'Elegoo');
+    const flatpakFolder = join(home, 'flatpak', 'ElegooSlicer', 'system', 'Elegoo');
+    const options = { folders: [settingsFolder, flatpakFolder] };
     expect(findProfiles(PRINTERS.cc, options)).toBeNull();
     expect(() => printerSettings(PRINTERS.cc, options)).toThrow(/ElegooSlicer's printer profiles were not found/);
 
     // A settings folder without the printer's profiles is passed over.
-    profile(join(home, '.config/ElegooSlicer/system/Elegoo/machine'), 'Some other printer');
+    profile(join(settingsFolder, 'machine'), 'Some other printer');
     expect(findProfiles(PRINTERS.cc, options)).toBeNull();
-    expect(slicerFolder(SLICERS.elegoo, options)).toBe(join(home, '.config/ElegooSlicer/system/Elegoo'));
+    expect(slicerFolder(SLICERS.elegoo, options)).toBe(settingsFolder);
 
-    elegooProfiles(join(home, '.var/app/com.elegoo.ElegooSlicer/config/ElegooSlicer/system/Elegoo'));
-    expect(findProfiles(PRINTERS.cc, options)).toMatchObject({ folder: join(home, '.var/app/com.elegoo.ElegooSlicer/config/ElegooSlicer/system/Elegoo'), chosen: false });
+    elegooProfiles(flatpakFolder);
+    expect(findProfiles(PRINTERS.cc, options)).toMatchObject({ folder: flatpakFolder, chosen: false });
     expect(printerSettings(PRINTERS.cc, options).bed).toMatchObject({ width: 256, depth: 256 });
 
     // A chosen folder is the only place looked in.

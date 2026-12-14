@@ -42,8 +42,8 @@ describe('loadConfig', () => {
     const config = loadConfig(path);
     expect(config.found).toBe(true);
     expect(config.stlFolder).toBe(join(root, 'stls'));
-    // An absolute folder stays where it is (on Windows, on the current drive).
-    expect(config.libraryFolder).toBe(resolve('/srv/library'));
+    // An absolute folder stays where it is (on Windows, on the settings file's drive).
+    expect(config.libraryFolder).toBe(resolve(root, '/srv/library'));
     expect(config.deployFolder).toBe(join(root, '..', 'site'));
   });
 
@@ -269,7 +269,7 @@ describe('slicerProfiles', () => {
     writeFileSync(path, JSON.stringify({ stlFolder: '/stls', port: 8090 }));
     expect(loadConfig(path).slicerProfiles).toEqual({});
     saveSlicerProfiles('bambu', '/profiles/BBL', path);
-    expect(loadConfig(path)).toMatchObject({ stlFolder: resolve('/stls'), port: 8090, slicerProfiles: { bambu: resolve('/profiles/BBL') } });
+    expect(loadConfig(path)).toMatchObject({ stlFolder: resolve(dir, '/stls'), port: 8090, slicerProfiles: { bambu: resolve(dir, '/profiles/BBL') } });
     saveSlicerProfiles('bambu', null, path);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ stlFolder: '/stls', port: 8090 });
   });
@@ -306,7 +306,7 @@ describe('platesFolder', () => {
   it('is saved when set and removed when cleared', () => {
     const path = join(dir, 'blockwright.config.json');
     saveSettings({ stlFolder: '/stls', organize: false, libraryFolder: '/library', platesFolder: '/plates' }, path);
-    expect(loadConfig(path).platesFolder).toBe(resolve('/plates'));
+    expect(loadConfig(path).platesFolder).toBe(resolve(dir, '/plates'));
     saveSettings({ stlFolder: '/stls', organize: false, libraryFolder: '/library', platesFolder: null }, path);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ stlFolder: '/stls', organize: false, libraryFolder: '/library' });
   });
