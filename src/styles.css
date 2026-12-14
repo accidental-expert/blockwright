@@ -2883,6 +2883,10 @@ svg {
   color: var(--danger);
 }
 
+.review-finding.known {
+  color: var(--text-muted);
+}
+
 .review-note {
   font-style: italic;
 }

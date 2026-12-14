@@ -39,6 +39,13 @@ describe('findProblems', () => {
     expect(items[0].blocks.map((b) => b.code)).toEqual(['UD-087', 'UD-090']);
   });
 
+  it('lists files known to be published with the same model apart', () => {
+    const catalog = { models: [block({ id: 'a', set: 'CS', number: '061', file: 'a.stl' }), block({ id: 'b', set: 'CS', number: '062', file: 'b.stl' })] };
+    const items = check(catalog, new Map([['a.stl', 'h1'], ['b.stl', 'h1']]));
+    expect(items['same-model']).toEqual([]);
+    expect(items.known[0].blocks.map((b) => b.code)).toEqual(['CS-061', 'CS-062']);
+  });
+
   it('checks a size in the name against the footprint', () => {
     const catalog = { models: [block({ name: 'Level Grid 2X3', footprint: '2x3' }), block({ id: 'b', name: 'Level Grid 3X3', footprint: '2x3' })] };
     expect(check(catalog)['size-in-name'].map((item) => item.blocks[0].id)).toEqual(['b']);

@@ -53,7 +53,7 @@
     return blocks.filter((block) => {
       if (!checkId && setCode && block.shownSet !== setCode) return false;
       if (checkId && !(findings.get(block.id) ?? []).some((finding) => finding.check === checkId)) return false;
-      if (show === 'flagged' && !findings.has(block.id)) return false;
+      if (show === 'flagged' && !(findings.get(block.id) ?? []).some((finding) => finding.check !== 'known')) return false;
       if (show === 'open' && notes[block.id]) return false;
       if (show === 'wrong' && notes[block.id]?.status !== 'wrong') return false;
       if (!words.length) return true;
@@ -194,7 +194,7 @@
           {#each shown as block (block.id)}
             {@const note = notes[block.id]}
             {@const found = findings.get(block.id) ?? []}
-            <li class="review-card" class:ok={note?.status === 'ok'} class:wrong={note?.status === 'wrong'} class:flagged={found.length > 0}>
+            <li class="review-card" class:ok={note?.status === 'ok'} class:wrong={note?.status === 'wrong'} class:flagged={found.some((finding) => finding.check !== 'known')}>
               <div class="review-pictures">
                 {#if block.picture}<img src={libraryUrl(block.picture)} alt="Picture of {block.name}" loading="lazy" decoding="async" />{:else}<span class="review-empty">No picture</span>{/if}
                 {#if report.renders?.[block.id]}<img src={libraryUrl(report.renders[block.id])} alt="Drawing of the STL of {block.name}" loading="lazy" decoding="async" />{:else}<span class="review-empty">Not drawn</span>{/if}
@@ -202,7 +202,7 @@
               <div class="review-info">
                 <p class="review-name"><strong data-set={block.shownSet}>{modelCode(block) || block.set}</strong> {block.name}{#if block.variant} <span class="muted">({block.variant})</span>{/if}</p>
                 <p class="muted small">{block.purposes.map((id) => purposeLabels.get(id) ?? id).join(', ')} · {block.footprint} · {block.size?.[2]} mm</p>
-                {#each found as finding, index (index)}<p class="review-finding small">{finding.text}</p>{/each}
+                {#each found as finding, index (index)}<p class="review-finding small" class:known={finding.check === 'known'}>{finding.text}</p>{/each}
                 {#if note?.status === 'wrong' && note.note && editing !== block.id}<p class="review-note small">“{note.note}”</p>{/if}
                 {#if editing === block.id}
                   <textarea rows="2" bind:value={draft} placeholder="What is wrong? Such as “wrong picture”, “should be a wall”, “file is the Column Square Key”"></textarea>

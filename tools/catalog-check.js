@@ -6,6 +6,7 @@
 //
 // The checks:
 //   same-model     different blocks whose STL files hold the same model
+//   known          the same, for files known to be published that way (KNOWN_SAME_MODEL)
 //                  (UD-087 Column Skulls was a copy of UD-090 Column Square Key)
 //   size-in-name   a size in the name ("Level Grid 2X3") that is not the measured footprint
 //   tall-in-name   a "Tall X" block no taller than the set's "X"
@@ -71,6 +72,16 @@ export function versionsToCheck(catalog) {
   return versions;
 }
 
+// Problems that are in the files as published, confirmed against a fresh
+// download, so re-downloading will not fix them. They are listed apart, not
+// flagged again on every check.
+export const KNOWN_SAME_MODEL = [
+  {
+    codes: ['CS-061', 'CS-062'],
+    note: 'Published this way: the CS-061 Raised Dock Corridor Lit Torch file holds the CS-062 Raised Dock Straight Unlit Torch model (checked against a fresh download, 2026-12-14). Only the author can fix it.'
+  }
+];
+
 const codeOf = (block) => (block.number ? `${block.set}-${block.number}` : block.set);
 const blockRef = (block) => ({ id: block.id, code: codeOf(block), name: block.name, file: block.file });
 
@@ -86,11 +97,22 @@ export function findProblems(catalog, geometry = new Map()) {
     if (!byGeometry.has(hash)) byGeometry.set(hash, []);
     byGeometry.get(hash).push(block);
   }
+  const groups = [...byGeometry.values()].filter((blocks) => blocks.length > 1);
+  const knownFor = (blocks) => {
+    const codes = blocks.map(codeOf).sort().join();
+    return KNOWN_SAME_MODEL.find((known) => [...known.codes].sort().join() === codes);
+  };
   checks.push({
     id: 'same-model',
     title: 'Different blocks with the same model',
     about: 'Their STL files hold exactly the same triangles. Usually one file is wrong: compare each with its picture.',
-    items: [...byGeometry.values()].filter((blocks) => blocks.length > 1).map((blocks) => ({ blocks: blocks.map(blockRef), detail: `${blocks.length} files, one model` }))
+    items: groups.filter((blocks) => !knownFor(blocks)).map((blocks) => ({ blocks: blocks.map(blockRef), detail: `${blocks.length} files, one model` }))
+  });
+  checks.push({
+    id: 'known',
+    title: 'Known problems in the published files',
+    about: 'Checked against a fresh download: the files are published this way.',
+    items: groups.filter((blocks) => knownFor(blocks)).map((blocks) => ({ blocks: blocks.map(blockRef), detail: knownFor(blocks).note }))
   });
 
   checks.push({
