@@ -11,6 +11,12 @@ import { isAbsolute, relative, resolve } from 'node:path';
 
 export const FILE_MAP_NAME = 'files.json';
 
+// sources.json has the same shape, and is written by every build, with copies or
+// without: it says where the original of each copied STL is, so that notes,
+// pictures and deleted custom blocks are handled next to the originals. The page
+// is never served from it (a library with copies serves the copies).
+export const SOURCE_MAP_NAME = 'sources.json';
+
 // True when `path` is inside `folder`, and not the folder itself.
 function isInside(path, folder) {
   const fromFolder = relative(folder, path);
@@ -53,7 +59,7 @@ export function createLibraryResolver() {
     }
     const file = resolve(libraryDir, libraryPath);
     // The map and the caches name folders on this computer, so they are not served.
-    if (!isInside(file, libraryDir) || file === resolve(libraryDir, FILE_MAP_NAME) || isInside(file, resolve(libraryDir, '.cache'))) return null;
+    if (!isInside(file, libraryDir) || file === resolve(libraryDir, FILE_MAP_NAME) || file === resolve(libraryDir, SOURCE_MAP_NAME) || isInside(file, resolve(libraryDir, '.cache'))) return null;
     return file;
   };
 }

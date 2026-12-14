@@ -146,7 +146,7 @@ export function validateSettings(input, { home = homedir(), base = projectDir, p
   const libraryText = organize ? expand(text(input?.libraryFolder)) : DEFAULTS.libraryFolder;
   const libraryFolder = libraryText ? resolve(base, libraryText) : null;
   if (!libraryFolder) {
-    errors.libraryFolder = 'Enter the folder for the organized copies.';
+    errors.libraryFolder = 'Enter the folder for the local copy.';
   } else if (!errors.stlFolder && (isInside(libraryFolder, stlFolder) || isInside(stlFolder, libraryFolder))) {
     errors.libraryFolder = 'The library folder cannot be inside the STL folder, or hold it.';
   } else if (existsSync(libraryFolder) && !isFolder(libraryFolder)) {

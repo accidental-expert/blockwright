@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
-import { FILE_MAP_NAME } from './library-files.js';
+import { FILE_MAP_NAME, SOURCE_MAP_NAME } from './library-files.js';
 import { writeFileAtomic } from './pdf-pictures.js';
 
 export const PICTURE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
@@ -118,6 +118,19 @@ export function removeUnusedPictures(library, used) {
 
 // Where to keep the image for a block: next to its STL in the source folder
 // when the library maps files there, or else next to the STL copy in the library.
+// The original of a library STL in the STL folder (see SOURCE_MAP_NAME), where the
+// owner's own files about the block (notes, pictures) are kept. Falls back to
+// stlPathFor for a library built before sources.json existed.
+export function sourcePathFor(library, libraryStlPath) {
+  const mapPath = join(library, SOURCE_MAP_NAME);
+  if (existsSync(mapPath)) {
+    const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+    const relativePath = map.files?.[libraryStlPath];
+    if (relativePath) return resolve(map.source, relativePath);
+  }
+  return stlPathFor(library, libraryStlPath);
+}
+
 export function stlPathFor(library, libraryStlPath) {
   const mapPath = join(library, FILE_MAP_NAME);
   if (existsSync(mapPath)) {
@@ -144,7 +157,7 @@ export function setCustomPicture(library, id, bytes) {
     if (!extension) return { ok: false, status: 415, message: 'The picture must be a JPEG, PNG or WebP image.' };
   }
 
-  const stlPath = stlPathFor(library, model.file);
+  const stlPath = sourcePathFor(library, model.file);
   const base = join(dirname(stlPath), stemOf(stlPath));
   for (let sidecar = sidecarFor(stlPath); sidecar; sidecar = sidecarFor(stlPath)) rmSync(sidecar, { force: true });
 

@@ -47,7 +47,7 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { MAX_CUSTOM_STL_BYTES, deleteCustomBlock, saveCustomBlock, trashWithGio } from './custom-blocks.js';
 import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
-import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
+import { MAX_PICTURE_BYTES, setCustomPicture, sourcePathFor, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { MAX_REVIEW_NOTE_LENGTH, setReviewNotes } from './review-notes.js';
 import { revealFile } from './reveal-file.js';
@@ -432,7 +432,9 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         const catalog = JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8'));
         const model = catalog.models.flatMap((entry) => [entry, ...(entry.alternates ?? [])]).find((entry) => entry.id === input?.id);
         if (!model) return send(response, 404, { message: 'There is no block with that id in the catalog.' });
-        const result = await reveal(stlPathFor(library, model.file));
+        // The original in the STL folder, which is where the owner's files are; a library copy if it is gone.
+        const original = sourcePathFor(library, model.file);
+        const result = await reveal(existsSync(original) ? original : stlPathFor(library, model.file));
         return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
       } catch (error) {
         return send(response, 500, { message: `The folder was not opened: ${error.message}` });

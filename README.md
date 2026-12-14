@@ -60,7 +60,7 @@ The repo stores the measurements of every STL file and the result of each classi
 A file with the same name and size as a stored one is not read when the catalog is first made.
 The build then reads those files in the background, and updates the catalog if one differs.
 
-Without "Organize copies", the pictures and the classic grid versions of XL blocks are made when the page first asks for them:
+Without "Keep a local copy", the pictures and the classic grid versions of XL blocks are made when the page first asks for them:
 
 - A card shows a drawn box until its picture is cut, which takes less than a second.
 - The viewer shows "Please wait, caching rendered classic base..." while it converts a classic grid block, which takes a few seconds.
@@ -71,7 +71,7 @@ The STL folder can have any subfolders, and the catalog only reads it.
 By default, the catalog serves the STL files and PDFs from where they are.
 The `library` folder beside the settings file then holds only the catalog, the pictures and the converted XL blocks.
 
-To get copies of the STL files sorted into one folder per set, check "Organize copies of the STL files by set in a new folder" and give a new or empty folder.
+To work from a local copy of the STL files (much faster when they are on a cloud or network drive), check "Keep a local copy of the STL files" and give a new or empty folder. The copy is only a cache: notes, pictures and custom blocks made in the app are always saved next to the original STL files, so the copy can be deleted and rebuilt at any time.
 The copies need about as much disk space as the STL folder.
 A folder with copies can also be served by any static web server (see `npm run deploy` below).
 
@@ -154,7 +154,8 @@ Rebuild the page after a scheme changes, because the page includes the schemes.
 | Path | Contents |
 |------|----------|
 | `catalog.json` | Every model with its set, size, purposes, tags and picture |
-| `files.json` | Without `organize`: the library path of each STL file and PDF, mapped to its file in the STL folder |
+| `files.json` | Without `organize`: the library path of each STL file and PDF, mapped to its file in the STL folder (the page is served from these) |
+| `sources.json` | Always: the same map, used to find the original of a copied STL, where notes, pictures and custom blocks are kept |
 | `sets/<set>/stl/` | With `organize`: the set's STL files |
 | `sets/<set>/images/` | One picture per model, cut from the set's PDF, and `thumbs.json` |
 | `sets/<set>/<PDF>` | With `organize`: a copy of the set's "All blocks" PDF |

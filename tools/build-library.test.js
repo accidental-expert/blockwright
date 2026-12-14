@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLibrary, copyNotes, findSourceStls, planClassicGrid, storedClassicResults, storedMeasurement } from './build-library.js';
+import { buildLibrary, findSourceStls, moveUserFilesToSource, planClassicGrid, storedClassicResults, storedMeasurement } from './build-library.js';
 import { createSidecarFinder } from './custom-pictures.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { METHOD_VERSION } from './regrid.js';
@@ -179,32 +179,52 @@ describe('buildLibrary with stored measurements', () => {
   });
 });
 
-describe('copyNotes', () => {
-  it('copies a note next to the copy, named after it, and keeps newer copies', () => {
+describe('moveUserFilesToSource', () => {
+  // A custom block "tower" whose copy in the library has a note and a picture made on
+  // the page, and a block "wall" whose copy holds an old copy of the original's note.
+  function setUp() {
     const source = join(root, 'stls');
     const library = join(root, 'library');
+    const stls = join(library, 'sets', 'custom', 'stl');
     mkdirSync(join(source, 'Custom Blocks'), { recursive: true });
-    writeFileSync(join(source, 'Custom Blocks', 'tower.stl'), 'solid');
-    writeFileSync(join(source, 'Custom Blocks', 'tower.TXT'), 'Roof needs supports.');
-    writeFileSync(join(source, 'Custom Blocks', 'wall.stl'), 'solid');
-    const files = [
-      { path: join(source, 'Custom Blocks', 'tower.stl'), libraryPath: 'sets/custom/stl/tower (older version).stl' },
-      { path: join(source, 'Custom Blocks', 'wall.stl'), libraryPath: 'sets/custom/stl/wall.stl' }
-    ];
-    const copied = join(library, 'sets', 'custom', 'stl', 'tower (older version).txt');
-    expect(copyNotes(files, library, createSidecarFinder())).toBe(1);
-    expect(readFileSync(copied, 'utf8')).toBe('Roof needs supports.');
-    expect(existsSync(join(library, 'sets', 'custom', 'stl', 'wall.md'))).toBe(false);
-
-    // A note edited on the page is newer than the source note: it stays.
-    writeFileSync(copied, 'Edited on the page.');
-    expect(copyNotes(files, library, createSidecarFinder())).toBe(0);
-    expect(readFileSync(copied, 'utf8')).toBe('Edited on the page.');
-
-    // A source note changed later wins.
+    mkdirSync(stls, { recursive: true });
+    for (const name of ['tower.stl', 'wall.stl', 'door.stl']) writeFileSync(join(source, 'Custom Blocks', name), 'solid');
+    writeFileSync(join(source, 'Custom Blocks', 'wall.md'), 'Same note.');
+    writeFileSync(join(source, 'Custom Blocks', 'door.md'), 'Old note.');
+    writeFileSync(join(stls, 'tower (older version).md'), 'Made on the page.');
+    writeFileSync(join(stls, 'tower (older version).webp'), 'picture');
+    writeFileSync(join(stls, 'wall.md'), 'Same note.');
+    writeFileSync(join(stls, 'door.md'), 'Edited on the page.');
     const later = new Date(Date.now() + 60000);
-    utimesSync(join(source, 'Custom Blocks', 'tower.TXT'), later, later);
-    expect(copyNotes(files, library, createSidecarFinder())).toBe(1);
-    expect(readFileSync(copied, 'utf8')).toBe('Roof needs supports.');
+    utimesSync(join(stls, 'door.md'), later, later);
+    const files = ['tower', 'wall', 'door'].map((name) => ({
+      path: join(source, 'Custom Blocks', `${name}.stl`),
+      libraryPath: `sets/custom/stl/${name === 'tower' ? 'tower (older version)' : name}.stl`
+    }));
+    return { source, stls, files, library };
+  }
+
+  it('moves notes and pictures made on the page to the originals, and removes old copies', () => {
+    const { source, stls, files, library } = setUp();
+    const result = moveUserFilesToSource(files, library);
+    const custom = join(source, 'Custom Blocks');
+    expect(readFileSync(join(custom, 'tower.md'), 'utf8')).toBe('Made on the page.');
+    expect(readFileSync(join(custom, 'tower.webp'), 'utf8')).toBe('picture');
+    expect(readFileSync(join(custom, 'wall.md'), 'utf8')).toBe('Same note.');
+    expect(readFileSync(join(custom, 'door.md'), 'utf8')).toBe('Edited on the page.');
+    expect(readdirSync(stls)).toEqual([]);
+    expect(result.moved).toHaveLength(3);
+    expect(result.removed).toHaveLength(1);
+  });
+
+  it('keeps a newer original note, and changes nothing in a dry run', () => {
+    const { source, stls, files, library } = setUp();
+    const later = new Date(Date.now() + 120000);
+    utimesSync(join(source, 'Custom Blocks', 'door.md'), later, later);
+    expect(moveUserFilesToSource(files, library, { dryRun: true }).moved).toHaveLength(2);
+    expect(readdirSync(stls)).toHaveLength(4);
+    moveUserFilesToSource(files, library);
+    expect(readFileSync(join(source, 'Custom Blocks', 'door.md'), 'utf8')).toBe('Old note.');
   });
 });
+

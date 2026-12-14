@@ -82,7 +82,7 @@
 
     <label class="generator-check">
       <input type="checkbox" name="organize" bind:checked={organize} disabled={running} />
-      <span>Organize copies of the STL files by set in a new folder</span>
+      <span>Keep a local copy of the STL files (faster when they are on a cloud or network drive)</span>
     </label>
     <p class="setup-note muted">
       {#if organize}
@@ -90,6 +90,7 @@
           This copies about <strong>{formatBytes(estimate.bytes)}</strong> ({estimate.stlFiles.toLocaleString()} STL files and {estimate.pdfFiles} PDFs).
           If your STL folder is on a cloud or network drive, each file may be downloaded as it is copied, which can take <strong>several hours</strong>.
           You can stop the build at any time; the next build continues where it stopped.
+          The copy is only a cache: your notes, pictures and custom blocks stay next to the STL files, so the copy can be deleted and made again at any time.
         {:else}
           The copies need about as much disk space as the STL folder.
         {/if}
@@ -100,7 +101,7 @@
 
     {#if organize}
       <label class="generator-field">
-        <span>Folder for the organized copies <span class="hint">a new or empty folder</span></span>
+        <span>Folder for the local copy <span class="hint">a new or empty folder</span></span>
         <span class="folder-input">
           <input type="text" name="libraryFolder" bind:value={libraryFolder} disabled={running} aria-invalid={!!errors.libraryFolder} spellcheck="false" autocomplete="off" />
           <button class="button ghost" type="button" disabled={running} onclick={() => (picking = 'libraryFolder')}>Browse…</button>
@@ -112,7 +113,7 @@
     {/if}
 
     {#if organize && estimate && estimate.freeBytes !== null && estimate.freeBytes < estimate.bytes}
-      <p class="setup-message error" role="alert">The drive for the organized copies has only {formatBytes(estimate.freeBytes)} free, and the copies need about {formatBytes(estimate.bytes)}.</p>
+      <p class="setup-message error" role="alert">The drive for the local copy has only {formatBytes(estimate.freeBytes)} free, and the copies need about {formatBytes(estimate.bytes)}.</p>
     {/if}
 
     <label class="generator-check">
@@ -122,7 +123,7 @@
     <p class="setup-note muted">
       {#if otherPlates}
         <strong>Not recommended.</strong> Print plates normally go to Builds/ in your STL folder, next to your layouts and block notes, so they are kept with your STL files.
-        When this option is ticked, don't choose a folder inside the organized copies folder. That only holds files Blockwright can regenerate from your STL folder.
+        When this option is ticked, don't choose a folder inside the local copy folder. That only holds files Blockwright can regenerate from your STL folder.
       {:else}
         When unticked, print plates (a 3MF and a plate list) go into Builds/ in the STL folder you chose above.
       {/if}
@@ -168,7 +169,7 @@
 
 {#if picking}
   <FolderPicker
-    title={{ stlFolder: 'Choose your Dungeon Blocks folder', libraryFolder: 'Choose a folder for the organized copies', platesFolder: 'Choose a folder for print plates' }[picking]}
+    title={{ stlFolder: 'Choose your Dungeon Blocks folder', libraryFolder: 'Choose a folder for the local copy', platesFolder: 'Choose a folder for print plates' }[picking]}
     start={{ stlFolder, libraryFolder, platesFolder }[picking]}
     canCreate={picking !== 'stlFolder'}
     onpick={(path) => {

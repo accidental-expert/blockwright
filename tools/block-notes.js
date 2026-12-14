@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, isAbsolute } from 'node:path';
 import { writeFileAtomic } from './pdf-pictures.js';
-import { stlPathFor } from './custom-pictures.js';
+import { sourcePathFor } from './custom-pictures.js';
 import { CUSTOM } from './sets.js';
 
 export const NOTE_EXTENSIONS = ['.md', '.txt'];
@@ -96,7 +96,7 @@ export function setBlockNotes(library, id, { notes, name, tags = [] }) {
 
   const fileTitle = model.fileTitle ?? model.name;
   const newName = cleanName && cleanName !== fileTitle ? cleanName : null;
-  const stlPath = stlPathFor(library, model.file);
+  const stlPath = sourcePathFor(library, model.file);
   const existing = noteFileFor(stlPath);
   const cleanList = cleanTags(tags);
   const text = noteText({ name: newName, tags: cleanList, notes });

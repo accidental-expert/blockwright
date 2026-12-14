@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createLibraryResolver, FILE_MAP_NAME } from './library-files.js';
+import { createLibraryResolver, FILE_MAP_NAME, SOURCE_MAP_NAME } from './library-files.js';
 
 let root;
 let library;
@@ -25,6 +25,13 @@ afterEach(() => {
 });
 
 describe('createLibraryResolver security', () => {
+  it('does not serve the maps, which name folders on this computer', () => {
+    writeFileSync(join(library, SOURCE_MAP_NAME), '{}');
+    writeMap({ source: root, files: {} });
+    expect(resolveFile(library, SOURCE_MAP_NAME)).toBeNull();
+    expect(resolveFile(library, FILE_MAP_NAME)).toBeNull();
+  });
+
   it('refuses paths that leave the library folder', () => {
     for (const path of ['../secret.txt', '../../etc/passwd', '/etc/passwd', '']) {
       expect(resolveFile(library, path)).toBeNull();

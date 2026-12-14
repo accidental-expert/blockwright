@@ -128,7 +128,7 @@ describe('validateSettings', () => {
 
   it('needs a library folder with organize', () => {
     const result = check({ stlFolder: stl(), organize: true, libraryFolder: '  ' });
-    expect(result.errors.libraryFolder).toMatch(/Enter the folder for the organized copies/);
+    expect(result.errors.libraryFolder).toMatch(/Enter the folder for the local copy/);
     expect(result.values.libraryFolder).toBeNull();
   });
 

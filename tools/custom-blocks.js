@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { NOTE_EXTENSIONS } from './block-notes.js';
-import { PICTURE_EXTENSIONS, stlPathFor } from './custom-pictures.js';
+import { PICTURE_EXTENSIONS, sourcePathFor } from './custom-pictures.js';
 import { CUSTOM } from './sets.js';
 
 export const CUSTOM_FOLDER_NAME = 'Custom Blocks';
@@ -62,12 +62,12 @@ function stlFilesIn(folder) {
 }
 
 // The source STL of a custom block in the Custom Blocks folder `folder`, or null.
-// A library without copies maps each block to its source (stlPathFor). A library with
-// copies ("organize") has no map, so the source is the file with the copy's name and
-// size, or else the file with the same bytes (the build renames a copy when two
-// files share a name).
+// Every library build records each block's original (sourcePathFor). A library built
+// before that, with copies, has no record, so the source is the file with the copy's
+// name and size, or else the file with the same bytes (the build renames a copy when
+// two files share a name).
 function findCustomSource(library, folder, model) {
-  const mapped = resolve(stlPathFor(library, model.file));
+  const mapped = resolve(sourcePathFor(library, model.file));
   if (mapped.startsWith(folder + sep)) return existsSync(mapped) ? mapped : null;
   if (!existsSync(folder)) return null;
   const files = stlFilesIn(folder);
