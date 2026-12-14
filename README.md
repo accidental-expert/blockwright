@@ -86,6 +86,10 @@ It runs the same server as `npm start`, on 127.0.0.1 port 47615 (another free po
 Only one copy runs at a time; starting it again brings its window to the front.
 Closing the window stops the app and any library build, which continues at the next start.
 
+`npm run dist:linux` builds `dist-app/Blockwright-<version>-x86_64.AppImage`, one file that runs on most Linux desktops without Node.js.
+The packaged app keeps its settings and library in `~/.config/Blockwright`.
+The app's files are not packed into an asar archive, because the library build runs as a separate process and cuts pictures in worker threads, which both load their code from plain files.
+
 ### Settings
 
 `blockwright.config.json` is not in git. The setup form writes `stlFolder`, `organize` and `libraryFolder`.

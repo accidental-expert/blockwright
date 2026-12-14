@@ -78,6 +78,7 @@ async function start() {
   runner = createLibraryRunner();
   const { url } = await startServer({ host: '127.0.0.1', port: APP_PORT, fallbackPort: true, configPath, runner, reveal });
   origin = new URL(url).origin;
+  console.log(`Blockwright is running at ${url}`);
 
   // As `npm start` does: update the library in the background when it is set up.
   let status = { configured: false };

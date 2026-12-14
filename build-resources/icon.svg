@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512">
+  <!-- The page's favicon: one Dungeon Block, seen from above at an angle. -->
+  <path d="M16 3 29 10v12L16 29 3 22V10z" fill="#d99a3d"/>
+  <path d="M16 3 29 10 16 17 3 10z" fill="#f2c879"/>
+  <path d="M16 17 29 10v12L16 29z" fill="#b97a24"/>
+</svg>

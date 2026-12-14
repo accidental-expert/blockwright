@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node tools/start.js",
     "app": "vite build && electron .",
+    "dist:linux": "vite build && electron-builder --linux AppImage",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
@@ -17,22 +18,57 @@
     "stored-data": "node tools/write-stored-data.js"
   },
   "dependencies": {
-    "client-zip": "2.5.1",
     "jpeg-js": "0.4.4",
-    "manifold-3d": "3.5.5",
-    "online-3d-viewer": "0.18.0",
-    "openscad-wasm": "0.0.4",
-    "three": "0.176.0"
+    "manifold-3d": "3.5.5"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "client-zip": "2.5.1",
     "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "online-3d-viewer": "0.18.0",
+    "openscad-wasm": "0.0.4",
     "svelte": "5.57.2",
+    "three": "0.176.0",
     "vite": "8.3.4",
     "vitest": "5.0.5"
   },
   "engines": {
     "node": ">=22.12.0"
   },
-  "main": "electron/main.js"
+  "main": "electron/main.js",
+  "author": "accidental-expert",
+  "homepage": "https://github.com/accidental-expert/blockwright",
+  "build": {
+    "appId": "io.github.accidental_expert.Blockwright",
+    "productName": "Blockwright",
+    "artifactName": "Blockwright-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist-app",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "package.json",
+      "electron/**",
+      "build/**",
+      "tools/**",
+      "!tools/**/*.test.js",
+      "src/lib/catalog.js",
+      "src/lib/stl.js",
+      "LICENSE",
+      "!node_modules/sharp/**",
+      "!node_modules/@img/**"
+    ],
+    "asar": false,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Graphics",
+      "icon": "build-resources/icon.png",
+      "synopsis": "Dungeon Blocks catalog and map builder",
+      "syncDesktopName": true
+    }
+  },
+  "desktopName": "io.github.accidental_expert.Blockwright.desktop"
 }
