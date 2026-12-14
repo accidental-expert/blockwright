@@ -534,3 +534,13 @@ describe('fileMapFor', () => {
     });
   });
 });
+
+describe('displayNameFor', () => {
+  it('names the Infinite Spaceship borders apart from the other borders', async () => {
+    const { displayNameFor } = await import('./sets.js');
+    expect(displayNameFor('Infinite Spaceship/Extras/IS-Unsupported/Border.stl')).toBe('Sci-Fi Border');
+    expect(displayNameFor('Infinite Spaceship/Extras/IS-Unsupported/Border Angle.stl')).toBe('Sci-Fi Border Angle');
+    expect(displayNameFor('Ultimate Dungeon/Basic Elements/Border.stl')).toBeNull();
+    expect(displayNameFor('Infinite Spaceship/IS-001-Wall.stl')).toBeNull();
+  });
+});

@@ -5,6 +5,8 @@ import {
   codeIndex,
   layoutBounds,
   layoutCodeFor,
+  blockLabel,
+  builderCodesById,
   missingCodes,
   overlaps,
   placeTiles,
@@ -80,6 +82,20 @@ describe('codeIndex', () => {
     expect(border.id).toBe('ud-098');
     expect(layoutCodeFor(border, index)).toBe('UD:Border Straight Line');
     expect(layoutCodeFor(index.get('UD-109'), index)).toBe('UD-098');
+  });
+});
+
+describe('blockLabel', () => {
+  const index = codeIndex(catalog);
+  const byId = builderCodesById(index);
+  it('labels blocks with the builder code and the file code when they differ', () => {
+    expect(blockLabel(index.get('UD-001'), byId)).toEqual({ code: 'UD-001', file: null });
+    expect(blockLabel(index.get('UD-109'), byId)).toEqual({ code: 'UD-098', file: 'UD-109' });
+    expect(blockLabel(index.get('UD-933'), byId)).toEqual({ code: 'UD-933', file: 'UD-094' });
+    expect(blockLabel(index.get('BB-001'), byId)).toEqual({ code: 'BB-001', file: null });
+  });
+  it('gives no code to a block whose file code means another block', () => {
+    expect(blockLabel(index.get('UD:Border Straight Line'), byId)).toEqual({ code: '', file: 'UD-098' });
   });
 });
 

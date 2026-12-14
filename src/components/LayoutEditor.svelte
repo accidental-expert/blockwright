@@ -16,6 +16,8 @@
     buildList,
     levelName,
     nextLevel,
+    blockLabel,
+    builderCodesById,
     codeIndex,
     emptyLayout,
     layoutBounds,
@@ -45,6 +47,9 @@
   const HISTORY_LIMIT = 200;
 
   const index = $derived(codeIndex(catalog));
+  // Builder codes where they differ from the file code (see blockLabel, docs/builder-codes.md).
+  const builderIds = $derived(builderCodesById(index));
+  const labelOf = (version) => blockLabel(version, builderIds);
   const setNames = $derived(new Map(catalog.sets.map((set) => [set.code, set.name])));
 
   // The layout being edited, and where it came from.
@@ -283,7 +288,7 @@
 
   let paletteText = $state('');
   const paletteVersions = $derived(catalog.models.flatMap((model) => versionsOf(model).filter((version) => version.id === model.id || version.versionSet !== 'CLASSIC')));
-  const paletteIndex = $derived(paletteVersions.map((version) => ({ version, text: searchText(version, setNames.get(version.set)) })));
+  const paletteIndex = $derived(paletteVersions.map((version) => ({ version, text: `${searchText(version, setNames.get(version.set))} ${labelOf(version).code.toLowerCase()}` })));
   // Browsing: a set, a purpose and the search words narrow the catalog, shown as pictures.
   const PALETTE_PAGE = 90;
   let paletteTab = $state('browse'); // 'browse' | 'used'
@@ -734,7 +739,7 @@
               <div class="le-list-row">
                 <button type="button" class:current={highlight === version.id} aria-pressed={highlight === version.id} onclick={() => (highlightChoice = highlight === version.id ? null : version.id)} title={highlight === version.id ? 'Stop showing these (Esc)' : `Show every ${version.name} in the map`}>
                   {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
-                  <span class="le-list-name"><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}</span>
+                  <span class="le-list-name"><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}{#if labelOf(version).file && labelOf(version).code} <span class="muted small">(builder {labelOf(version).code})</span>{/if}</span>
                   <span class="count">×{count}</span>
                 </button>
                 <button class="le-list-place" type="button" onclick={() => pick(version)} title={`Place more ${version.name}`} aria-label={`Place more ${version.name}`}>+</button>
@@ -820,7 +825,7 @@
       <section>
         <h3>Blocks</h3>
         {#if brush}
-          <p class="le-brush">Placing <strong>{modelCode(brush) || brush.name}</strong> {brush.name} · {brushTurn * 90}°</p>
+          <p class="le-brush">Placing <strong>{labelOf(brush).code || modelCode(brush) || brush.name}</strong> {brush.name} · {brushTurn * 90}°</p>
         {/if}
         <div class="segmented le-palette-tabs" role="tablist">
           <button type="button" role="tab" class:active={paletteTab === 'browse'} aria-selected={paletteTab === 'browse'} onclick={() => (paletteTab = 'browse')}>Browse</button>
@@ -842,9 +847,9 @@
           <ul class="le-palette-grid">
             {#each paletteResults as version (version.id)}
               <li>
-                <button type="button" class:current={brush?.id === version.id} onclick={() => pick(version)} title={`${modelCode(version) || setNames.get(version.set)} ${version.name}${version.variant ? ` (${version.variant})` : ''} · ${version.footprint} · ${version.height}`}>
+                <button type="button" class:current={brush?.id === version.id} onclick={() => pick(version)} title={`${labelOf(version).code || setNames.get(version.set)} ${version.name}${version.variant ? ` (${version.variant})` : ''}${labelOf(version).file ? ` · file ${labelOf(version).file}` : ''} · ${version.footprint} · ${version.height}`}>
                   {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" decoding="async" />{:else}<span class="le-thumb-empty"></span>{/if}
-                  <span class="le-palette-code" data-set={version.set}>{modelCode(version) || version.name}</span>
+                  <span class="le-palette-code" data-set={version.set}>{labelOf(version).code || version.name}{#if labelOf(version).file}<small class="le-palette-file">file {labelOf(version).file}</small>{/if}</span>
                 </button>
               </li>
             {:else}

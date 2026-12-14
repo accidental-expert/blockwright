@@ -58,6 +58,24 @@ export const FILE_OVERRIDES = {
   'HG2-146 NL-Mausoleum Roof.stl': { set: 'HG2', number: '146', noLock: true, name: 'Mausoleum Roof' }
 };
 
+// Names shown for blocks whose file name is shared with another block, by the
+// set folder the file is in and the file name. Only the shown name changes:
+// layouts keep using the file name ("BASE:Border"), and the file is never renamed.
+// The Infinite Spaceship borders (2024) look like the 2023 UD-098/099 borders
+// in a list, so they say "Sci-Fi".
+export const DISPLAY_NAMES = [
+  { folder: /infinite spaceship|(^|\/)IS-/i, file: 'Border.stl', name: 'Sci-Fi Border' },
+  { folder: /infinite spaceship|(^|\/)IS-/i, file: 'Border Angle.stl', name: 'Sci-Fi Border Angle' }
+];
+
+// The shown name for a file at `relativePath` (from the STL folder), or null.
+export function displayNameFor(relativePath) {
+  const parts = relativePath.split(/[\\/]/);
+  const fileName = parts.pop();
+  const folder = parts.join('/');
+  return DISPLAY_NAMES.find((entry) => entry.file === fileName && entry.folder.test(folder))?.name ?? null;
+}
+
 // The classic grid versions of XL blocks, made by the library build (see regrid.js).
 // They are listed as alternates of their XL blocks, the same way as HG2.
 // `of` is "XL" because they replace blocks in every XL set.

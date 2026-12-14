@@ -10,7 +10,7 @@
 // Most builder codes are the codes printed on the blocks. The rest are in
 // BUILDER_CODES, or are level grids that some sets leave unnumbered.
 
-import { versionsOf } from './catalog.js';
+import { modelCode, versionsOf } from './catalog.js';
 
 export const CELL_MM = 35;
 
@@ -106,6 +106,28 @@ export function layoutCodeFor(version, index) {
   if (grid) return `${set}-9${grid[1]}${grid[2]}`;
   // The file name, which stays when a custom block is renamed.
   return `${set}:${version.fileTitle ?? version.name}`;
+}
+
+// The block ids that have a builder code, with that code (see BUILDER_CODES).
+export function builderCodesById(index) {
+  const byId = new Map();
+  for (const [code, version] of index) if (BUILDER_CODES[code] && !byId.has(version.id)) byId.set(version.id, code);
+  return byId;
+}
+
+// How the map builder labels a block: { code, file }.
+// `code` is what a layout and dungeonblocksbuilder.com call it, `file` the
+// different code on the STL, or null when they are the same. Most blocks are
+// { code: 'UD-001', file: null }. Wall Round Angle is { code: 'UD-093',
+// file: 'UD-101' }. A block whose file code the builder uses for another block
+// gets no code ({ code: '', file: 'UD-098' } for Border Straight Line): show its name.
+// See docs/builder-codes.md.
+export function blockLabel(version, byId) {
+  const file = modelCode(version);
+  const builder = byId.get(version.id);
+  if (builder && builder !== file) return { code: builder, file: file || null };
+  if (file && BUILDER_CODES[file]) return { code: '', file };
+  return { code: file, file: null };
 }
 
 // The number of grid cells a length covers. Blocks are slightly under or over

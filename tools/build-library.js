@@ -67,7 +67,7 @@ import { NOTE_EXTENSIONS, noteFileFor, readNotes } from './block-notes.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { convertBlocks } from './regrid-pool.js';
 import { METHOD_VERSION } from './regrid.js';
-import { ALTERNATE_SETS, BASICS, CLASSIC_GRID, CUSTOM, SETS } from './sets.js';
+import { ALTERNATE_SETS, BASICS, CLASSIC_GRID, CUSTOM, SETS, displayNameFor } from './sets.js';
 
 const toolsDir = dirname(fileURLToPath(import.meta.url));
 export const STORED_MEASUREMENTS = join(toolsDir, 'stored', 'measurements.json');
@@ -695,7 +695,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     const libraryNote = () => noteFileFor(join(library, file.libraryPath));
     const sourceNote = () => findSidecar(file.path, NOTE_EXTENSIONS);
     const noted = dryRun ? null : readNotes(copy ? libraryNote() ?? sourceNote() : sourceNote() ?? libraryNote());
-    const shownName = noted?.name && setCode === CUSTOM.code ? noted.name : name;
+    const shownName = noted?.name && setCode === CUSTOM.code ? noted.name : displayNameFor(relative(source, file.path)) ?? name;
     let id = slugify(`${setCode}-${number ?? ''}-${name}${file.variant ? `-${file.variant}` : ''}`);
     while (usedIds.has(id)) id += '-x';
     usedIds.add(id);
