@@ -138,9 +138,24 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     const size = bounds.getSize(new THREE.Vector3()).length();
     controls.target.copy(center);
     camera.position.set(center.x + size * 0.45, center.y - size * 0.75, center.z + size * 0.6);
-    camera.near = Math.max(1, size / 1000);
-    camera.far = size * 20;
-    camera.updateProjectionMatrix();
+    fitClipping();
+  }
+
+  // Keeps the whole layout between the near and far clipping planes however far
+  // the camera is zoomed out or the layout grows. Set once at the first fit, the
+  // far plane cut away everything past 20 times the size of the first block.
+  const clipCenter = new THREE.Vector3();
+  function fitClipping() {
+    const radius = bounds.isEmpty() ? CELL_MM : bounds.getSize(clipCenter).length() / 2;
+    const center = bounds.isEmpty() ? controls.target : bounds.getCenter(clipCenter);
+    const distance = camera.position.distanceTo(center);
+    const far = distance + radius * 2 + CELL_MM * 10;
+    const near = Math.max(0.5, Math.min(distance - radius, far / 2000), far / 20000);
+    if (Math.abs(far - camera.far) > far * 0.05 || Math.abs(near - camera.near) > near * 0.05) {
+      camera.far = far;
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
   }
 
   function resize() {
@@ -158,6 +173,7 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
 
   let frame = requestAnimationFrame(function draw() {
     controls.update();
+    fitClipping();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(draw);
   });
