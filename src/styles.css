@@ -2910,3 +2910,87 @@ svg {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* Merge blocks / Kitbash switch at the top of both pages. */
+.mode-tabs {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 0.4rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.mode-tabs button {
+  padding: 0.35rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted, var(--text));
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-tabs button.chosen {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.kitbash-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+}
+
+.kitbash-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kitbash-parts button {
+  max-width: 16rem;
+  overflow: hidden;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kitbash-parts button.chosen {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.kitbash-parts button.warn {
+  border-color: var(--danger);
+}
+
+.kitbash-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.kitbash-part p {
+  margin: 0;
+}
+
+.kitbash-canvas {
+  touch-action: none;
+}
+
+.kitbash-canvas canvas {
+  display: block;
+}

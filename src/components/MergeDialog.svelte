@@ -26,7 +26,7 @@
 
   // `queueIds` are the ids in the download queue; the list can show only those blocks.
   // `covered` is true while another dialog is open on top, such as the grid maker.
-  let { catalog, queueIds = [], covered = false, onclose, onmakegrid } = $props();
+  let { catalog, queueIds = [], covered = false, onclose, onmakegrid, onswitch = null } = $props();
 
   // How many blocks the picker lists before the reader narrows the search.
   const PICKER_LIMIT = 120;
@@ -263,7 +263,15 @@
 
     <section class="merge-editor">
       <button class="close" type="button" onclick={onclose} aria-label="Close">×</button>
-      <h2 id="merge-title">Merge blocks</h2>
+      {#if onswitch}
+        <div class="mode-tabs" role="tablist" aria-label="Tool">
+          <button type="button" role="tab" aria-selected="true" class="chosen">Merge blocks</button>
+          <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('kitbash')}>Kitbash</button>
+        </div>
+        <h2 id="merge-title" class="visually-hidden">Merge blocks</h2>
+      {:else}
+        <h2 id="merge-title">Merge blocks</h2>
+      {/if}
       <p class="muted">Place 1x1 blocks on a grid and join them into one piece to print.</p>
 
       <div class="merge-size">

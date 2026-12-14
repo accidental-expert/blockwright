@@ -27,6 +27,9 @@
 //   POST /api/slicer-profiles { slicer, path } uses the folder `path` for the slicer's printer
 //                       profiles (null goes back to looking in the usual places); answers like
 //                       GET /api/plates
+//   POST /api/custom-block { name, stl, replace } saves a block made in the app (stl: base64 of a
+//                       binary STL) to Custom Blocks/ in the STL folder and rebuilds the library
+//                       (see custom-blocks.js); answers { path }. 409 with exists: true when the name is taken.
 //   POST /api/reveal    { build: path } shows a file in Builds/ (path relative to Builds/)
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
@@ -39,6 +42,7 @@
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { MAX_CUSTOM_STL_BYTES, saveCustomBlock } from './custom-blocks.js';
 import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
@@ -182,6 +186,28 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       }
       runner.start(values);
       return send(response, 200, readStatus(configPath, runner));
+    }
+
+    if (path === '/custom-block') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      if (runner.running) return send(response, 409, { message: 'The library is being built. Wait for it to finish, then save again.' });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, Math.ceil(MAX_CUSTOM_STL_BYTES * 1.4)));
+      } catch {
+        return send(response, 400, { message: 'The block was too large or not valid JSON.' });
+      }
+      if (typeof input?.stl !== 'string') return send(response, 400, { message: 'Send the STL file.' });
+      try {
+        const config = loadConfig(configPath);
+        const saved = saveCustomBlock(config.stlFolder, input.name, new Uint8Array(Buffer.from(input.stl, 'base64')), { replace: input.replace === true });
+        runner.start(config);
+        return send(response, 200, { path: saved });
+      } catch (error) {
+        return send(response, error.status ?? 500, { message: error.message, ...(error.exists ? { exists: true } : {}) });
+      }
     }
 
     if (path === '/build/stop') {
