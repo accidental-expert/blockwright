@@ -108,9 +108,15 @@ export function makeFolder(parent, name) {
 
 // Free space in bytes on the drive that holds `path`, or of its nearest
 // existing folder above. Null when it cannot be read.
-export function freeSpace(path) {
+// The folder itself, or its nearest parent that exists: the one whose drive a new folder would be on.
+export function nearestFolder(path) {
   let folder = path;
   while (folder && !isFolder(folder) && dirname(folder) !== folder) folder = dirname(folder);
+  return folder;
+}
+
+export function freeSpace(path) {
+  const folder = nearestFolder(path);
   try {
     const stats = statfsSync(folder);
     return stats.bavail * stats.bsize;

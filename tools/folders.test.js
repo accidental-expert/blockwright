@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { folderPlaces, folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
+import { folderPlaces, folderSize, freeSpace, listFolders, makeFolder, nearestFolder } from './folders.js';
 
 let root;
 
@@ -92,7 +92,10 @@ describe('folderSize', () => {
 
 describe('freeSpace', () => {
   it('reads the free space of a folder, or of its nearest existing folder', () => {
+    // Two readings are not compared: other tests write files at the same time, so the free space moves.
     expect(freeSpace(root)).toBeGreaterThan(0);
-    expect(freeSpace(join(root, 'not', 'yet'))).toBe(freeSpace(root));
+    expect(nearestFolder(join(root, 'not', 'yet'))).toBe(root);
+    expect(nearestFolder(root)).toBe(root);
+    expect(freeSpace(join(root, 'not', 'yet'))).toBeGreaterThan(0);
   });
 });
