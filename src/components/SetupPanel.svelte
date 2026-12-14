@@ -88,9 +88,7 @@
       {#if organize}
         {#if estimate}
           This copies about <strong>{formatBytes(estimate.bytes)}</strong> ({estimate.stlFiles.toLocaleString()} STL files and {estimate.pdfFiles} PDFs).
-          {#if estimate.cloud}
-            Your STL folder is on {estimate.cloud}, so each file may be downloaded as it is copied, which can take <strong>several hours</strong>.
-          {/if}
+          If your STL folder is on a cloud or network drive, each file may be downloaded as it is copied, which can take <strong>several hours</strong>.
           You can stop the build at any time; the next build continues where it stopped.
         {:else}
           The copies need about as much disk space as the STL folder.
