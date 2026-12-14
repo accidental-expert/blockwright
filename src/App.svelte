@@ -262,9 +262,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
         <span>Review</span>
       </button>
-      <button class="button ghost grid-button" type="button" onclick={() => (mergeOpen = true)} disabled={!catalog} aria-label="Merge blocks and kitbash">
+      <button class="button ghost grid-button" type="button" onclick={() => (kitbashOpen = true)} disabled={!catalog} aria-label="Kitbash and merge blocks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v6H4zM6 14V8h5v6M13 14V5h5v9" /></svg>
-        <span>Merge &amp; kitbash</span>
+        <span>Kitbash &amp; merge</span>
       </button>
       <button class="button ghost grid-button" type="button" onclick={() => openGenerator(GENERATORS[0])} aria-label="Make a grid">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" /></svg>

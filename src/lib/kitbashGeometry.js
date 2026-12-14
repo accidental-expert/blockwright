@@ -11,7 +11,9 @@
 // The scale and tips are applied first, then the part is centred over x, y = 0
 // with its lowest point at z = 0 (partShape), then turned and moved.
 //
-// A base is { kind: 'plain', cols, rows, top } (top: height of the flat top, mm)
+// A base is { kind: 'plain', cols, rows, top, plug } (top: height of the flat top, mm;
+// plug: 'cells' for a 1x1 plug under each square, which fits the 1x1 holes of the classic
+// grid, or 'xl' for one plug under the whole base, for the XL grid; a 1x1 base is the same either way)
 // or { kind: 'block', triangles, turns } (a 1x1 catalog block, turned by quarter turns).
 
 import { BASE_SKIRT_MID_Z, BASE_TOP_Z, CELL_SIZE } from './blockDimensions.js';
@@ -142,8 +144,8 @@ export function overhang(base, placed) {
 }
 
 // The plain base: the standard plug and skirt, then a slab up to `top`.
-function plainBase(wasm, { cols, rows, top }) {
-  const plug = buildBase(wasm, cols, rows, 'cells');
+function plainBase(wasm, { cols, rows, top, plug: style = 'cells' }) {
+  const plug = buildBase(wasm, cols, rows, style === 'xl' ? 'xl' : 'cells');
   const height = Math.max(0, top - BASE_TOP_Z);
   if (height < 0.01) return plug;
   const outline = wasm.CrossSection.square([cols * CELL_SIZE, rows * CELL_SIZE], true);
@@ -234,10 +236,32 @@ export function loftSoup(cols, rows, rings) {
   return new Float32Array(out);
 }
 
-// The plain base as drawn: the standard plug and skirt, then straight up to `top`.
-export function plainBaseSoup({ cols, rows, top }, profile) {
+// The plain base as drawn: the plug and skirt (one per square, or one for the XL grid),
+// then straight up to `top`.
+export function plainBaseSoup({ cols, rows, top, plug = 'cells' }, profile) {
   const fullZ = profile[profile.length - 1].z;
-  return loftSoup(cols, rows, [...profile, { z: Math.max(top, fullZ + 0.01), inset: 0 }]);
+  const topRing = { z: Math.max(top, fullZ + 0.01), inset: 0 };
+  if (plug === 'xl' || cols * rows === 1) return loftSoup(cols, rows, [...profile, topRing]);
+  const pieces = [];
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const square = loftSoup(1, 1, [...profile, { z: fullZ, inset: 0 }]);
+      const dx = (col - (cols - 1) / 2) * CELL_SIZE, dy = ((rows - 1) / 2 - row) * CELL_SIZE;
+      for (let i = 0; i < square.length; i += 3) {
+        square[i] += dx;
+        square[i + 1] += dy;
+      }
+      pieces.push(square);
+    }
+  }
+  pieces.push(loftSoup(cols, rows, [{ z: fullZ, inset: 0 }, topRing]));
+  const out = new Float32Array(pieces.reduce((n, piece) => n + piece.length, 0));
+  let offset = 0;
+  for (const piece of pieces) {
+    out.set(piece, offset);
+    offset += piece.length;
+  }
+  return out;
 }
 
 // The base surface under a placed part: the height its bottom should sit at so it

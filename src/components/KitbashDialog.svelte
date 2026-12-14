@@ -36,7 +36,7 @@
   // What the page holds; kept for the session when the page closes (see kitbashSession.js).
   const start = kept();
   let name = $state(start?.name ?? '');
-  let base = $state(start?.base ?? { kind: 'plain', cols: 1, rows: 1, top: 16 });
+  let base = $state(start?.base ?? { kind: 'plain', cols: 1, rows: 1, top: 16, plug: 'cells' });
   let baseBlock = $state.raw(start?.baseBlock ?? null); // { id, label, triangles } for a catalog base
   let parts = $state(start?.parts ?? []);
   let selected = $state(null);
@@ -79,9 +79,11 @@
   // The base as drawn and as the surface parts stand on.
   const baseTriangles = $derived.by(() => {
     if (base.kind === 'block' && baseBlock) return alignedBlock(baseBlock.triangles, base.turns ?? 0);
-    return plainBaseSoup(base.kind === 'plain' ? base : { cols: 1, rows: 1, top: 16 }, BASE_PROFILE);
+    return plainBaseSoup(base.kind === 'plain' ? base : { cols: 1, rows: 1, top: 16, plug: 'cells' }, BASE_PROFILE);
   });
-  const baseSpec = $derived(base.kind === 'block' && baseBlock ? { kind: 'block' } : { kind: 'plain', cols: base.cols ?? 1, rows: base.rows ?? 1, top: base.top ?? 16 });
+  const baseSpec = $derived(
+    base.kind === 'block' && baseBlock ? { kind: 'block' } : { kind: 'plain', cols: base.cols ?? 1, rows: base.rows ?? 1, top: base.top ?? 16, plug: base.plug ?? 'cells' }
+  );
 
   // A part sitting on the base when "Keep on the base" is on.
   function settle(part) {
@@ -208,7 +210,7 @@
   }
 
   function usePlainBase() {
-    base = { kind: 'plain', cols: 1, rows: 1, top: 16 };
+    base = { kind: 'plain', cols: 1, rows: 1, top: 16, plug: 'cells' };
     for (const part of parts) settle(part);
   }
 
@@ -336,7 +338,8 @@
   <div class="merge-dialog kitbash-dialog" role="dialog" aria-modal="true" aria-labelledby="kitbash-title">
     <section class="merge-picker" aria-label="Parts and bases">
       <h3>Add parts</h3>
-      <button class="button wide" type="button" onclick={() => fileInput.click()}>Add STL files from this computer…</button>
+      <button class="button wide kitbash-add" type="button" onclick={() => fileInput.click()}>Add STL files…</button>
+      <p class="muted small">From this computer, from any creator. Or add blocks from the catalog below.</p>
       <input class="visually-hidden" type="file" accept=".stl,model/stl" multiple bind:this={fileInput} onchange={addFiles} />
       <div class="merge-source" role="radiogroup" aria-label="What a click on a block does">
         <label class={{ chosen: pickMode === 'part' }}>
@@ -378,8 +381,8 @@
     <section class="merge-editor">
       <button class="close" type="button" onclick={onclose} aria-label="Close">×</button>
       <div class="mode-tabs" role="tablist" aria-label="Tool">
-        <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('merge')}>Merge blocks</button>
         <button type="button" role="tab" aria-selected="true" class="chosen">Kitbash</button>
+        <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('merge')}>Merge blocks</button>
       </div>
       <h2 id="kitbash-title" class="visually-hidden">Kitbash</h2>
       <p class="muted">Set STL parts on a base and join them into one block to print.</p>
@@ -410,6 +413,20 @@
               <input type="number" min={MIN_TOP_MM} max={MAX_TOP_MM} step="0.5" value={base.top} onchange={(e) => setPlain('top', e.currentTarget.value, MIN_TOP_MM, MAX_TOP_MM)} />
             </label>
           </div>
+          {#if base.cols * base.rows > 1}
+            <div class="kitbash-plug" role="radiogroup" aria-label="Plug">
+              <label class="generator-check">
+                <input type="radio" name="kitbash-plug" value="cells" bind:group={base.plug} />
+                <span>A 1x1 plug under each square, to fit the 1x1 holes of the classic grid</span>
+              </label>
+              <label class="generator-check">
+                <input type="radio" name="kitbash-plug" value="xl" bind:group={base.plug} />
+                <span>One plug under the whole base, for the XL grid</span>
+              </label>
+            </div>
+          {:else}
+            <p class="muted small">A 1x1 base has the same plug as a 1x1 block, so it fits the 1x1 holes of the classic grid and the XL grid.</p>
+          {/if}
         {/if}
         <label class="generator-check">
           <input type="radio" name="kitbash-base" checked={base.kind === 'block'} disabled={!baseBlock} onchange={() => (base = { kind: 'block', turns: 0 })} />

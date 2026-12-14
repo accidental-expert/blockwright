@@ -265,8 +265,8 @@
       <button class="close" type="button" onclick={onclose} aria-label="Close">×</button>
       {#if onswitch}
         <div class="mode-tabs" role="tablist" aria-label="Tool">
-          <button type="button" role="tab" aria-selected="true" class="chosen">Merge blocks</button>
           <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('kitbash')}>Kitbash</button>
+          <button type="button" role="tab" aria-selected="true" class="chosen">Merge blocks</button>
         </div>
         <h2 id="merge-title" class="visually-hidden">Merge blocks</h2>
       {:else}

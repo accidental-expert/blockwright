@@ -102,6 +102,31 @@ describe('plainBaseSoup and restingHeight', () => {
     solid.delete();
   });
 
+  it('draws a plug under each square for the classic grid, one plug for the XL grid', async () => {
+    const { BASE_PROFILE } = await import('./blockDimensions.js');
+    const lowest = (soup) => {
+      const xs = [];
+      for (let i = 0; i < soup.length; i += 3) if (soup[i + 2] === 0) xs.push(soup[i]);
+      return [Math.min(...xs), Math.max(...xs), new Set(xs.map((x) => x.toFixed(2))).size];
+    };
+    // Classic: two plugs, so four different x values at the bottom; XL: one plug, two.
+    expect(lowest(plainBaseSoup({ cols: 2, rows: 1, top: 20, plug: 'cells' }, BASE_PROFILE))[2]).toBe(4);
+    expect(lowest(plainBaseSoup({ cols: 2, rows: 1, top: 20, plug: 'xl' }, BASE_PROFILE))[2]).toBe(2);
+  });
+
+  it('builds the XL plug as one plug under the whole base', () => {
+    const cells = buildKitbash(wasm, { kind: 'plain', cols: 2, rows: 1, top: 16, plug: 'cells' }, []);
+    const xl = buildKitbash(wasm, { kind: 'plain', cols: 2, rows: 1, top: 16, plug: 'xl' }, []);
+    const volume = (t) => {
+      const solid = toManifold(wasm, t, 'v');
+      const v = solid.volume();
+      solid.delete();
+      return v;
+    };
+    // The XL plug fills the gap between the two classic plugs.
+    expect(volume(xl.triangles)).toBeGreaterThan(volume(cells.triangles) + 50);
+  });
+
   it('sets a part on the plain base, sunk in a little', () => {
     const base = { kind: 'plain', cols: 1, rows: 1, top: 16 };
     const rest = restingHeight(base, null, partShape(box(10, 10, 10)), { x: 0, y: 0 });

@@ -2918,13 +2918,13 @@ svg {
   margin-bottom: 0.4rem;
   padding: 0.2rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 5px;
 }
 
 .mode-tabs button {
   padding: 0.35rem 0.9rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 5px;
   background: none;
   color: var(--text-muted, var(--text));
   font-size: 1.05rem;
@@ -2993,4 +2993,15 @@ svg {
 
 .kitbash-canvas canvas {
   display: block;
+}
+
+.kitbash-add {
+  white-space: normal;
+}
+
+.kitbash-plug {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-left: 1.5rem;
 }
