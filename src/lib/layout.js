@@ -74,9 +74,8 @@ export function codeIndex(catalog) {
     if (grid) add(`${model.set}-9${grid[1]}${grid[2]}`, versionsOf(model)[0]);
   }
   // Other blocks without a number, such as custom blocks, by set and file name: "CUSTOM:tower".
-  for (const model of catalog.models) {
-    if (!model.number) add(`${model.set}:${model.fileTitle ?? model.name}`, versionsOf(model)[0]);
-  }
+  // Numbered blocks too, for a file code a builder code took over (see layoutCodeFor).
+  for (const model of catalog.models) add(`${model.set}:${model.fileTitle ?? model.name}`, versionsOf(model)[0]);
   const resolved = new Map();
   for (const [builderCode, target] of Object.entries(BUILDER_CODES)) {
     const version = target.code
@@ -95,7 +94,14 @@ export function layoutCodeFor(version, index) {
     if (target.id === version.id && BUILDER_CODES[code]) return code;
   }
   const set = version.versionSet ?? version.set;
-  if (version.number) return `${set}-${version.number}`;
+  if (version.number) {
+    const code = `${set}-${version.number}`;
+    // A file code that means another block in the builder, such as the file
+    // UD-098 Border Straight Line (builder UD-098 = UD-109): use the file name.
+    const meant = index.get(code);
+    if (!meant || meant.id === version.id) return code;
+    return `${set}:${version.fileTitle ?? version.name}`;
+  }
   const grid = version.name.match(LEVEL_GRID);
   if (grid) return `${set}-9${grid[1]}${grid[2]}`;
   // The file name, which stays when a custom block is renamed.

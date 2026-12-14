@@ -26,6 +26,8 @@ const catalog = {
     model({ id: 'ud-001', number: '001', name: 'Wall' }),
     model({ id: 'ud-094', number: '094', name: 'Level Grid 3X3', size: [105, 105, 25.1] }),
     model({ id: 'ud-102', number: '102', name: 'Stair Without Bones' }),
+    model({ id: 'ud-098', number: '098', name: 'Border Straight Line', size: [116.7, 16.5, 13.7] }),
+    model({ id: 'ud-109', number: '109', name: 'Prison Cell Door 2' }),
     model({ id: 'grid', set: 'BASE', number: null, name: 'Grid 3X3', size: [105, 105, 13.8] }),
     model({ id: 'key', set: 'BASE', number: null, name: 'Key', size: [29.5, 29.5, 24.7], aliases: ['UD-108'] }),
     model({ id: 'lc-grid', set: 'LC', number: null, name: 'Level Grid 1X3', size: [35, 105, 25.1] }),
@@ -70,6 +72,14 @@ describe('codeIndex', () => {
     expect(layoutCodeFor(index.get('BB-001'), index)).toBe('BB-001');
     expect(layoutCodeFor(index.get('UD-094'), index)).toBe('UD-094');
     expect(layoutCodeFor(index.get('HG2-035'), index)).toBe('HG2-035');
+  });
+
+  it('names a block whose file code the builder uses for another block', () => {
+    expect(index.get('UD-098').id).toBe('ud-109');
+    const border = index.get('UD:Border Straight Line');
+    expect(border.id).toBe('ud-098');
+    expect(layoutCodeFor(border, index)).toBe('UD:Border Straight Line');
+    expect(layoutCodeFor(index.get('UD-109'), index)).toBe('UD-098');
   });
 });
 

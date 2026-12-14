@@ -61,7 +61,7 @@ import {
 import { checkStlFolder, loadConfig } from './config.js';
 import { createProgressReporter } from './build-progress.js';
 import { FILE_MAP_NAME } from './library-files.js';
-import { checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, writeFileAtomic } from './pdf-pictures.js';
+import { THUMBS_SOURCE, checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, positionsStamp, writeFileAtomic } from './pdf-pictures.js';
 import { createSidecarFinder, customPictureFor, removeUnusedPictures } from './custom-pictures.js';
 import { NOTE_EXTENSIONS, noteFileFor, readNotes } from './block-notes.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
@@ -396,6 +396,10 @@ export function listPictures(pdfFor, library, { force = false, positionsDir } = 
     const imagesDir = join(library, 'sets', set.slug, 'images');
     const listPath = join(imagesDir, 'thumbs.json');
     let records = null;
+    if (!force && existsSync(listPath) && thumbsOutdated(imagesDir, loadPositions(set, positionsDir))) {
+      console.log(`  ${set.code}: the stored picture positions changed, so its pictures are cut again`);
+      removeCutPictures(imagesDir);
+    }
     if (!force && existsSync(listPath)) {
       records = JSON.parse(readFileSync(listPath, 'utf8'));
     } else {
@@ -417,6 +421,24 @@ export function listPictures(pdfFor, library, { force = false, positionsDir } = 
     for (const record of records ?? []) result.pictures.push({ ...record, set: set.code, file: `sets/${set.slug}/images/${record.file}` });
   }
   return result;
+}
+
+// True when thumbs.json was cut from stored positions other than `positions`.
+// A thumbs.json with no thumbs.source and no stored positions came from the
+// Swift extractor and is kept.
+export function thumbsOutdated(imagesDir, positions) {
+  if (!positions) return false;
+  const stampPath = join(imagesDir, THUMBS_SOURCE);
+  return !existsSync(stampPath) || readFileSync(stampPath, 'utf8').trim() !== positionsStamp(positions);
+}
+
+// Removes the pictures cut from a PDF (listed in thumbs.json) and the list itself.
+// Custom pictures (images/custom/) stay.
+function removeCutPictures(imagesDir) {
+  const listPath = join(imagesDir, 'thumbs.json');
+  for (const record of JSON.parse(readFileSync(listPath, 'utf8'))) rmSync(join(imagesDir, record.file), { force: true });
+  rmSync(listPath, { force: true });
+  rmSync(join(imagesDir, THUMBS_SOURCE), { force: true });
 }
 
 // Runs the Swift picture extractor for `sets`, when this system can.

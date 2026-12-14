@@ -134,6 +134,14 @@ export function pictureRecords(positions) {
   return positions.pictures.map(({ caption, file, number, page, section }) => ({ caption, file, number, page, section }));
 }
 
+// Identifies a version of a set's stored positions. thumbs.source holds the one
+// thumbs.json was made from, so a library notices when the positions change
+// (a picture renumbered or recropped) and cuts its pictures again.
+export const THUMBS_SOURCE = 'thumbs.source';
+export function positionsStamp(positions) {
+  return createHash('sha256').update(JSON.stringify(positions)).digest('hex');
+}
+
 // The SHA-256 of each image a stored page needs, or null when it has none.
 export function imagesOfPage(entry) {
   if (entry?.image) return [entry.image];
@@ -236,5 +244,6 @@ export function picturesFromPositions(positions, pdfPath, outDir) {
   for (const pageNumber of new Set(usable.pictures.map((picture) => picture.page))) cutPage(usable, check.images, pageNumber, outDir);
   const records = pictureRecords(usable);
   writeFileAtomic(join(outDir, 'thumbs.json'), JSON.stringify(records, null, 2));
+  writeFileAtomic(join(outDir, THUMBS_SOURCE), positionsStamp(positions));
   return { ok: true, count: records.length };
 }
