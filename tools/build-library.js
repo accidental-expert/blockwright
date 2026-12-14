@@ -60,6 +60,7 @@ import {
 } from './catalog-lib.js';
 import { checkStlFolder, loadConfig } from './config.js';
 import { createProgressReporter } from './build-progress.js';
+import { checkLibrary, summary } from './catalog-check.js';
 import { FILE_MAP_NAME } from './library-files.js';
 import { THUMBS_SOURCE, checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, positionsStamp, writeFileAtomic } from './pdf-pictures.js';
 import { createSidecarFinder, customPictureFor, removeUnusedPictures } from './custom-pictures.js';
@@ -607,6 +608,11 @@ export async function buildLibrary({ source, library, copy = false, pictures: fo
     await convert();
   }
   work.report();
+  if (!dryRun) {
+    console.log('Checking the catalog');
+    const checked = await checkLibrary(library, { onProgress: (done, total, item) => progress('Checking the catalog', done, total, item) });
+    console.log(summary(checked));
+  }
 }
 
 // Writes catalog.json and on-demand.json from what is known now.
