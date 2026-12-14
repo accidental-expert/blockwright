@@ -56,6 +56,11 @@ describe('findProblems', () => {
     expect(check(catalog)['tall-in-name'].map((item) => item.blocks[0].id)).toEqual(['t']);
   });
 
+  it('skips findings checked by hand', () => {
+    const catalog = { models: [block({ id: 's', set: 'MT1', number: '067', name: 'Skull Fireplace', size: [35, 35, 90.7] }), block({ id: 't', set: 'MT1', number: '100', name: 'Tall Skull Fireplace', size: [35, 35, 90.7] })] };
+    expect(check(catalog)['tall-in-name']).toEqual([]);
+  });
+
   it('lists blocks with no picture and no category', () => {
     const catalog = { models: [block({ id: 'a', picture: null }), block({ id: 'b', purposes: ['other'] })] };
     const items = check(catalog);

@@ -86,6 +86,13 @@ export const KNOWN_SAME_MODEL = [
   }
 ];
 
+// Findings the user checked and found right, by check id and block code.
+export const CHECKED_OK = {
+  // Same height (90.7 mm), different pieces: MT1-067 has a low wall behind the fireplace,
+  // MT1-100 a high one; the chimney reaches the same height (checked 2026-12-14).
+  'tall-in-name': ['MT1-100']
+};
+
 const codeOf = (block) => (block.number ? `${block.set}-${block.number}` : block.set);
 const blockRef = (block) => ({ id: block.id, code: codeOf(block), name: block.name, file: block.file });
 
@@ -141,7 +148,7 @@ export function findProblems(catalog, geometry = new Map()) {
     items: versions.flatMap((block) => {
       const match = block.name.match(/^tall\s+(.+)$/i);
       const short = match && byName.get(`${block.set}|${match[1].toLowerCase()}`);
-      if (!short || block.size[2] > short.size[2] + 1) return [];
+      if (!short || block.size[2] > short.size[2] + 1 || CHECKED_OK['tall-in-name'].includes(codeOf(block))) return [];
       return [{ blocks: [blockRef(block), blockRef(short)], detail: `${block.size[2]} mm against ${short.size[2]} mm` }];
     })
   });
