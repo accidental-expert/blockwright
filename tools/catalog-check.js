@@ -79,6 +79,10 @@ export const KNOWN_SAME_MODEL = [
   {
     codes: ['CS-061', 'CS-062'],
     note: 'Published this way: the CS-061 Raised Dock Corridor Lit Torch file holds the CS-062 Raised Dock Straight Unlit Torch model (checked against a fresh download, 2026-12-14). Only the author can fix it.'
+  },
+  {
+    codes: ['ET-154', 'ET-157'],
+    note: 'Published this way: the ET-154 Tall Opened Entrance file holds the same model as ET-157 (by its shape, the Tall Angle Ladder; checked against a fresh download, 2026-12-14). Only the author can fix it.'
   }
 ];
 
