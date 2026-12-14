@@ -251,6 +251,14 @@
     settle(chosen);
   }
 
+  // Moves the selected part to the middle of the base, and stands it on the base when it keeps to it.
+  function center() {
+    if (!chosen) return;
+    chosen.x = 0;
+    chosen.y = 0;
+    settle(chosen);
+  }
+
   function setOnBase() {
     if (!chosen) return;
     chosen.stick = true;
@@ -285,6 +293,7 @@
       setField(key, chosen[key] + delta);
     } else if (event.key === 'q' || event.key === 'Q') setField('turn', chosen.turn + TURN_STEP);
     else if (event.key === 'e' || event.key === 'E') setField('turn', chosen.turn - TURN_STEP);
+    else if (event.key === 'c' || event.key === 'C') center();
     else if (event.key === 'Delete' || event.key === 'Backspace') remove();
     else return;
     event.preventDefault();
@@ -487,6 +496,7 @@
             <span>Keep it standing on the base as it moves</span>
           </label>
           <div class="merge-actions">
+            <button class="button ghost small" type="button" onclick={center} title="Move it to the middle of the base (C)">Center</button>
             <button class="button ghost small" type="button" onclick={fitToBase}>Fit to the base</button>
             <button class="button ghost small" type="button" onclick={() => tip('tipX')} title="For models saved lying down">Tip forward</button>
             <button class="button ghost small" type="button" onclick={() => tip('tipY')} title="For models saved lying down">Tip sideways</button>
@@ -500,7 +510,7 @@
       {/if}
       <p class="muted small">
         Drag a part in the view to move it. Arrow keys move the selected part 1 mm (Shift: 5 mm), Page Up and Page Down raise and lower it, Q and E turn it,
-        Delete removes it. Drag empty space to turn the view.
+        C centers it, Delete removes it. Drag empty space to turn the view.
       </p>
       {#if loading}<p class="muted small">{loading}…</p>{/if}
       {#if message}<p class="small">{message}</p>{/if}
