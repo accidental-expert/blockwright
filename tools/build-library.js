@@ -655,11 +655,54 @@ export async function buildLibrary({ source, library, copy = false, pictures: fo
     await convert();
   }
   work.report();
+  if (copy && !dryRun) {
+    const removed = removeStaleCopies(library);
+    if (removed.length > 0) console.log(`  removed ${removed.length} STL copies whose original is gone or was renamed`);
+  }
   if (!dryRun) {
     console.log('Checking the catalog');
     const checked = await checkLibrary(library, { onProgress: (done, total, item) => progress('Checking the catalog', done, total, item) });
     console.log(summary(checked));
   }
+}
+
+// Every library path of an STL file that catalog.json or on-demand.json names.
+function referencedStls(library) {
+  const used = new Set();
+  const collect = (value) => {
+    if (Array.isArray(value)) value.forEach(collect);
+    else if (value && typeof value === 'object') Object.entries(value).forEach(([key, inner]) => (collect(key), collect(inner)));
+    else if (typeof value === 'string' && /\.stl$/i.test(value)) used.add(value);
+  };
+  for (const name of ['catalog.json', ON_DEMAND_FILE]) {
+    const path = join(library, name);
+    if (existsSync(path)) collect(JSON.parse(readFileSync(path, 'utf8')));
+  }
+  return used;
+}
+
+// The library's copies are a cache (see moveUserFilesToSource): an STL copy that the
+// catalog no longer names, because its original was deleted or renamed, is removed.
+// Only STL files in sets/<set>/<folder>/ are touched, and nothing when the catalog is
+// missing or empty. Returns the library paths removed.
+export function removeStaleCopies(library) {
+  const sets = join(library, 'sets');
+  const used = referencedStls(library);
+  if (used.size === 0 || !existsSync(sets)) return [];
+  const removed = [];
+  for (const set of readdirSync(sets, { withFileTypes: true })) {
+    if (!set.isDirectory()) continue;
+    for (const folder of readdirSync(join(sets, set.name), { withFileTypes: true })) {
+      if (!folder.isDirectory()) continue;
+      for (const name of readdirSync(join(sets, set.name, folder.name))) {
+        const libraryPath = `sets/${set.name}/${folder.name}/${name}`;
+        if (!/\.stl$/i.test(name) || used.has(libraryPath)) continue;
+        rmSync(join(library, libraryPath), { force: true });
+        removed.push(libraryPath);
+      }
+    }
+  }
+  return removed;
 }
 
 // Writes catalog.json and on-demand.json from what is known now.

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLibrary, findSourceStls, moveUserFilesToSource, planClassicGrid, storedClassicResults, storedMeasurement } from './build-library.js';
+import { buildLibrary, findSourceStls, moveUserFilesToSource, removeStaleCopies, planClassicGrid, storedClassicResults, storedMeasurement } from './build-library.js';
 import { createSidecarFinder } from './custom-pictures.js';
 import { ON_DEMAND_FILE } from './on-demand.js';
 import { METHOD_VERSION } from './regrid.js';
@@ -228,3 +228,28 @@ describe('moveUserFilesToSource', () => {
   });
 });
 
+
+describe('removeStaleCopies', () => {
+  it('removes STL copies the catalog and on-demand list do not name, and nothing else', () => {
+    const library = join(root, 'library');
+    for (const folder of ['sets/ud/stl', 'sets/ud/stl-classic', 'sets/ud/images', '.cache']) mkdirSync(join(library, folder), { recursive: true });
+    for (const file of ['sets/ud/stl/UD-001-Wall.stl', 'sets/ud/stl/Renamed.stl', 'sets/ud/stl-classic/XL (classic grid).stl', 'sets/ud/stl-classic/Old (classic grid).stl', 'sets/ud/images/a.webp', 'sets/ud/stl/notes.md']) {
+      writeFileSync(join(library, file), 'x');
+    }
+    writeFileSync(join(library, 'catalog.json'), JSON.stringify({ models: [{ file: 'sets/ud/stl/UD-001-Wall.stl', alternates: [] }] }));
+    writeFileSync(join(library, '.cache', 'on-demand.json'), JSON.stringify({ pictures: {}, classic: { 'sets/ud/stl-classic/XL (classic grid).stl': { source: 'x' } } }));
+    expect(removeStaleCopies(library).sort()).toEqual(['sets/ud/stl-classic/Old (classic grid).stl', 'sets/ud/stl/Renamed.stl']);
+    expect(existsSync(join(library, 'sets/ud/stl/UD-001-Wall.stl'))).toBe(true);
+    expect(existsSync(join(library, 'sets/ud/stl-classic/XL (classic grid).stl'))).toBe(true);
+    expect(existsSync(join(library, 'sets/ud/images/a.webp'))).toBe(true);
+    expect(existsSync(join(library, 'sets/ud/stl/notes.md'))).toBe(true);
+  });
+
+  it('does nothing without a catalog', () => {
+    const library = join(root, 'library');
+    mkdirSync(join(library, 'sets', 'ud', 'stl'), { recursive: true });
+    writeFileSync(join(library, 'sets', 'ud', 'stl', 'a.stl'), 'x');
+    expect(removeStaleCopies(library)).toEqual([]);
+    expect(existsSync(join(library, 'sets', 'ud', 'stl', 'a.stl'))).toBe(true);
+  });
+});
