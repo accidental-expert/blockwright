@@ -94,7 +94,7 @@
           The copies need about as much disk space as the STL folder.
         {/if}
       {:else}
-        Blockwright reads the STL files where they are, and keeps its pictures and catalog in {status.defaultLibraryFolder ?? 'its own library folder'}.
+        When unticked, Blockwright reads the STL files where they are, and keeps its pictures and catalog in {status.defaultLibraryFolder ?? 'its own library folder'}.
       {/if}
     </p>
 
@@ -124,7 +124,7 @@
         <strong>Not recommended.</strong> Print plates normally go to Builds/ in your STL folder, next to your layouts and block notes, so they are kept with your STL files.
         When this option is checked, don't choose a folder inside the organized copies folder. That only holds files Blockwright can regenerate from your STL folder.
       {:else}
-        When unchecked, print plates (a 3MF and a plate list) go into Builds/ in your STL folder, next to your layouts and block notes.
+        When unticked, print plates (a 3MF and a plate list) go into Builds/ in your STL folder, next to your layouts and block notes.
       {/if}
     </p>
     {#if otherPlates}
