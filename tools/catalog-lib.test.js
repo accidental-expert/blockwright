@@ -458,7 +458,7 @@ describe('findSetPdfs', () => {
 
 describe('inCustomFolder', () => {
   it('is true only below a Custom Blocks folder at the top of the STL folder', () => {
-    expect(inCustomFolder('Custom Blocks/reddit/MyWall1.stl')).toBe(true);
+    expect(inCustomFolder('Custom Blocks/Downloaded/Arch Wall.stl')).toBe(true);
     expect(inCustomFolder('Custom Blocks/tower.stl')).toBe(true);
     expect(inCustomFolder('Haunted Graveyard/Extras/Basic Elements/Unsupported/Key.stl')).toBe(false);
     expect(inCustomFolder('Pirate Ship/Custom Blocks/Thing.stl')).toBe(false);
@@ -559,6 +559,6 @@ describe('parseCustomFileName', () => {
 describe('purposesFor storage and vaults', () => {
   it('knows storage pieces and vaulted ceilings by name', () => {
     expect(purposesFor('Grid Tower for Storage', '', 'CUSTOM', 244)).toEqual(['storage']);
-    expect(purposesFor('MyVault_thin', '', 'CUSTOM', 99.9)).toEqual(['roof']);
+    expect(purposesFor('Vaulted Ceiling', '', 'CUSTOM', 99.9)).toEqual(['roof']);
   });
 });
