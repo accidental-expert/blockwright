@@ -67,6 +67,22 @@ describe('deleteCustomBlock', () => {
     expect(existsSync(join(library, 'sets', 'custom', 'stl', 'Crate.stl'))).toBe(false);
   });
 
+  it('finds the source in a library with copies (no file map), by name or by bytes', async () => {
+    const { source, library, trashed, trash } = setUp();
+    rmSync(join(library, FILE_MAP_NAME));
+    writeFileSync(join(source, 'Custom Blocks', 'Tower.stl'), 'tower');
+    writeFileSync(join(library, 'sets', 'custom', 'stl', 'Tower (older version).stl'), 'tower');
+    writeFileSync(join(library, 'sets', 'custom', 'stl', 'Tower (older version).webp'), 'picture saved by the app');
+    const catalog = JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8'));
+    catalog.models.push({ id: 'custom-tower', set: 'CUSTOM', file: 'sets/custom/stl/Tower (older version).stl', bytes: 5 });
+    catalog.models[0].bytes = 1;
+    writeFileSync(join(library, 'catalog.json'), JSON.stringify(catalog));
+    await deleteCustomBlock({ library, stlFolder: source, id: 'custom-crate', trash });
+    await deleteCustomBlock({ library, stlFolder: source, id: 'custom-tower', trash });
+    expect(trashed.map((path) => path.split('/').pop()).sort()).toEqual(['Crate.md', 'Crate.stl', 'Tower (older version).webp', 'Tower.stl', 'crate.webp']);
+    expect(existsSync(join(library, 'sets', 'custom', 'stl', 'Crate.stl'))).toBe(false);
+  });
+
   it('refuses blocks that are not custom', async () => {
     const { source, library, trash } = setUp();
     await expect(deleteCustomBlock({ library, stlFolder: source, id: 'ud-001-wall', trash })).rejects.toThrow('Only custom blocks');

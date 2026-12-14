@@ -52,6 +52,34 @@ export function trashWithGio(path) {
   });
 }
 
+// Every STL file under `folder`, as full paths.
+function stlFilesIn(folder) {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) return stlFilesIn(path);
+    return /\.stl$/i.test(entry.name) ? [path] : [];
+  });
+}
+
+// The source STL of a custom block in the Custom Blocks folder `folder`, or null.
+// A library without copies maps each block to its source (stlPathFor). A library with
+// copies ("organize") has no map, so the source is the file with the copy's name and
+// size, or else the file with the same bytes (the build renames a copy when two
+// files share a name).
+function findCustomSource(library, folder, model) {
+  const mapped = resolve(stlPathFor(library, model.file));
+  if (mapped.startsWith(folder + sep)) return existsSync(mapped) ? mapped : null;
+  if (!existsSync(folder)) return null;
+  const files = stlFilesIn(folder);
+  const size = model.bytes ?? (existsSync(mapped) ? statSync(mapped).size : null);
+  const name = basename(model.file).toLowerCase();
+  const byName = files.find((path) => basename(path).toLowerCase() === name && (size === null || statSync(path).size === size));
+  if (byName) return byName;
+  if (!existsSync(mapped)) return null;
+  const bytes = readFileSync(mapped);
+  return files.find((path) => statSync(path).size === bytes.length && readFileSync(path).equals(bytes)) ?? null;
+}
+
 // Moves the custom block `id` to the trash: its STL in Custom Blocks, and its notes and
 // picture beside it. Removes the library's copy of the STL. Only custom blocks can go.
 // `trash(path)` resolves { ok, message }. Returns the paths moved to the trash.
@@ -60,22 +88,27 @@ export async function deleteCustomBlock({ library, stlFolder, id, trash = trashW
   const model = catalog.models.flatMap((entry) => [entry, ...(entry.alternates ?? [])]).find((entry) => entry.id === id);
   if (!model) throw Object.assign(new Error('There is no block with that id in the catalog.'), { status: 404 });
   if (model.set !== CUSTOM.code) throw Object.assign(new Error('Only custom blocks can be deleted here.'), { status: 400 });
-  const source = resolve(stlPathFor(library, model.file));
   const folder = resolve(customFolder(stlFolder));
-  if (!source.startsWith(folder + sep)) throw Object.assign(new Error('The block\'s STL is not in the Custom Blocks folder.'), { status: 400 });
-  if (!existsSync(source)) throw Object.assign(new Error('The STL file is not there any more.'), { status: 404 });
+  const source = findCustomSource(library, folder, model);
+  if (!source) throw Object.assign(new Error('Its STL file was not found in the Custom Blocks folder.'), { status: 404 });
 
-  const stem = basename(source).replace(/\.stl$/i, '').toLowerCase();
-  const sidecars = readdirSync(dirname(source))
-    .filter((name) => [...NOTE_EXTENSIONS, ...PICTURE_EXTENSIONS].some((extension) => name.toLowerCase() === stem + extension))
-    .map((name) => join(dirname(source), name));
+  // Notes and pictures sit next to the source STL, or, in a library with copies, next to
+  // the copy (where the app saves them); there they are the only copy, so they go to the trash too.
+  const copy = join(library, model.file);
+  const sidecarsOf = (stl) => {
+    if (!existsSync(dirname(stl))) return [];
+    const stem = basename(stl).replace(/\.stl$/i, '').toLowerCase();
+    return readdirSync(dirname(stl))
+      .filter((name) => [...NOTE_EXTENSIONS, ...PICTURE_EXTENSIONS].some((extension) => name.toLowerCase() === stem + extension))
+      .map((name) => join(dirname(stl), name));
+  };
+  const sidecars = [...new Set([...sidecarsOf(source), ...(resolve(copy) !== source ? sidecarsOf(copy) : [])])];
   const moved = [];
   for (const path of [source, ...sidecars]) {
     const result = await trash(path);
     if (!result.ok) throw Object.assign(new Error(`${basename(path)}: ${result.message}`), { status: 500 });
     moved.push(path);
   }
-  const copy = join(library, model.file);
   if (resolve(copy) !== source) rmSync(copy, { force: true });
   return moved;
 }
