@@ -12,13 +12,13 @@
   import { colorizeJob, startColorize } from '../lib/colorize.js';
   import { formatTimeLeft, secondsLeft } from '../lib/colorizeProgress.js';
   import { createViewer } from '../lib/viewer.js';
-  import { revealBlock, saveNotes, savePicture } from '../lib/localApi.js';
+  import { deleteCustomBlock, revealBlock, saveNotes, savePicture } from '../lib/localApi.js';
 
   // `versions` lists every version of this block (see versionsOf). `onversion`
   // receives the id of the version the reader picks.
   // `canEditPictures` is true under `npm start`, which can save custom pictures;
   // `onpicture` is called after one is saved or removed.
-  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, tagSuggestions = [] } = $props();
+  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, ondeleted = () => {}, tagSuggestions = [] } = $props();
 
   let viewerElement = $state(null);
   let status = $state('loading'); // 'loading' | 'ready' | 'error'
@@ -50,6 +50,27 @@
   ];
 
   const standardVersion = $derived(versions[0] ?? model);
+  // A custom block can be deleted: its STL, notes and picture go to the system trash.
+  const canDelete = $derived(canEditPictures && model.set === 'CUSTOM' && model.id === standardVersion.id);
+  let deleteStep = $state('idle'); // idle | confirm | deleting
+  let deleteError = $state('');
+  $effect(() => {
+    model.id;
+    deleteStep = 'idle';
+    deleteError = '';
+  });
+
+  async function deleteBlock() {
+    deleteStep = 'deleting';
+    deleteError = '';
+    const answer = await deleteCustomBlock(model.id);
+    if (answer.ok) ondeleted(model);
+    else {
+      deleteStep = 'confirm';
+      deleteError = answer.message;
+    }
+  }
+
   // Any block can have a custom picture, which wins over one from its set PDF (see tools/custom-pictures.js).
   const canSetPicture = $derived(canEditPictures && model.id === standardVersion.id);
   let pictureInput = $state(null);
@@ -483,6 +504,21 @@
       {#if canEditPictures && !isClassicGrid(model)}
         <p class="reveal-file"><button class="link" type="button" onclick={reveal} title="Open the folder with this STL in the file manager">Show in folder</button></p>
         {#if revealError}<p class="error small">{revealError}</p>{/if}
+      {/if}
+
+      {#if canDelete}
+        <section class="delete-block">
+          {#if deleteStep === 'idle'}
+            <button class="link danger small" type="button" onclick={() => (deleteStep = 'confirm')}>Delete this custom block…</button>
+          {:else}
+            <p class="small">Delete <strong>{model.name}</strong>? Its STL file, notes and picture go to the trash, so you can get them back from there.</p>
+            <div class="delete-block-actions">
+              <button class="button danger small" type="button" disabled={deleteStep === 'deleting'} onclick={deleteBlock}>{deleteStep === 'deleting' ? 'Deleting…' : 'Delete'}</button>
+              <button class="button ghost small" type="button" disabled={deleteStep === 'deleting'} onclick={() => (deleteStep = 'idle')}>Cancel</button>
+            </div>
+          {/if}
+          {#if deleteError}<p class="error small">{deleteError}</p>{/if}
+        </section>
       {/if}
 
       {#if !canEditPictures && model.userTags?.length}

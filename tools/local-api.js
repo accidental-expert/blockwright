@@ -30,6 +30,8 @@
 //   POST /api/custom-block { name, stl, replace } saves a block made in the app (stl: base64 of a
 //                       binary STL) to Custom Blocks/ in the STL folder and rebuilds the library
 //                       (see custom-blocks.js); answers { path }. 409 with exists: true when the name is taken.
+//   POST /api/custom-block/delete { id } moves a custom block's STL, notes and picture to the
+//                       system trash and rebuilds the library; answers { moved }
 //   POST /api/reveal    { build: path } shows a file in Builds/ (path relative to Builds/)
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
@@ -41,8 +43,8 @@
 //   - is JSON, which a cross-site form cannot send without a CORS preflight
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import { MAX_CUSTOM_STL_BYTES, saveCustomBlock } from './custom-blocks.js';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { MAX_CUSTOM_STL_BYTES, deleteCustomBlock, saveCustomBlock, trashWithGio } from './custom-blocks.js';
 import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
@@ -154,7 +156,7 @@ function printerList(chosen) {
 
 // `reveal(path)` shows a file in the file manager and resolves { ok, message };
 // the desktop app passes Electron's own (see electron/main.js).
-export function createApiHandler({ configPath = defaultConfigPath(), runner, reveal = revealFile }) {
+export function createApiHandler({ configPath = defaultConfigPath(), runner, reveal = revealFile, trash = trashWithGio }) {
   let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
     const [path, query = ''] = request.url.split('?');
@@ -207,6 +209,27 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         return send(response, 200, { path: saved });
       } catch (error) {
         return send(response, error.status ?? 500, { message: error.message, ...(error.exists ? { exists: true } : {}) });
+      }
+    }
+
+    if (path === '/custom-block/delete') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      if (runner.running) return send(response, 409, { message: 'The library is being built. Wait for it to finish, then try again.' });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      try {
+        const config = loadConfig(configPath);
+        const moved = await deleteCustomBlock({ library: config.libraryFolder, stlFolder: config.stlFolder, id: input?.id, trash });
+        runner.start(config);
+        return send(response, 200, { moved: moved.map((file) => basename(file)) });
+      } catch (error) {
+        return send(response, error.status ?? 500, { message: error.message });
       }
     }
 

@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { customFileName, saveCustomBlock } from './custom-blocks.js';
+import { customFileName, deleteCustomBlock, saveCustomBlock } from './custom-blocks.js';
+import { FILE_MAP_NAME } from './library-files.js';
 
 let root;
 beforeEach(() => (root = mkdtempSync(join(tmpdir(), 'custom-blocks-'))));
@@ -28,5 +29,47 @@ describe('saveCustomBlock', () => {
     saveCustomBlock(root, 'Crate', stl);
     expect(() => saveCustomBlock(root, 'Crate', stl)).toThrow('already a custom block');
     expect(saveCustomBlock(root, 'Crate', stl, { replace: true })).toBe('custom block/Crate.stl');
+  });
+});
+
+describe('deleteCustomBlock', () => {
+  // An STL folder with one custom block (and its notes and picture) and one set block, and a library that copied them.
+  function setUp() {
+    const source = join(root, 'stls');
+    const library = join(root, 'library');
+    mkdirSync(join(source, 'Custom Blocks'), { recursive: true });
+    mkdirSync(join(source, 'UD'), { recursive: true });
+    for (const name of ['Crate.stl', 'Crate.md', 'crate.webp', 'Crates.stl']) writeFileSync(join(source, 'Custom Blocks', name), 'x');
+    writeFileSync(join(source, 'UD', 'UD-001-Wall.stl'), 'x');
+    mkdirSync(join(library, 'sets', 'custom', 'stl'), { recursive: true });
+    writeFileSync(join(library, 'sets', 'custom', 'stl', 'Crate.stl'), 'x');
+    const models = [
+      { id: 'custom-crate', set: 'CUSTOM', file: 'sets/custom/stl/Crate.stl' },
+      { id: 'ud-001-wall', set: 'UD', file: 'sets/ud/stl/UD-001-Wall.stl' }
+    ];
+    writeFileSync(join(library, 'catalog.json'), JSON.stringify({ models }));
+    writeFileSync(join(library, FILE_MAP_NAME), JSON.stringify({ source, files: { 'sets/custom/stl/Crate.stl': 'Custom Blocks/Crate.stl', 'sets/ud/stl/UD-001-Wall.stl': 'UD/UD-001-Wall.stl' } }));
+    const trashed = [];
+    const trash = async (path) => {
+      trashed.push(path);
+      rmSync(path);
+      return { ok: true };
+    };
+    return { source, library, trashed, trash };
+  }
+
+  it('moves the STL, its notes and picture to the trash and removes the library copy', async () => {
+    const { source, library, trashed, trash } = setUp();
+    const moved = await deleteCustomBlock({ library, stlFolder: source, id: 'custom-crate', trash });
+    expect(moved.map((path) => path.split('/').pop()).sort()).toEqual(['Crate.md', 'Crate.stl', 'crate.webp']);
+    expect(trashed).toEqual(moved);
+    expect(existsSync(join(source, 'Custom Blocks', 'Crates.stl'))).toBe(true);
+    expect(existsSync(join(library, 'sets', 'custom', 'stl', 'Crate.stl'))).toBe(false);
+  });
+
+  it('refuses blocks that are not custom', async () => {
+    const { source, library, trash } = setUp();
+    await expect(deleteCustomBlock({ library, stlFolder: source, id: 'ud-001-wall', trash })).rejects.toThrow('Only custom blocks');
+    expect(existsSync(join(source, 'UD', 'UD-001-Wall.stl'))).toBe(true);
   });
 });

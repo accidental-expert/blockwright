@@ -3007,3 +3007,29 @@ svg {
   gap: 0.25rem;
   padding-left: 1.5rem;
 }
+
+.delete-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.delete-block p {
+  margin: 0;
+}
+
+.delete-block-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.link.danger {
+  color: var(--danger);
+}
+
+.button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}

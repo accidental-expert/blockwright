@@ -34,6 +34,16 @@ async function reveal(path) {
   return { ok: true };
 }
 
+// Moves a file to the system trash (a deleted custom block), on every system.
+async function trash(path) {
+  try {
+    await shell.trashItem(path);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: `It could not be moved to the trash (${error.message}).` };
+  }
+}
+
 function isOurs(url) {
   try {
     return new URL(url).origin === origin;
@@ -76,7 +86,7 @@ function createWindow(url) {
 async function start() {
   const configPath = process.env.BLOCKWRIGHT_CONFIG || defaultConfigPath();
   runner = createLibraryRunner();
-  const { url } = await startServer({ host: '127.0.0.1', port: APP_PORT, fallbackPort: true, configPath, runner, reveal });
+  const { url } = await startServer({ host: '127.0.0.1', port: APP_PORT, fallbackPort: true, configPath, runner, reveal, trash });
   origin = new URL(url).origin;
   console.log(`Blockwright is running at ${url}`);
 

@@ -366,6 +366,10 @@
     canEditPictures={!!local}
     tagSuggestions={userTags}
     onpicture={loadCatalog}
+    ondeleted={async () => {
+      viewingId = null;
+      local = (await fetchStatus()) ?? local;
+    }}
   />
 {/if}
 

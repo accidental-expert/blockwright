@@ -256,3 +256,15 @@ export async function saveCustomBlock(name, stl, replace = false) {
     return { ok: false, message: `The catalog server did not answer (${error.message}).` };
   }
 }
+
+// Moves a custom block's STL, notes and picture to the system trash; the server then rebuilds the library.
+// Returns { ok: true, moved } or { ok: false, message }.
+export async function deleteCustomBlock(id) {
+  try {
+    const response = await fetch('./api/custom-block/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, moved: body.moved ?? [] } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}
