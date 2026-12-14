@@ -98,10 +98,11 @@ describe('purposesFor', () => {
     expect(purposesFor('Throne', 'Grounds')).toEqual(['floor', 'furniture']);
   });
 
-  it('keeps grids apart from keys, locks and borders', () => {
+  it('keeps grids apart from level grids, keys, locks and borders', () => {
     expect(purposesFor('Grid 4x4', '', 'BASE')).toEqual(['grid']);
     expect(purposesFor('XL Lock Grid', '', 'BASE')).toEqual(['grid']);
-    expect(purposesFor('Wood Level Grid 2X3', 'Level Grids', 'MT1')).toEqual(['grid']);
+    expect(purposesFor('Wood Level Grid 2X3', 'Level Grids', 'MT1')).toEqual(['base']);
+    expect(purposesFor('Level Grid 3X3', '', 'UD')).toEqual(['base']);
     expect(purposesFor('Key', '', 'BASE')).toEqual(['base']);
     expect(purposesFor('Stair Support', '', 'BASE')).toEqual(['elevation', 'base']);
     expect(purposesFor('Lock Border Angle', '', 'BASE')).toEqual(['base']);
@@ -133,6 +134,7 @@ describe('purposesFor', () => {
   it('splits joined names', () => {
     expect(purposesFor('CurvedWall_2x2_V2', '', 'CUSTOM', 49.3)).toEqual(['wall']);
     expect(purposesFor('DB_XL_Grid_Magnets', '', 'CUSTOM', 10)).toEqual(['grid']);
+    expect(purposesFor('3x3-GridwMagnet', '', 'CUSTOM', 13.8)).toEqual(['grid']);
   });
 
   it('falls back to "other"', () => {

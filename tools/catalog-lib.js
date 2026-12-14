@@ -132,7 +132,7 @@ export const PURPOSES = [
   { id: 'ruins', label: 'Ruins & damage', words: ['ruin', 'ruins', 'ruined', 'broken', 'damaged', 'collapsed', 'rubble', 'wrecked'] },
   { id: 'decor', label: 'Statues & decoration', words: ['statue', 'column', 'obelisk', 'sphinx', 'anubis', 'symbols', 'symbol', 'glyph', 'shield', 'banner', 'flag', 'scepter', 'horus', 'pharaoh', 'magic', 'idol', 'pillar', 'dwarven', 'dwarf', 'carved', 'dolmens', 'dragon', 'dragonborn', 'pentacle', 'figurehead'] },
   { id: 'grid', label: 'Grids', words: [] },
-  { id: 'base', label: 'Keys, locks & borders', words: [] }
+  { id: 'base', label: 'Bases, keys & borders', words: [] }
 ];
 
 // Shape words describe how a piece is cut, not what it is: a "Lava Angle" or
@@ -149,9 +149,11 @@ const PURPOSE_OVERRIDES = new Map([
   ['PS-124', ['floor', 'opening']] // Grid Opened: an open deck hatch
 ]);
 
-// Grids: the base grids blocks stand in, the XL adaptors and the level grids that raise a floor.
+// Grids: the grids blocks stand in, and the XL adaptors. Level grids are bases (see LEVEL_GRID).
 // "Ground Grid" and "Grid Opened" are floor grates, not grids.
-const GRID_NAME = /\blevel grids?\b|^(xl )?(lock )?grid( \d+x\d+| without lock)$|^xl lock grid$|\bgrid adaptor\b|\bmagnets?\b/i;
+const GRID_NAME = /^(xl )?(lock )?grid( \d+x\d+| without lock)$|^xl lock grid$|\bgrid adaptor\b|\bmagnets?\b/i;
+// Level grids: the bases that raise a floor to the next level.
+const LEVEL_GRID = /\blevel grids?\b/i;
 // Keys, locks and borders: the connector pieces. "Column Key" is a column made to take a key, so not one.
 const BASE_NAME = /^(key|level key|small lock|stair support|border( angle| straight line)?|lock border( angle)?)$/i;
 
@@ -173,7 +175,8 @@ export function purposesFor(name, section = '', set = '', heightMm = null, numbe
   const override = PURPOSE_OVERRIDES.get(`${set}-${number}`);
   if (override) return [...override];
   const cleanName = name.replace(/[_]+/g, ' ').trim();
-  if (GRID_NAME.test(cleanName) || /\blevel grids?\b/i.test(section)) return ['grid'];
+  if (GRID_NAME.test(cleanName) || GRID_NAME.test(nameWords(name).join(' '))) return ['grid'];
+  if (LEVEL_GRID.test(cleanName) || LEVEL_GRID.test(section)) return ['base'];
   if (BASE_NAME.test(cleanName)) return name.toLowerCase() === 'stair support' ? ['elevation', 'base'] : ['base'];
   const own = nameWords(name);
   const words = new Set([...own, ...nameWords(section)]);
