@@ -2153,11 +2153,15 @@ svg {
 
 .le-palette-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.le-palette-grid li {
+  min-width: 0;
 }
 
 .le-palette-grid button {
@@ -2184,7 +2188,9 @@ svg {
 
 .le-palette-grid img,
 .le-palette-grid .le-thumb-empty {
+  display: block;
   width: 100%;
+  min-width: 0;
   height: auto;
   aspect-ratio: 1;
   border-radius: 0;
