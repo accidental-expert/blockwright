@@ -262,7 +262,6 @@
     </section>
 
     <section class="merge-editor">
-      <button class="close" type="button" onclick={onclose} aria-label="Close">×</button>
       {#if onswitch}
         <div class="mode-tabs" role="tablist" aria-label="Tool">
           <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('kitbash')}>Kitbash</button>
@@ -376,6 +375,7 @@
     </section>
 
     <section class="merge-result">
+      <button class="close" type="button" onclick={onclose} aria-label="Close">×</button>
       <div class="viewer-stage merge-stage">
         <div class="viewer-canvas" bind:this={viewerElement}></div>
         {#if building}

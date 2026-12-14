@@ -992,10 +992,11 @@ svg {
   overflow-y: auto;
 }
 
-.merge-editor .close {
+.merge-result > .close {
   position: absolute;
   top: 1rem;
   right: 1rem;
+  z-index: 2; /* over the 3D view */
 }
 
 .merge-editor h2 {
@@ -1114,6 +1115,7 @@ svg {
 }
 
 .merge-result {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
@@ -2915,7 +2917,6 @@ svg {
 .mode-tabs {
   display: inline-flex;
   align-self: flex-start;
-  max-width: calc(100% - 3rem); /* clear of the close button */
   gap: 0.25rem;
   margin-bottom: 0.4rem;
   padding: 0.2rem;
