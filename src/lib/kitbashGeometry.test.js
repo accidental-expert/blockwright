@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BASE_TOP_Z, CELL_SIZE } from './blockDimensions.js';
-import { SINK_MM, alignedBlock, buildKitbash, footprintHull, hullOverhang, overhang, partShape, placedPart, plainBaseSoup, restingHeight, sizeOf, surfaceHeight } from './kitbashGeometry.js';
+import { SINK_MM, alignedBlock, blockPlacement, buildKitbash, footprintHull, hullOverhang, overhang, partShape, placedPart, plainBaseSoup, restingHeight, sizeOf, surfaceHeight } from './kitbashGeometry.js';
 import { loadWasm, plainBox, syntheticBlock } from './mergeFixtures.js';
 import { toManifold } from './mergeGeometry.js';
 
@@ -142,5 +142,22 @@ describe('footprintHull and hullOverhang', () => {
     expect(hull.length).toBe(8);
     const place = { turn: 30, x: 5, y: -3, z: 0 };
     expect(hullOverhang({ kind: 'plain', cols: 1, rows: 1 }, hull, place)).toBeCloseTo(overhang({ kind: 'plain', cols: 1, rows: 1 }, placedPart(shape, place)), 4);
+  });
+});
+
+describe('blockPlacement', () => {
+  it('stands a block at its grid height and cuts its plug off', async () => {
+    const wall = await syntheticBlock({ plugExtension: 6.75 });
+    const place = blockPlacement(wall);
+    expect(place.trimBelow).toBe(BASE_TOP_Z);
+    expect(place.z).toBeCloseTo(-6.75, 1);
+    const result = buildKitbash(wasm, { kind: 'plain', cols: 1, rows: 1, top: 18.5 }, [{ label: 'wall', triangles: wall, scale: 1, tipX: 0, tipY: 0, turn: 0, ...place }]);
+    const zs = result.triangles.filter((_, i) => i % 3 === 2);
+    // Nothing below the base's own bottom.
+    expect(Math.min(...zs)).toBeGreaterThan(-0.01);
+  });
+
+  it('is null for a mesh without a plug', () => {
+    expect(blockPlacement(box(10, 10, 10))).toBeNull();
   });
 });

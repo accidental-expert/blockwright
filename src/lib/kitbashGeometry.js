@@ -8,6 +8,8 @@
 //   turn         degrees about the vertical axis
 //   x, y         where the part's middle stands, in mm from the middle of the base
 //   z            height of the part's lowest point, in mm
+//   trimBelow    optional: everything of the part below this height is cut away (a catalog
+//                block's own plug, since the base has one; see blockPlacement)
 // The scale and tips are applied first, then the part is centred over x, y = 0
 // with its lowest point at z = 0 (partShape), then turned and moved.
 //
@@ -185,7 +187,13 @@ export function buildKitbash(wasm, base, parts, onProgress = () => {}) {
       onProgress(`Placing ${label}`);
       const placed = placedPart(partShape(part.triangles, part), part);
       try {
-        solids.push(toManifold(wasm, placed, label));
+        let solid = toManifold(wasm, placed, label);
+        if (part.trimBelow != null) {
+          const trimmed = solid.trimByPlane([0, 0, 1], part.trimBelow);
+          solid.delete();
+          solid = trimmed;
+        }
+        solids.push(solid);
         joined.push(label);
       } catch {
         loose.push(label);
@@ -329,4 +337,32 @@ export function hullOverhang(base, hull, { turn = 0, x = 0, y = 0 }) {
     worst = Math.max(worst, Math.abs(px) - half.x, Math.abs(py) - half.y);
   }
   return worst;
+}
+
+// Where a Dungeon Blocks block goes when it is added as a part: at the height it has on
+// a grid (its skirt lined up with the base's), with its plug over the middle of the base.
+// Its own plug is then cut away at the top of the base's skirt (trimBelow), so a wall's
+// longer plug does not poke out under the base.
+// Returns { x, y, z, trimBelow }, or null when the mesh has no plug and skirt.
+export function blockPlacement(triangles) {
+  let m;
+  try {
+    m = measureBlock(triangles);
+  } catch {
+    return null;
+  }
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < triangles.length; i += 3) {
+    if (triangles[i] < minX) minX = triangles[i];
+    if (triangles[i] > maxX) maxX = triangles[i];
+    if (triangles[i + 1] < minY) minY = triangles[i + 1];
+    if (triangles[i + 1] > maxY) maxY = triangles[i + 1];
+  }
+  const round = (v) => Math.round(v * 100) / 100;
+  return {
+    x: round((minX + maxX) / 2 - m.centerX),
+    y: round((minY + maxY) / 2 - m.centerY),
+    z: round(m.zMin + BASE_SKIRT_MID_Z - m.skirtMidZ),
+    trimBelow: BASE_TOP_Z
+  };
 }

@@ -19,6 +19,7 @@ const CLICK_SLOP_PX = 5;
 export function createKitbashScene(element, { onpick = () => {}, ondrag = () => {}, ondragend = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.localClippingEnabled = true; // a catalog block's plug is cut off (trimBelow)
   element.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -78,6 +79,20 @@ export function createKitbashScene(element, { onpick = () => {}, ondrag = () => 
     front.position.set(0, geometry.boundingBox.min.y - 6, 1.5);
   }
 
+  // The material with everything below `z` cut away, one per material and height.
+  const trimmedMaterials = new Map();
+  function trimmed(material, z) {
+    const key = `${material.uuid}/${z}`;
+    let out = trimmedMaterials.get(key);
+    if (!out) {
+      out = material.clone();
+      out.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z)];
+      out.side = THREE.DoubleSide;
+      trimmedMaterials.set(key, out);
+    }
+    return out;
+  }
+
   function update(parts, selected) {
     const used = new Set();
     partGroup.clear();
@@ -85,7 +100,7 @@ export function createKitbashScene(element, { onpick = () => {}, ondrag = () => 
       const geometry = geometryFor(part.shape);
       used.add(geometry);
       const material = index === selected ? selectedMaterial : part.warn ? warnMaterial : partMaterial;
-      const mesh = new THREE.Mesh(geometry, material);
+      const mesh = new THREE.Mesh(geometry, part.trimBelow != null ? trimmed(material, part.trimBelow) : material);
       mesh.position.set(part.x, part.y, part.z);
       mesh.rotation.z = (part.turn * Math.PI) / 180;
       mesh.userData.index = index;
@@ -123,7 +138,11 @@ export function createKitbashScene(element, { onpick = () => {}, ondrag = () => 
     if (event.button !== 0) return;
     pressed = { x: event.clientX, y: event.clientY };
     rayAt(event);
-    const hit = raycaster.intersectObjects(partGroup.children, false)[0];
+    // A part's cut-off plug is not drawn, so a click there is not on the part.
+    const hit = raycaster.intersectObjects(partGroup.children, false).find((h) => {
+      const trim = h.object.material.clippingPlanes?.[0];
+      return !trim || trim.distanceToPoint(h.point) >= 0;
+    });
     if (!hit) return;
     const mesh = hit.object;
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -hit.point.z);
@@ -188,7 +207,7 @@ export function createKitbashScene(element, { onpick = () => {}, ondrag = () => 
       controls.dispose();
       baseMesh?.geometry.dispose();
       for (const geometry of live) geometry.dispose();
-      for (const material of [baseMaterial, partMaterial, selectedMaterial, warnMaterial]) material.dispose();
+      for (const material of [baseMaterial, partMaterial, selectedMaterial, warnMaterial, ...trimmedMaterials.values()]) material.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     }

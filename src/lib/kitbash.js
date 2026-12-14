@@ -33,7 +33,7 @@ export function runKitbash(base, parts, name, onPhase = () => {}) {
   const requestId = nextRequestId++;
   // Plain copies: Svelte state cannot be posted, and the page keeps its own meshes.
   const plainBase = base.kind === 'block' ? { kind: 'block', turns: base.turns, triangles: base.triangles.slice().buffer } : { kind: 'plain', cols: base.cols, rows: base.rows, top: base.top };
-  const plainParts = parts.map((part) => ({ label: part.label, scale: part.scale, tipX: part.tipX, tipY: part.tipY, turn: part.turn, x: part.x, y: part.y, z: part.z, triangles: part.triangles.slice().buffer }));
+  const plainParts = parts.map((part) => ({ label: part.label, scale: part.scale, tipX: part.tipX, tipY: part.tipY, turn: part.turn, x: part.x, y: part.y, z: part.z, trimBelow: part.trimBelow ?? null, triangles: part.triangles.slice().buffer }));
   return new Promise((resolve, reject) => {
     pending.set(requestId, { resolve, reject, onPhase });
     worker.postMessage({ requestId, base: plainBase, parts: plainParts, name });

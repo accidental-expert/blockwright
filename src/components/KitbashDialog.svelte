@@ -12,6 +12,7 @@
     MAX_TOP_MM,
     MIN_TOP_MM,
     alignedBlock,
+    blockPlacement,
     baseHalfSize,
     footprintHull,
     hullOverhang,
@@ -36,7 +37,7 @@
   // What the page holds; kept for the session when the page closes (see kitbashSession.js).
   const start = kept();
   let name = $state(start?.name ?? '');
-  let base = $state(start?.base ?? { kind: 'plain', cols: 1, rows: 1, top: 16, plug: 'cells' });
+  let base = $state(start?.base ?? { kind: 'plain', cols: 1, rows: 1, top: 18.5, plug: 'cells' });
   let baseBlock = $state.raw(start?.baseBlock ?? null); // { id, label, triangles } for a catalog base
   let parts = $state(start?.parts ?? []);
   let selected = $state(null);
@@ -62,7 +63,7 @@
   const shapes = new Map(); // `${key}/${scale}/${tipX}/${tipY}` -> { shape, hull, size }
 
   // A part as plain data, for the worker and for keeping between visits.
-  const plainPart = (p) => ({ key: p.key, label: p.label, triangles: p.triangles, scale: p.scale, tipX: p.tipX, tipY: p.tipY, turn: p.turn, x: p.x, y: p.y, z: p.z, stick: p.stick });
+  const plainPart = (p) => ({ key: p.key, label: p.label, triangles: p.triangles, scale: p.scale, tipX: p.tipX, tipY: p.tipY, turn: p.turn, x: p.x, y: p.y, z: p.z, stick: p.stick, trimBelow: p.trimBelow ?? null, blockZ: p.blockZ ?? null });
 
   function shapeOf(part) {
     const id = `${part.key}/${part.scale}/${part.tipX}/${part.tipY}`;
@@ -79,7 +80,7 @@
   // The base as drawn and as the surface parts stand on.
   const baseTriangles = $derived.by(() => {
     if (base.kind === 'block' && baseBlock) return alignedBlock(baseBlock.triangles, base.turns ?? 0);
-    return plainBaseSoup(base.kind === 'plain' ? base : { cols: 1, rows: 1, top: 16, plug: 'cells' }, BASE_PROFILE);
+    return plainBaseSoup(base.kind === 'plain' ? base : { cols: 1, rows: 1, top: 18.5, plug: 'cells' }, BASE_PROFILE);
   });
   const baseSpec = $derived(
     base.kind === 'block' && baseBlock ? { kind: 'block' } : { kind: 'plain', cols: base.cols ?? 1, rows: base.rows ?? 1, top: base.top ?? 16, plug: base.plug ?? 'cells' }
@@ -88,6 +89,11 @@
   // A part sitting on the base when "Keep on the base" is on.
   function settle(part) {
     if (!part.stick) return;
+    // A catalog block stands at its grid height, like it does next to the base on a grid.
+    if (part.blockZ != null && part.scale === 1 && !part.tipX && !part.tipY) {
+      part.z = part.blockZ;
+      return;
+    }
     part.z = Math.round(restingHeight(baseSpec, baseTriangles, shapeOf(part).shape, part).z * 10) / 10;
   }
 
@@ -213,8 +219,16 @@
   });
 
   // Adds a part from a triangle soup, sized to fit the base when it is too big or tiny, and set on it.
-  function addPart(label, triangles) {
-    const part = { key: nextKey++, label, triangles, scale: 1, tipX: 0, tipY: 0, turn: 0, x: 0, y: 0, z: 0, stick: true };
+  // `place` is a catalog block's grid placement (see blockPlacement): it then keeps its size.
+  function addPart(label, triangles, place = null) {
+    const part = { key: nextKey++, label, triangles, scale: 1, tipX: 0, tipY: 0, turn: 0, x: 0, y: 0, z: 0, stick: true, trimBelow: null, blockZ: null };
+    if (place) {
+      Object.assign(part, { x: place.x, y: place.y, z: place.z, blockZ: place.z, trimBelow: place.trimBelow });
+      parts.push(part);
+      selected = parts.length - 1;
+      message = `Added ${label} at its height on the grid. Its own plug is cut off, since the base has one.`;
+      return;
+    }
     const { size } = shapeOf(part);
     const half = baseHalfSize(baseSpec);
     const room = Math.min(half.x, half.y) * 2 * 0.8;
@@ -261,7 +275,7 @@
         message = `${label} is the base.`;
         view?.fit();
       } else {
-        addPart(label, triangles);
+        addPart(label, triangles, blockPlacement(triangles));
       }
     } catch (error) {
       message = `${model.name} could not be used: ${error.message}.`;
@@ -270,7 +284,7 @@
   }
 
   function usePlainBase() {
-    base = { kind: 'plain', cols: 1, rows: 1, top: 16, plug: 'cells' };
+    base = { kind: 'plain', cols: 1, rows: 1, top: 18.5, plug: 'cells' };
     for (const part of parts) settle(part);
   }
 
@@ -314,8 +328,11 @@
   // Moves the selected part to the middle of the base, and stands it on the base when it keeps to it.
   function center() {
     if (!chosen) return;
-    chosen.x = 0;
-    chosen.y = 0;
+    // A catalog block is centred on its plug, other parts on their outline.
+    const place = chosen.blockZ != null && !chosen.tipX && !chosen.tipY && chosen.scale === 1 ? blockPlacement(chosen.triangles) : null;
+    const a = (chosen.turn * Math.PI) / 180;
+    chosen.x = place ? Math.round((place.x * Math.cos(a) - place.y * Math.sin(a)) * 100) / 100 : 0;
+    chosen.y = place ? Math.round((place.x * Math.sin(a) + place.y * Math.cos(a)) * 100) / 100 : 0;
     settle(chosen);
   }
 
