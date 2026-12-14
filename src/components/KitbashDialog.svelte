@@ -385,7 +385,21 @@
     event.preventDefault();
   }
 
-  const fileBase = $derived((name.trim() || 'Kitbash').replace(/[\\/:*?"<>|]+/g, ' ').trim());
+  // Without a typed name, the block is named after what it is made of, such as
+  // "UD-001 Wall + Barrel" (catalog codes are dropped from parts after the first).
+  const autoName = $derived.by(() => {
+    const labels = [...(base.kind === 'block' && baseBlock ? [baseBlock.label] : []), ...parts.map((part) => part.label)];
+    if (labels.length === 0) return 'Kitbash';
+    const shown = labels.map((label, i) => (i === 0 ? label : label.replace(/^[A-Z0-9]+-[\w.]+ /, '')));
+    let out = shown[0];
+    for (let i = 1; i < shown.length; i++) {
+      const next = `${out} + ${shown[i]}`;
+      if (next.length > 70) return `${out} + ${shown.length - i} more`;
+      out = next;
+    }
+    return out;
+  });
+  const fileBase = $derived((name.trim() || autoName).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Kitbash');
 
   async function build() {
     building = true;
@@ -482,10 +496,6 @@
       <h2 id="kitbash-title" class="visually-hidden">Kitbash</h2>
       <p class="muted">Set STL parts on a base and join them into one block to print.</p>
 
-      <label class="generator-field">
-        <span>Name</span>
-        <input type="text" bind:value={name} placeholder="Kitbash" maxlength="100" />
-      </label>
 
       <fieldset class="merge-base">
         <legend>Base</legend>
@@ -616,13 +626,17 @@
           <button class="button ghost small" type="button" onclick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Shift+Z or Ctrl+Y)">Redo</button>
           <button class="button ghost small" type="button" onclick={() => view?.fit()}>Fit the view</button>
         </div>
+        <label class="generator-field">
+          <span>Name <span class="hint">for the file and the catalog</span></span>
+          <input type="text" bind:value={name} placeholder={autoName} maxlength="100" oninput={() => saveState.status !== 'saving' && (saveState = { status: 'idle', message: '' })} />
+        </label>
         <button class={['button wide', { ghost: current }]} type="button" onclick={build} disabled={building || parts.length === 0}>
           {building ? 'Building…' : 'Build the block'}
         </button>
         {#if current}
           <dl class="facts">
             <dt>File</dt>
-            <dd class="file-name">{current.fileName} · {formatBytes(current.bytes)}</dd>
+            <dd class="file-name">{fileBase}.stl · {formatBytes(current.bytes)}</dd>
           </dl>
           {#if current.loose.length > 0}
             <p class="muted small">
@@ -632,7 +646,7 @@
               usually print that fine; check the block in your slicer.
             </p>
           {/if}
-          <a class="button wide" href={current.url} download={current.fileName}>Download the block</a>
+          <a class="button wide" href={current.url} download={`${fileBase}.stl`}>Download the block</a>
           {#if hasServer}
             <button class="button ghost wide" type="button" onclick={() => save(false)} disabled={saveState.status === 'saving' || saveState.status === 'saved'}>
               {saveState.status === 'saving' ? 'Saving…' : 'Save to Custom Blocks'}
