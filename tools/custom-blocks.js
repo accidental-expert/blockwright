@@ -48,7 +48,11 @@ export function saveCustomBlock(stlFolder, name, stl, { replace = false } = {}) 
 // app passes Electron's shell.trashItem instead, which works on every system.
 export function trashWithGio(path) {
   return new Promise((resolvePromise) => {
-    execFile('gio', ['trash', path], (error) => resolvePromise(error ? { ok: false, message: `It could not be moved to the trash (${error.message}).` } : { ok: true }));
+    // Without the library paths an AppImage sets, so gio loads the system's own libraries.
+    const env = { ...process.env };
+    delete env.LD_LIBRARY_PATH;
+    delete env.LD_PRELOAD;
+    execFile('gio', ['trash', path], { env }, (error) => resolvePromise(error ? { ok: false, message: `It could not be moved to the trash (${error.message}).` } : { ok: true }));
   });
 }
 

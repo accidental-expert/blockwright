@@ -15,6 +15,7 @@
 import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron';
 import { existsSync } from 'node:fs';
 import { defaultConfigPath, loadConfig } from '../tools/config.js';
+import { trashWithGio } from '../tools/custom-blocks.js';
 import { createLibraryRunner } from '../tools/library-runner.js';
 import { readStatus } from '../tools/local-api.js';
 import { startServer } from '../tools/serve.js';
@@ -35,11 +36,17 @@ async function reveal(path) {
 }
 
 // Moves a file to the system trash (a deleted custom block), on every system.
+// On KDE, Electron uses KDE's trash, which refuses some cloud drives (pCloud:
+// "A trash folder could not be found or created for this location"), where gio works.
 async function trash(path) {
   try {
     await shell.trashItem(path);
     return { ok: true };
   } catch (error) {
+    if (process.platform === 'linux') {
+      const fallback = await trashWithGio(path);
+      if (fallback.ok) return fallback;
+    }
     return { ok: false, message: `It could not be moved to the trash (${error.message}).` };
   }
 }
