@@ -77,7 +77,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body.no-scroll {
+body.no-scroll,
+/* Any full-screen view or dialog (map builder, review, queue...) keeps the
+   catalog underneath from scrolling, so only one scroll bar shows. */
+body:has([aria-modal='true']) {
   overflow: hidden;
 }
 
