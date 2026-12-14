@@ -98,9 +98,41 @@ describe('purposesFor', () => {
     expect(purposesFor('Throne', 'Grounds')).toEqual(['floor', 'furniture']);
   });
 
-  it('marks every basics file as a base', () => {
-    expect(purposesFor('Grid 4x4', '', 'BASE')).toEqual(['base']);
+  it('keeps grids apart from keys, locks and borders', () => {
+    expect(purposesFor('Grid 4x4', '', 'BASE')).toEqual(['grid']);
+    expect(purposesFor('XL Lock Grid', '', 'BASE')).toEqual(['grid']);
+    expect(purposesFor('Wood Level Grid 2X3', 'Level Grids', 'MT1')).toEqual(['grid']);
+    expect(purposesFor('Key', '', 'BASE')).toEqual(['base']);
     expect(purposesFor('Stair Support', '', 'BASE')).toEqual(['elevation', 'base']);
+    expect(purposesFor('Lock Border Angle', '', 'BASE')).toEqual(['base']);
+  });
+
+  it('does not count a block made to take a key as a key', () => {
+    expect(purposesFor('Column Key', '', 'DE1', 99)).toEqual(['decor']);
+    expect(purposesFor('Tall Angle Key', '', 'ET', 90)).toEqual(['wall']);
+  });
+
+  it('treats a grate named Grid as a floor', () => {
+    expect(purposesFor('Ground Grid', '', 'UD', 26.9)).toEqual(['floor']);
+    expect(purposesFor('Grid', '', 'PS', 30.9, '123')).toEqual(['floor']);
+  });
+
+  it('makes a wall from a shape word only on a tall piece', () => {
+    expect(purposesFor('Lava Angle Corner 1', '', 'DE1', 18.9)).toEqual(['water']);
+    expect(purposesFor('Path End', '', 'MT1', 19.6)).toEqual(['floor']);
+    expect(purposesFor('Angle', '', 'UD', 49.6)).toEqual(['wall']);
+    expect(purposesFor('Roof Angle', '', 'MT1', 99.5)).toEqual(['roof']);
+    expect(purposesFor('Stair Angle', '', 'UD', 49.4)).toEqual(['elevation']);
+  });
+
+  it('calls a flat piece nothing else names a floor', () => {
+    expect(purposesFor('Stars 1', '', 'IS', 12.9)).toEqual(['floor']);
+    expect(purposesFor('Pentacle', '', 'DE1', 28.1)).toEqual(['decor']);
+  });
+
+  it('splits joined names', () => {
+    expect(purposesFor('CurvedWall_2x2_V2', '', 'CUSTOM', 49.3)).toEqual(['wall']);
+    expect(purposesFor('DB_XL_Grid_Magnets', '', 'CUSTOM', 10)).toEqual(['grid']);
   });
 
   it('falls back to "other"', () => {

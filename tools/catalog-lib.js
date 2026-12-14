@@ -112,29 +112,55 @@ function isBinaryStl(buffer) {
 }
 
 // Purposes describe what a block is used for when building a map.
-// A block gets every purpose whose words appear in its name or section.
+// A block gets every purpose whose words appear in its name or section,
+// then the rules in purposesFor correct what single words get wrong.
 // Order matters only for display.
 export const PURPOSES = [
-  { id: 'floor', label: 'Floors & ground', words: ['ground', 'pavement', 'path', 'sidewalk', 'road', 'dirt', 'sand', 'floor', 'tile', 'grounds', 'grass', 'manhole', 'plank', 'crater'] },
-  { id: 'wall', label: 'Walls', words: ['wall', 'walls', 'angle', 'corner', 'corridor', 'end', 'diagonal', 'rampart', 'buttress', 'u-shaped', 't-shaped'] },
-  { id: 'opening', label: 'Doors, windows & arches', words: ['door', 'doors', 'window', 'arch', 'gate', 'portcullis', 'drawbridge', 'opened', 'closed', 'entrance'] },
-  { id: 'elevation', label: 'Stairs, levels & bridges', words: ['stairs', 'stair', 'ladder', 'level', 'levels', 'bridge', 'balcony', 'ramp', 'scaffolding', 'platform', 'railway', 'up', 'down'] },
+  { id: 'floor', label: 'Floors & ground', words: ['ground', 'pavement', 'paved', 'path', 'sidewalk', 'road', 'dirt', 'sand', 'floor', 'tile', 'grounds', 'manhole', 'plank', 'crater', 'flagstone', 'railway', 'rails', 'space', 'stars', 'dock'] },
+  { id: 'wall', label: 'Walls', words: ['wall', 'walls', 'angle', 'corner', 'corridor', 'end', 'diagonal', 'rampart', 'buttress', 'u-shaped', 't-shaped', 'palisade', 'hull', 'prison', 'cell', 'tunnel', 'fences', 'fence'] },
+  { id: 'opening', label: 'Doors, windows & arches', words: ['door', 'doors', 'window', 'arch', 'gate', 'portcullis', 'drawbridge', 'entrance', 'passage'] },
+  { id: 'elevation', label: 'Stairs, levels & bridges', words: ['stairs', 'stair', 'ladder', 'level', 'levels', 'bridge', 'balcony', 'ramp', 'scaffolding', 'platform', 'gangplank', 'catwalk'] },
   { id: 'roof', label: 'Roofs & shelters', words: ['roof', 'roofed', 'shelter', 'gazebo', 'pyramid', 'chimney'] },
-  { id: 'water', label: 'Water', words: ['water', 'river', 'fountain', 'well', 'sink', 'lily', 'lake', 'waterfall'] },
+  { id: 'water', label: 'Water & lava', words: ['water', 'river', 'fountain', 'well', 'lily', 'lake', 'waterfall', 'lava', 'lavafall', 'cistern', 'dock', 'swamp'] },
   { id: 'light', label: 'Light & fire', words: ['torch', 'light', 'lit', 'unlit', 'brazier', 'fire', 'chandelier', 'candle', 'candles', 'lantern', 'fireplace', 'extinguished', 'lamp'] },
-  { id: 'furniture', label: 'Furniture & props', words: ['barrel', 'barrels', 'crate', 'crates', 'table', 'chair', 'bed', 'wardrobe', 'library', 'librairy', 'shelf', 'shelves', 'bar', 'coffin', 'sarcophagus', 'throne', 'telescope', 'market', 'wagon', 'cart', 'screen', 'box', 'bench', 'anvil', 'cauldron', 'potions', 'food', 'breads', 'spices', 'altar', 'cage', 'cell', 'prison', 'torture', 'crane', 'sign', 'bucket', 'desk', 'stool', 'stools', 'chairs', 'bath', 'bookstand', 'books', 'pottery', 'buffet', 'autel', 'grindstone', 'forge', 'hay', 'tunnel'] },
-  { id: 'siege', label: 'Siege & weapons', words: ['crossbow', 'catapult', 'ballista', 'target', 'weapons', 'gallows', 'ramparts', 'arrows', 'balls', 'ball'] },
-  { id: 'nature', label: 'Nature', words: ['tree', 'trees', 'mushroom', 'mushrooms', 'rock', 'rocks', 'flower', 'flowers', 'plant', 'plants', 'leaves', 'bush', 'trunk', 'poplar', 'crystal', 'crystals', 'cave', 'snake', 'boar', 'grass', 'pine', 'pines', 'cactus', 'dolmens', 'crater'] },
-  { id: 'treasure', label: 'Treasure & traps', words: ['treasure', 'trap', 'gold', 'chest', 'spikes', 'spike', 'hole', 'lever'] },
-  { id: 'remains', label: 'Bones & remains', words: ['bones', 'bone', 'skull', 'skulls', 'skeleton', 'mummy', 'tentacles', 'monster'] },
-  { id: 'ruins', label: 'Ruins & damage', words: ['ruin', 'ruins', 'ruined', 'broken', 'damaged', 'collapsed', 'rubble'] },
-  { id: 'decor', label: 'Statues & decoration', words: ['statue', 'column', 'obelisk', 'sphinx', 'anubis', 'symbols', 'glyph', 'shield', 'banner', 'flag', 'scepter', 'horus', 'pharaoh', 'eye', 'pattern', 'magic', 'idol', 'pillar', 'dwarven', 'dwarf', 'carved', 'stones', 'dolmens'] },
-  { id: 'base', label: 'Bases, grids & keys', words: ['grid', 'grids', 'border', 'key', 'adaptor', 'lock', 'support', 'base', 'plainbaselow'] }
+  { id: 'furniture', label: 'Furniture & props', words: ['barrel', 'barrels', 'crate', 'crates', 'table', 'chair', 'bed', 'wardrobe', 'library', 'librairy', 'shelf', 'shelves', 'bar', 'coffin', 'sarcophagus', 'throne', 'telescope', 'market', 'cart', 'screen', 'box', 'boxes', 'bags', 'bin', 'bench', 'anvil', 'cauldron', 'potions', 'food', 'breads', 'spices', 'altar', 'cage', 'torture', 'crane', 'sign', 'bucket', 'desk', 'stool', 'stools', 'chairs', 'bath', 'sink', 'bookstand', 'book', 'books', 'pottery', 'vase', 'buffet', 'autel', 'grindstone', 'forge', 'hay', 'lockers', 'mirror', 'clock'] },
+  { id: 'vehicle', label: 'Ships, vehicles & machines', words: ['hull', 'sail', 'mast', 'rope', 'helm', 'wheel', 'cabestan', 'bell', 'figurehead', 'gangplank', 'cannon', 'boat', 'wing', 'spaceship', 'wagon', 'machine', 'reactor', 'computer', 'teleporter', 'pilot', 'antenna', 'mecha', 'garage'] },
+  { id: 'siege', label: 'Siege & weapons', words: ['crossbow', 'catapult', 'ballista', 'target', 'weapons', 'gallows', 'ramparts', 'arrows', 'balls', 'ball', 'cannon', 'gun'] },
+  { id: 'nature', label: 'Nature', words: ['tree', 'trees', 'mushroom', 'mushrooms', 'rock', 'rocks', 'flower', 'flowers', 'plant', 'plants', 'leaves', 'bush', 'trunk', 'poplar', 'crystal', 'crystals', 'cave', 'snake', 'boar', 'pine', 'pines', 'cactus', 'crater', 'grass', 'asteroid', 'crocodil', 'crocodile', 'stalagmite'] },
+  { id: 'treasure', label: 'Treasure & traps', words: ['treasure', 'trap', 'gold', 'chest', 'spikes', 'spike', 'lever'] },
+  { id: 'remains', label: 'Tombs, bones & remains', words: ['bones', 'bone', 'skull', 'skulls', 'skeleton', 'mummy', 'tentacles', 'monster', 'tomb', 'mausoleum', 'grave'] },
+  { id: 'ruins', label: 'Ruins & damage', words: ['ruin', 'ruins', 'ruined', 'broken', 'damaged', 'collapsed', 'rubble', 'wrecked'] },
+  { id: 'decor', label: 'Statues & decoration', words: ['statue', 'column', 'obelisk', 'sphinx', 'anubis', 'symbols', 'symbol', 'glyph', 'shield', 'banner', 'flag', 'scepter', 'horus', 'pharaoh', 'magic', 'idol', 'pillar', 'dwarven', 'dwarf', 'carved', 'dolmens', 'dragon', 'dragonborn', 'pentacle', 'figurehead'] },
+  { id: 'grid', label: 'Grids', words: [] },
+  { id: 'base', label: 'Keys, locks & borders', words: [] }
 ];
 
+// Shape words describe how a piece is cut, not what it is: a "Lava Angle" or
+// a "Path End" is a floor. They make a wall only when the piece stands taller
+// than a floor tile and nothing else says what it is.
+const SHAPE_WORDS = new Set(['angle', 'corner', 'corridor', 'end', 'diagonal', 'u-shaped', 't-shaped']);
+const NOT_WALL_WORDS = new Set(['roof', 'stair', 'stairs', 'ladder', 'balcony', 'bridge', 'railway', 'platform', 'level']);
+// Ground tiles measure 16-25 mm, walls 42 mm and up.
+const FLAT_MM = 30;
+
+// Blocks the words get wrong, by file code.
+const PURPOSE_OVERRIDES = new Map([
+  ['PS-123', ['floor']], // Grid: a deck grating
+  ['PS-124', ['floor', 'opening']] // Grid Opened: an open deck hatch
+]);
+
+// Grids: the base grids blocks stand in, the XL adaptors and the level grids that raise a floor.
+// "Ground Grid" and "Grid Opened" are floor grates, not grids.
+const GRID_NAME = /\blevel grids?\b|^(xl )?(lock )?grid( \d+x\d+| without lock)$|^xl lock grid$|\bgrid adaptor\b|\bmagnets?\b/i;
+// Keys, locks and borders: the connector pieces. "Column Key" is a column made to take a key, so not one.
+const BASE_NAME = /^(key|level key|small lock|stair support|border( angle| straight line)?|lock border( angle)?)$/i;
+
 // Splits a name into lowercase words. Hyphenated shapes such as "U-Shaped" stay whole.
+// Joined names such as "CurvedWall_2x2" or "MyWall1" are split at capitals and numbers.
 export function nameWords(text) {
   return text
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([a-zA-Z])(\d)/g, '$1 $2')
     .toLowerCase()
     .split(/[^a-z0-9-]+/)
     .map((word) => word.replace(/^-+|-+$/g, ''))
@@ -142,11 +168,32 @@ export function nameWords(text) {
 }
 
 // Returns the purpose ids for a block, in PURPOSES order. Every block gets at least one.
-export function purposesFor(name, section = '', set = '') {
-  const words = new Set([...nameWords(name), ...nameWords(section)]);
-  const found = PURPOSES.filter((purpose) => purpose.words.some((word) => words.has(word))).map((purpose) => purpose.id);
-  if (set === BASICS.code && !found.includes('base')) found.push('base');
-  return found.length > 0 ? found : ['other'];
+// heightMm is the measured height, when known.
+export function purposesFor(name, section = '', set = '', heightMm = null, number = null) {
+  const override = PURPOSE_OVERRIDES.get(`${set}-${number}`);
+  if (override) return [...override];
+  const cleanName = name.replace(/[_]+/g, ' ').trim();
+  if (GRID_NAME.test(cleanName) || /\blevel grids?\b/i.test(section)) return ['grid'];
+  if (BASE_NAME.test(cleanName)) return name.toLowerCase() === 'stair support' ? ['elevation', 'base'] : ['base'];
+  const own = nameWords(name);
+  const words = new Set([...own, ...nameWords(section)]);
+  const flat = heightMm != null && heightMm <= FLAT_MM;
+  const found = new Set(PURPOSES.filter((purpose) => purpose.words.some((word) => words.has(word))).map((purpose) => purpose.id));
+
+  // A shape word makes a wall only on a piece taller than a floor tile that is not a roof, stair, path...
+  const wallWords = PURPOSES.find((purpose) => purpose.id === 'wall').words.filter((word) => !SHAPE_WORDS.has(word));
+  const namedWall = wallWords.some((word) => words.has(word));
+  const shapedWall = own.some((word) => SHAPE_WORDS.has(word)) && !flat && !own.some((word) => NOT_WALL_WORDS.has(word));
+  if (flat || (!namedWall && !shapedWall)) found.delete('wall');
+  // Grass is a floor when flat and a plant when it stands up.
+  if (flat && words.has('grass') && !own.some((word) => PURPOSES.find((purpose) => purpose.id === 'nature').words.includes(word) && word !== 'grass')) found.delete('nature');
+  // A "Door Bar" is a door, not a bar counter.
+  if (words.has('bar') && words.has('door')) found.delete('furniture');
+  // A flat piece nothing else names is a floor.
+  if (flat && found.size === 0) found.add('floor');
+  if (set === BASICS.code && found.size === 0) found.add('base');
+  const ordered = PURPOSES.map((purpose) => purpose.id).filter((id) => found.has(id));
+  return ordered.length > 0 ? ordered : ['other'];
 }
 
 const TAG_STOP_WORDS = new Set(['nl', 'the', 'of', 'with', 'and', 'a', 'v2', 'x', 'fixed']);

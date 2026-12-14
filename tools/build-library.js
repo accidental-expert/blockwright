@@ -696,7 +696,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       size: file.size,
       height: heightFor(file.size[2]),
       footprint: footprintFor(file.size[0], file.size[1]),
-      purposes: purposesFor(name, section ?? '', setCode),
+      purposes: purposesFor(setCode === CUSTOM.code ? shownName : name, section ?? '', setCode, file.size?.[2], number),
       tags: tagsFor(name),
       picture,
       ...(customPicture ? { customPicture: true } : {}),
