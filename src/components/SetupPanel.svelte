@@ -123,8 +123,8 @@
     </label>
     <p class="setup-note muted">
       {#if otherPlates}
-        <strong>Not recommended.</strong> Print plates normally go to Builds/ in your STL folder, next to your layouts and block notes, so they are kept and backed up along with your STL files.
-        A folder elsewhere is not, unless you back it up yourself. Do not choose a folder inside the organized copies: that folder only holds files Blockwright can make again, and you can delete and rebuild it at any time.
+        <strong>Not recommended.</strong> Print plates normally go to Builds/ in your STL folder, next to your layouts and block notes, so they are kept with your STL files.
+        Do not choose a folder inside the organized copies: that folder only holds files Blockwright can make again.
       {:else}
         Print plates (a 3MF and a plate list) go to Builds/ in your STL folder, next to your layouts and block notes.
       {/if}
