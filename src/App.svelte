@@ -5,6 +5,7 @@
   import GeneratorDialog from './components/GeneratorDialog.svelte';
   import MergeDialog from './components/MergeDialog.svelte';
   import LayoutEditor from './components/LayoutEditor.svelte';
+  import ReviewPage from './components/ReviewPage.svelte';
   import ModelCard from './components/ModelCard.svelte';
   import ModelViewer from './components/ModelViewer.svelte';
   import SetupPanel from './components/SetupPanel.svelte';
@@ -49,6 +50,8 @@
   let mergeOpen = $state(false);
   // `?layout` in the address opens the layout editor, and `?layout=<path>` a layout file, so they can be bookmarked.
   let layoutOpen = $state(new URLSearchParams(location.search).has('layout'));
+  // `?review` opens the review page (picture next to a drawing of each STL).
+  let reviewOpen = $state(new URLSearchParams(location.search).has('review'));
   let filtersOpen = $state(false);
   let visibleCount = $state(PAGE_SIZE);
   let sentinel = $state(null);
@@ -253,6 +256,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg>
         <span>Map builder</span>
       </button>
+      <button class="button ghost grid-button" type="button" onclick={() => (reviewOpen = true)} disabled={!catalog} aria-label="Review the catalog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
+        <span>Review</span>
+      </button>
       <button class="button ghost grid-button" type="button" onclick={() => (mergeOpen = true)} disabled={!catalog} aria-label="Merge blocks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v6H4zM6 14V8h5v6M13 14V5h5v9" /></svg>
         <span>Merge blocks</span>
@@ -362,6 +369,10 @@
 
 {#if layoutOpen && catalog}
   <LayoutEditor {catalog} hasServer={!!local} initialPath={new URLSearchParams(location.search).get('layout') || null} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
+{/if}
+
+{#if reviewOpen && catalog}
+  <ReviewPage {catalog} hasServer={!!local} onclose={() => (reviewOpen = false)} />
 {/if}
 
 {#if mergeOpen && catalog}

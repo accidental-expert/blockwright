@@ -229,3 +229,15 @@ export async function makePlates(title, printer, blocks, skipped) {
 export function revealBuild(path) {
   return reveal({ build: path });
 }
+
+// Saves review marks: changes = [{ id, status: 'ok' | 'wrong' | null, note }].
+// Returns { ok: true, notes } or { ok: false, message }.
+export async function saveReview(changes) {
+  try {
+    const response = await fetch('./api/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ changes }) });
+    const answer = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, notes: answer.notes } : { ok: false, message: answer.message ?? `The review was not saved (HTTP ${response.status}).` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}

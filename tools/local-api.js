@@ -12,6 +12,8 @@
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
 //   POST /api/notes     { id, notes, name, tags } saves a block's notes and tags, and a custom block's name
 //                       (see block-notes.js)
+//   POST /api/review    { changes: [{ id, status: "ok" | "wrong" | null, note }] } saves what the
+//                       review page found (see review-notes.js); answers { notes }
 //   POST /api/reveal    { id } or { layout: path } shows the block's STL, or a layout file,
 //                       in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
@@ -41,6 +43,7 @@ import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerPro
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
+import { MAX_REVIEW_NOTE_LENGTH, setReviewNotes } from './review-notes.js';
 import { revealFile } from './reveal-file.js';
 import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 import { PRINTERS, MARGIN_MM, SLICERS, findProfiles, missingProfilesMessage, safeName, slicerFolder, writePlates } from './plates.js';
@@ -385,6 +388,25 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       } catch (error) {
         return send(response, 500, { message: `The folder was not opened: ${error.message}` });
       }
+    }
+
+    if (path === '/review') {
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, (MAX_REVIEW_NOTE_LENGTH * 4 + 512) * 300));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON, or too long.' });
+      }
+      let result;
+      try {
+        result = setReviewNotes(loadConfig(configPath).libraryFolder, input?.changes);
+      } catch (error) {
+        return send(response, 500, { message: `The review was not saved: ${error.message}` });
+      }
+      return result.ok ? send(response, 200, { notes: result.notes }) : send(response, result.status, { message: result.message });
     }
 
     if (path === '/notes') {

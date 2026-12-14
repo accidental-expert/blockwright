@@ -27,6 +27,8 @@ import { createLibraryResolver } from './library-files.js';
 import { writeFileAtomic } from './pdf-pictures.js';
 
 export const REPORT_NAME = 'catalog-report.json';
+// The review pictures, one per model, named by geometry hash (see render-stl.js).
+export const RENDER_DIR = 'review';
 const CACHE_NAME = join('.cache', 'geometry.json');
 const workerUrl = new URL('./check-worker.js', import.meta.url);
 
@@ -135,8 +137,9 @@ export function findProblems(catalog, geometry = new Map()) {
   return checks;
 }
 
-// Hashes the geometry of every file in `files` ([{ key, path }]) with worker threads.
-async function hashFiles(files, { onProgress = () => {}, concurrency = Math.max(1, Math.min(8, availableParallelism() - 1)) } = {}) {
+// Hashes the geometry of every file in `files` ([{ key, path }]) with worker threads,
+// and draws the review picture of each one into renderDir.
+async function hashFiles(files, renderDir, { onProgress = () => {}, concurrency = Math.max(1, Math.min(8, availableParallelism() - 1)) } = {}) {
   const results = new Map();
   if (files.length === 0) return results;
   // Deal the files out by size so each worker gets a fair share.
@@ -151,7 +154,7 @@ async function hashFiles(files, { onProgress = () => {}, concurrency = Math.max(
     chunks.map(
       (chunk) =>
         new Promise((resolvePromise, reject) => {
-          const worker = new Worker(workerUrl, { workerData: { files: chunk.files.map(({ key, path }) => ({ key, path })) } });
+          const worker = new Worker(workerUrl, { workerData: { files: chunk.files.map(({ key, path }) => ({ key, path })), renderDir } });
           worker.on('message', (message) => {
             if (message.done) return resolvePromise();
             done++;
@@ -189,11 +192,12 @@ export async function checkLibrary(library, { onProgress } = {}) {
       continue;
     }
     const cached = cache[block.file];
-    if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) geometry.set(block.file, cached.geometry);
+    const fresh = cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs && existsSync(join(library, RENDER_DIR, `${cached.geometry}.jpg`));
+    if (fresh) geometry.set(block.file, cached.geometry);
     else toRead.push({ key: block.file, path, bytes: stat.size, mtimeMs: stat.mtimeMs });
   }
 
-  const read = await hashFiles(toRead, { onProgress });
+  const read = await hashFiles(toRead, join(library, RENDER_DIR), { onProgress });
   for (const file of toRead) {
     const result = read.get(file.key);
     if (!result?.geometry) continue;
@@ -205,7 +209,9 @@ export async function checkLibrary(library, { onProgress } = {}) {
 
   const checks = findProblems(catalog, geometry);
   if (unreadable.length) checks.unshift({ id: 'unreadable', title: 'Files that could not be read', about: 'The catalog lists them, but the file is missing.', items: unreadable.map((block) => ({ blocks: [block], detail: block.file })) });
-  const report = { generated: new Date().toISOString(), blocks: versionsToCheck(catalog).length, checks };
+  // The review picture of each block, by block id.
+  const renders = Object.fromEntries(versionsToCheck(catalog).filter((block) => geometry.has(block.file)).map((block) => [block.id, `${RENDER_DIR}/${geometry.get(block.file)}.jpg`]));
+  const report = { generated: new Date().toISOString(), blocks: versionsToCheck(catalog).length, checks, renders };
   writeFileAtomic(join(library, REPORT_NAME), JSON.stringify(report, null, 1));
   return report;
 }
