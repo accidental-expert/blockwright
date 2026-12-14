@@ -119,7 +119,7 @@ export const PURPOSES = [
   { id: 'floor', label: 'Floors & ground', words: ['ground', 'pavement', 'paved', 'path', 'sidewalk', 'road', 'dirt', 'sand', 'floor', 'tile', 'grounds', 'manhole', 'plank', 'crater', 'flagstone', 'railway', 'rails', 'space', 'stars', 'dock'] },
   { id: 'wall', label: 'Walls', words: ['wall', 'walls', 'angle', 'corner', 'corridor', 'end', 'diagonal', 'rampart', 'buttress', 'u-shaped', 't-shaped', 'palisade', 'hull', 'prison', 'cell', 'tunnel', 'fences', 'fence'] },
   { id: 'opening', label: 'Doors, windows & arches', words: ['door', 'doors', 'window', 'arch', 'gate', 'portcullis', 'drawbridge', 'entrance', 'passage'] },
-  { id: 'elevation', label: 'Stairs, levels & bridges', words: ['stairs', 'stair', 'ladder', 'level', 'levels', 'bridge', 'balcony', 'ramp', 'scaffolding', 'platform', 'gangplank', 'catwalk'] },
+  { id: 'elevation', label: 'Stairs, levels & bridges', words: ['stairs', 'stair', 'ladder', 'level', 'levels', 'bridge', 'balcony', 'ramp', 'scaffolding', 'platform', 'gangplank', 'catwalk', 'slope', 'slopes'] },
   { id: 'roof', label: 'Roofs & shelters', words: ['roof', 'roofed', 'shelter', 'gazebo', 'pyramid', 'chimney'] },
   { id: 'water', label: 'Water & lava', words: ['water', 'river', 'fountain', 'well', 'lily', 'lake', 'waterfall', 'lava', 'lavafall', 'cistern', 'dock', 'swamp'] },
   { id: 'light', label: 'Light & fire', words: ['torch', 'light', 'lit', 'unlit', 'brazier', 'fire', 'chandelier', 'candle', 'candles', 'lantern', 'fireplace', 'extinguished', 'lamp'] },

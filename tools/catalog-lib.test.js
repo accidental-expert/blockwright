@@ -131,6 +131,10 @@ describe('purposesFor', () => {
     expect(purposesFor('Pentacle', '', 'DE1', 28.1)).toEqual(['decor']);
   });
 
+  it('puts hillside slopes with levels', () => {
+    expect(purposesFor('Low Slope Exterior', '', 'MN', 60)).toEqual(['elevation']);
+  });
+
   it('splits joined names', () => {
     expect(purposesFor('CurvedWall_2x2_V2', '', 'CUSTOM', 49.3)).toEqual(['wall']);
     expect(purposesFor('DB_XL_Grid_Magnets', '', 'CUSTOM', 10)).toEqual(['grid']);
