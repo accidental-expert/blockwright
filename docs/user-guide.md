@@ -1,0 +1,175 @@
+# Blockwright user guide
+
+How to use each part of Blockwright. To install it, see the [README](../README.md#download).
+
+- [Setting up](#setting-up)
+- [The catalog](#the-catalog)
+- [A block in the viewer](#a-block-in-the-viewer)
+- [Custom blocks](#custom-blocks)
+- [The download queue](#the-download-queue)
+- [The map builder](#the-map-builder)
+- [Print plates](#print-plates)
+- [Kitbash](#kitbash)
+- [Merge blocks](#merge-blocks)
+- [Make a grid](#make-a-grid)
+- [Checking the catalog](#checking-the-catalog)
+- [Where your files go](#where-your-files-go)
+
+## Setting up
+
+The first time Blockwright starts, it asks for your **STL folder**: the folder with the Dungeon Blocks STL files and set PDFs you downloaded.
+
+- Any layout works. Blockwright looks through the folder and every folder inside it, and works out each block's set from its file name.
+- Put the set PDFs anywhere in that folder. The pictures of the blocks are cut from them.
+- Put your own blocks in a folder called **Custom Blocks** directly inside the STL folder (see [Custom blocks](#custom-blocks)).
+
+[How Blockwright finds your files](folder-layout.md) has the details.
+
+**Keep a local copy of the STL files** copies them to a folder on your own disk and works from there. Tick it when your STL folder is on a cloud drive (pCloud, Dropbox, OneDrive) or a network share: reading thousands of files over the network is slow. The copy needs about as much space as the STL folder. It is only a cache: your notes, pictures and custom blocks always stay next to the original files, so the copy can be deleted at any time and is made again at the next start.
+
+**Save print plates in another folder** is for print plates only; by default they go to `Builds/` in your STL folder.
+
+Click **Save and build the library**. The first build reads every file and can take a while, most of all with a local copy of a cloud drive; you can stop it and it continues where it stopped at the next start. Every later start only looks at new or changed files.
+
+To change the folders later, click **Settings** in the catalog.
+
+## The catalog
+
+The catalog shows every block in your STL folder with its picture from the set PDF.
+
+- **Search** by name, code (such as `UD-025`) or set.
+- **Filters** narrow the list by set and by:
+  - **Purpose**: the block's categories, such as Walls, Floors & ground, Doors, windows & arches, Stairs, levels & bridges, Furniture & props, Storage & organizers, Grids, and Bases, keys & borders. Categories come from the block's name and height; a block can be in more than one.
+  - **Height**, **Footprint** (in 35 mm squares) and **Scale** (standard or XL).
+  - **Logo**: "No Logo" (NL) files have no logo on the bottom.
+  - **Picture**: blocks with a PDF picture, a picture you added, or none.
+  - **My tags**: tags you added to blocks.
+- Click a block to open it in the viewer.
+- **Add to queue** on a block puts it in the [download queue](#the-download-queue).
+
+## A block in the viewer
+
+The viewer shows the block in 3D: drag to turn it, scroll to zoom, right-drag to move it.
+
+- **Versions**: an XL block also has a **Classic grid** version, converted to stand on the classic grid. Some sets have alternate versions, such as the Haunted Graveyard non-denominational blocks.
+- **Colorize** paints the block from its picture. When it is done, choose **Plain**, **Full color** or **Filaments**, and **Download painted 3MF** for Orca-based slicers. It takes 15 to 40 seconds.
+- **Picture**: when the set PDF has no picture of a block, **Add picture** uses an image file, **Use this view** uses the 3D view as you have turned it, and pasting an image works too. The picture is saved next to the STL file.
+- **Notes** and **My tags** are yours: print settings, paint schemes, "printed", "boss room". They are saved in a small text file next to the STL.
+- **Show in folder** opens the folder with the block's STL file.
+- **Download STL** saves the file; **Open the set PDF** opens the set's PDF.
+
+## Custom blocks
+
+Blocks in the **Custom Blocks** folder of your STL folder, and blocks you save from [Kitbash](#kitbash), are custom blocks. They work like any other block, with a few extras in the viewer:
+
+- **Name**: show the block under a better name than its file name. The file keeps its name.
+- **Categories**: Blockwright works out categories from the name. Tick categories to choose them yourself; untick them all to go back to the automatic ones.
+- **Delete this custom block…** moves the STL file, its notes and its picture to the system trash, so you can get them back from there.
+
+Every file in the Custom Blocks folder is a custom block, even when its name starts with a set code.
+
+## The download queue
+
+**Add to queue** collects blocks from anywhere in the catalog. Open the queue from the top bar to see them, then **Download zip** to save all their STL files in one zip. The map builder can fill the queue with everything a map needs.
+
+## The map builder
+
+**Map builder** opens a 2D grid for planning a map, with a 3D view beside it.
+
+- **Placing blocks**: find a block in the list (search by name or code, such as `wall` or `MT1-012`), then click the grid to place it.
+- **Tools**:
+
+  | Key | Tool or action |
+  |-----|----------------|
+  | V | Select and move blocks (arrow keys move the selected block) |
+  | B | Place the chosen block |
+  | E | Erase blocks |
+  | R | Turn the block (Shift+R turns the other way) |
+  | Delete | Remove the selected block |
+  | F | Fit the map in both views |
+  | Page Up / Page Down | Go up or down a level |
+  | Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y | Undo / redo |
+  | Ctrl+S | Save |
+
+- **Levels**: **Add level** builds upward. **Show levels below** draws the levels under the one you are editing, faded, and each level can be hidden in both views.
+- **The 3D view**: drag to orbit, right-drag to pan, scroll to zoom. Clicking a block there selects it.
+- **Saving and opening**: **Save** (Ctrl+S) writes the map to `Layouts/` in your STL folder; **Open…** lists your saved maps. **Import file** opens a design saved from dungeonblocksbuilder.com, and **Download** saves the map in that site's format. A few blocks have a different number on that site than in their file name; the block list shows both (see [Builder codes](builder-codes.md)).
+- **The build list** counts every block the map uses. **Queue these STLs** puts them in the download queue, **Copy CSV** copies the list for a spreadsheet, and **Make print plates…** opens [Print plates](#print-plates).
+
+## Print plates
+
+**Make print plates…** in the map builder packs the map's build list onto build plates for your printer and writes a project file to open in the slicer.
+
+1. Choose the printer: **Bambu Lab A1**, **Bambu Lab A1 mini** (Bambu Studio) or **Elegoo Centauri Carbon** (ElegooSlicer).
+2. Blockwright needs the slicer's printer profiles. It finds them in the usual places; if the slicer is installed somewhere else, choose its profile folder.
+3. It writes a 3MF project with every plate, and a plate list, to `Builds/<map name>/` in your STL folder. **Show in folder** opens it.
+
+Reading the STL files takes a minute or two for a big map. Open the 3MF in the slicer, check the plates, and slice.
+
+## Kitbash
+
+**Kitbash** in the top bar sets STL parts on a Dungeon Blocks base and joins them into one block to print.
+
+1. **Choose the base**:
+   - **A plain base with the standard plug**, 1 to 3 squares each way, with the height of its top. For a base bigger than 1x1, choose a 1x1 plug under each square (it fits the 1x1 holes of the classic grid) or one plug under the whole base (for the XL grid).
+   - **A block from the catalog**: choose **Use as the base**, then click a 1x1 block. **Turn the base 90°** turns it.
+2. **Add parts**:
+   - **Add STL files…** adds models from your computer, from any creator. A part far too big or too small for the base is resized to fit; change **Size** if that is wrong.
+   - Click a block in the list to add it as a part. It stands at the height it has on the grid, with its own plug cut away, since the base has one.
+3. **Place them**: drag a part across the base in the 3D view, or use the fields.
+
+   | Key or button | What it does |
+   |---------------|--------------|
+   | Arrow keys | Move the selected part 1 mm (Shift: 5 mm) |
+   | Page Up / Page Down | Raise or lower it |
+   | Q / E | Turn it 15° |
+   | C or **Center** | Move it to the middle of the base |
+   | Delete | Remove it |
+   | Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y | Undo / redo |
+   | **Fit to the base** | Size it to fill the top of the base |
+   | **Tip forward**, **Tip sideways** | Stand up a model that was saved lying down |
+   | **Duplicate** | Add a copy beside it |
+
+   **Keep it standing on the base as it moves** keeps the part on the base's surface, even on rough ground. A part turns red when it hangs past the edge of the base or does not touch it.
+4. **Name** the block, or leave the name empty to name it after its parts, then click **Build the block**.
+5. **Download the block** saves the STL. **Save to Custom Blocks** saves it into your catalog, with categories taken from its parts.
+
+A part whose file has holes cannot be joined; it is added to the file as it is, and the page says which one. Slicers usually print that fine.
+
+## Merge blocks
+
+The **Merge blocks** tab, next to Kitbash, joins 1x1 blocks from the catalog into one bigger piece.
+
+1. Choose a block in the list, then click squares to place it. Press R to turn the selected block, Delete to remove it.
+2. Choose the base: a 1x1 plug under each square, for the classic grid, or one plug under the whole piece, for the XL grid.
+3. Click **Build the piece**, then download it. **Make a matching grid** opens the grid maker at the piece's size.
+
+An empty square gets no base, so a separate block can stand in it.
+
+## Make a grid
+
+**Make a grid** makes a grid of any size to print, with optional holes for 3 mm magnet balls that hold grids together. The message under the fields explains how to fit the magnets, and links to a tool for pushing them in.
+
+## Checking the catalog
+
+After each library update, Blockwright checks the catalog and shows what it found:
+
+- **Different blocks with the same model**: two files that are really the same block, often a publishing mistake. Known ones are listed separately.
+- **Size in the name is not the measured size**, and **"Tall" version not taller than the short one**.
+- **No picture** and **No category**.
+
+The **Review** page goes further: it shows each block's picture from the PDF next to a render of its STL, set by set. Mark each one **Looks right** or **Something's wrong** with a note, or **Mark the rest shown as right** once you have looked over a page. The filters show the blocks not marked yet, those the check flagged, and those you marked wrong.
+
+## Where your files go
+
+Blockwright only reads your STL folder, except for these files it writes there:
+
+| File | Where |
+|------|-------|
+| Notes, tags, names and categories of a block | A `.md` file next to the block's STL |
+| Pictures you add | An image next to the block's STL |
+| Kitbash blocks you save | The `Custom Blocks` folder |
+| Saved maps | `Layouts/` |
+| Print plates | `Builds/`, or the folder you chose |
+
+Everything else (the catalog, the pictures cut from the PDFs, and the local copy) is in Blockwright's library folder, and can be made again from the STL folder at any time.
