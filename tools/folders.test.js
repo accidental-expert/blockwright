@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cloudDrive, folderPlaces, folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
+import { folderPlaces, folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 
 let root;
 
@@ -82,32 +82,11 @@ describe('folderSize', () => {
   it('adds up the STL and PDF files in all subfolders', () => {
     writeFileSync(join(root, 'Set 2', 'c.stl'), '12345');
     writeFileSync(join(root, '.hidden', 'd.stl'), '123');
-    expect(folderSize(root, { mounts: () => [] })).toEqual({ stlFiles: 3, pdfFiles: 1, bytes: 5, cloud: null });
+    expect(folderSize(root)).toEqual({ stlFiles: 3, pdfFiles: 1, bytes: 5 });
   });
 
   it('refuses a folder that does not exist', () => {
     expect(folderSize(join(root, 'gone')).problem).toMatch(/Choose an existing/);
-  });
-});
-
-describe('cloudDrive', () => {
-  it('knows cloud folders by name', () => {
-    expect(cloudDrive('/home/you/pCloudDrive/STLs')).toBe('pCloudDrive');
-    expect(cloudDrive('C:\\Users\\you\\OneDrive - Work\\STLs', { platform: 'win32' })).toBe('OneDrive - Work');
-    expect(cloudDrive('/home/you/Downloads', { platform: 'darwin' })).toBeNull();
-  });
-
-  it('knows network and FUSE mounts on Linux, but not local ones', () => {
-    const mounts = () => [
-      { point: '/', type: 'btrfs' },
-      { point: '/mnt/nas', type: 'cifs' },
-      { point: '/mnt/cloud', type: 'fuse' },
-      { point: '/mnt/cloud/local', type: 'ext4' }
-    ];
-    expect(cloudDrive('/mnt/nas/STLs', { platform: 'linux', mounts })).toBe('a network or cloud drive');
-    expect(cloudDrive('/mnt/cloud/x', { platform: 'linux', mounts })).toBe('a network or cloud drive');
-    expect(cloudDrive('/mnt/cloud/local/x', { platform: 'linux', mounts })).toBeNull();
-    expect(cloudDrive('/mnt/nasty', { platform: 'linux', mounts })).toBeNull();
   });
 });
 

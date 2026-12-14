@@ -27,7 +27,7 @@
 
   // With organize on: how much will be copied, and whether it fits. Asked again
   // half a second after the folders stop changing.
-  let estimate = $state(null); // { stlFiles, pdfFiles, bytes, cloud, freeBytes } or null
+  let estimate = $state(null); // { stlFiles, pdfFiles, bytes, freeBytes } or null
   $effect(() => {
     const from = stlFolder;
     const to = libraryFolder;

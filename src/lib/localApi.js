@@ -68,7 +68,7 @@ async function postJson(url, body) {
 }
 
 // Adds up the STL and PDF files in the STL folder, before organize copies them.
-// Returns { ok: true, body: { stlFiles, pdfFiles, bytes, cloud, freeBytes } } or { ok: false, message }.
+// Returns { ok: true, body: { stlFiles, pdfFiles, bytes, freeBytes } } or { ok: false, message }.
 export function folderSize(path, libraryFolder) {
   return postJson('./api/folder-size', { path, libraryFolder });
 }
