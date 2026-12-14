@@ -126,7 +126,7 @@ export const PURPOSES = [
   { id: 'wall', label: 'Walls', words: ['wall', 'walls', 'angle', 'corner', 'corridor', 'end', 'diagonal', 'rampart', 'buttress', 'u-shaped', 't-shaped', 'palisade', 'hull', 'prison', 'cell', 'tunnel', 'fences', 'fence'] },
   { id: 'opening', label: 'Doors, windows & arches', words: ['door', 'doors', 'window', 'arch', 'gate', 'portcullis', 'drawbridge', 'entrance', 'passage'] },
   { id: 'elevation', label: 'Stairs, levels & bridges', words: ['stairs', 'stair', 'ladder', 'level', 'levels', 'bridge', 'balcony', 'ramp', 'scaffolding', 'platform', 'gangplank', 'catwalk', 'slope', 'slopes'] },
-  { id: 'roof', label: 'Roofs & shelters', words: ['roof', 'roofed', 'shelter', 'gazebo', 'pyramid', 'chimney'] },
+  { id: 'roof', label: 'Roofs & shelters', words: ['roof', 'roofed', 'shelter', 'gazebo', 'pyramid', 'chimney', 'vault', 'vaulted'] },
   { id: 'water', label: 'Water & lava', words: ['water', 'river', 'fountain', 'well', 'lily', 'lake', 'waterfall', 'lava', 'lavafall', 'cistern', 'dock', 'swamp'] },
   { id: 'light', label: 'Light & fire', words: ['torch', 'light', 'lit', 'unlit', 'brazier', 'fire', 'chandelier', 'candle', 'candles', 'lantern', 'fireplace', 'extinguished', 'lamp'] },
   { id: 'furniture', label: 'Furniture & props', words: ['barrel', 'barrels', 'crate', 'crates', 'table', 'chair', 'bed', 'wardrobe', 'library', 'librairy', 'shelf', 'shelves', 'bar', 'coffin', 'sarcophagus', 'throne', 'telescope', 'market', 'cart', 'screen', 'box', 'boxes', 'bags', 'bin', 'bench', 'anvil', 'cauldron', 'potions', 'food', 'breads', 'spices', 'altar', 'cage', 'torture', 'crane', 'sign', 'bucket', 'desk', 'stool', 'stools', 'chairs', 'bath', 'sink', 'bookstand', 'book', 'books', 'pottery', 'vase', 'buffet', 'autel', 'grindstone', 'forge', 'hay', 'lockers', 'mirror', 'clock'] },
@@ -137,6 +137,7 @@ export const PURPOSES = [
   { id: 'remains', label: 'Tombs, bones & remains', words: ['bones', 'bone', 'skull', 'skulls', 'skeleton', 'mummy', 'tentacles', 'monster', 'tomb', 'mausoleum', 'grave'] },
   { id: 'ruins', label: 'Ruins & damage', words: ['ruin', 'ruins', 'ruined', 'broken', 'damaged', 'collapsed', 'rubble', 'wrecked'] },
   { id: 'decor', label: 'Statues & decoration', words: ['statue', 'column', 'obelisk', 'sphinx', 'anubis', 'symbols', 'symbol', 'glyph', 'shield', 'banner', 'flag', 'scepter', 'horus', 'pharaoh', 'magic', 'idol', 'pillar', 'dwarven', 'dwarf', 'carved', 'dolmens', 'dragon', 'dragonborn', 'pentacle', 'figurehead'] },
+  { id: 'storage', label: 'Storage & organizers', words: ['storage', 'organizer', 'organiser'] },
   { id: 'grid', label: 'Grids', words: [] },
   { id: 'base', label: 'Bases, keys & borders', words: [] }
 ];

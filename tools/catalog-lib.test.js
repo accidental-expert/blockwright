@@ -555,3 +555,10 @@ describe('parseCustomFileName', () => {
     expect(parseCustomFileName('UD-064 Ground Grid + Ground Stones 2.stl')).toEqual({ set: 'CUSTOM', number: null, noLock: false, name: 'UD-064 Ground Grid + Ground Stones 2' });
   });
 });
+
+describe('purposesFor storage and vaults', () => {
+  it('knows storage pieces and vaulted ceilings by name', () => {
+    expect(purposesFor('Grid Tower for Storage', '', 'CUSTOM', 244)).toEqual(['storage']);
+    expect(purposesFor('MyVault_thin', '', 'CUSTOM', 99.9)).toEqual(['roof']);
+  });
+});

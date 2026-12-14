@@ -26,9 +26,11 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('note text', () => {
   it('reads and writes front matter with a name', () => {
-    expect(parseNoteText('---\nname: "Wizard Tower"\n---\nRoof needs supports.\n')).toEqual({ name: 'Wizard Tower', tags: [], notes: 'Roof needs supports.' });
-    expect(parseNoteText('Just notes\n')).toEqual({ name: null, tags: [], notes: 'Just notes' });
-    expect(parseNoteText('---\ntags: [Printed, boss room, printed]\n---\n')).toEqual({ name: null, tags: ['printed', 'boss room'], notes: '' });
+    expect(parseNoteText('---\nname: "Wizard Tower"\n---\nRoof needs supports.\n')).toEqual({ name: 'Wizard Tower', tags: [], categories: [], notes: 'Roof needs supports.' });
+    expect(parseNoteText('Just notes\n')).toEqual({ name: null, tags: [], categories: [], notes: 'Just notes' });
+    expect(parseNoteText('---\ntags: [Printed, boss room, printed]\n---\n')).toEqual({ name: null, tags: ['printed', 'boss room'], categories: [], notes: '' });
+    expect(parseNoteText('---\ncategories: Storage, furniture\n---\n').categories).toEqual(['storage', 'furniture']);
+    expect(noteText({ name: null, categories: ['storage'], notes: '' })).toBe('---\ncategories: storage\n---\n');
     expect(noteText({ name: null, tags: ['printed'], notes: 'x' })).toBe('---\ntags: printed\n---\nx\n');
     expect(noteText({ name: 'A', notes: 'b' })).toBe('---\nname: A\n---\nb\n');
     expect(noteText({ name: null, notes: '  ' })).toBe('');
@@ -57,10 +59,27 @@ describe('setBlockNotes', () => {
     expect(readNotes(note)).toBeNull();
   });
 
+  it('sets a custom block\'s categories, and goes back to the automatic ones', () => {
+    const before = catalogModel('custom-tower').purposes ?? ['other'];
+    const known = ['storage', 'furniture', 'wall'];
+    const result = setBlockNotes(library, 'custom-tower', { notes: '', name: null, categories: ['storage', 'made-up'], known });
+    expect(result.model.purposes).toEqual(['storage']);
+    expect(catalogModel('custom-tower')).toMatchObject({ purposes: ['storage'], autoPurposes: before });
+    expect(readNotes(join(source, 'Custom Blocks', 'tower.md')).categories).toEqual(['storage']);
+    setBlockNotes(library, 'custom-tower', { notes: '', name: null, categories: [], known });
+    expect(catalogModel('custom-tower').purposes).toEqual(before);
+    expect(catalogModel('custom-tower').autoPurposes).toBeUndefined();
+  });
+
+  it('does not set categories on a set block', () => {
+    setBlockNotes(library, 'ud-001', { notes: 'x', name: null, categories: ['storage'], known: ['storage'] });
+    expect(catalogModel('ud-001').purposes).not.toEqual(['storage']);
+  });
+
   it('renames a custom block without renaming its file, and can go back', () => {
     const result = setBlockNotes(library, 'custom-tower', { notes: '', name: 'Wizard Tower' });
     expect(result.model).toMatchObject({ name: 'Wizard Tower', fileTitle: 'tower' });
-    expect(readNotes(join(source, 'Custom Blocks', 'tower.md'))).toEqual({ name: 'Wizard Tower', tags: [], notes: '' });
+    expect(readNotes(join(source, 'Custom Blocks', 'tower.md'))).toEqual({ name: 'Wizard Tower', tags: [], categories: [], notes: '' });
     setBlockNotes(library, 'custom-tower', { notes: '', name: '' });
     expect(catalogModel('custom-tower')).toMatchObject({ name: 'tower' });
     expect(catalogModel('custom-tower').fileTitle).toBeUndefined();

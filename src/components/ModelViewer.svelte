@@ -18,7 +18,7 @@
   // receives the id of the version the reader picks.
   // `canEditPictures` is true under `npm start`, which can save custom pictures;
   // `onpicture` is called after one is saved or removed.
-  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, ondeleted = () => {}, tagSuggestions = [] } = $props();
+  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, ondeleted = () => {}, tagSuggestions = [], purposeChoices = [] } = $props();
 
   let viewerElement = $state(null);
   let status = $state('loading'); // 'loading' | 'ready' | 'error'
@@ -97,15 +97,28 @@
   let nameText = $state('');
   let tagList = $state([]);
   let tagInput = $state('');
+  // A custom block's categories chosen by hand; empty means the automatic ones.
+  let categoryList = $state([]);
   let notesFor = $state(null); // the block id the boxes were filled from
   let notesSaving = $state(false);
   let notesMessage = $state('');
   let notesIsError = $state(false);
   const canRename = $derived(canEditPictures && model.set === 'CUSTOM' && model.id === standardVersion.id);
   const notesChanged = $derived(
-    notesText.trim() !== (model.notes ?? '') || (canRename && nameText.trim() !== model.name) || tagList.join(',') !== (model.userTags ?? []).join(',') || tagInput.trim() !== ''
+    notesText.trim() !== (model.notes ?? '') ||
+      (canRename && nameText.trim() !== model.name) ||
+      tagList.join(',') !== (model.userTags ?? []).join(',') ||
+      tagInput.trim() !== '' ||
+      (canRename && categoryList.join(',') !== chosenCategories(model).join(','))
   );
   const tagChoices = $derived(tagSuggestions.filter((tag) => !tagList.includes(tag)));
+  // The categories chosen by hand: the block's categories when the build kept automatic ones aside.
+  const chosenCategories = (block) => (block.autoPurposes ? block.purposes : []);
+  const labelOf = (id) => purposeChoices.find((purpose) => purpose.id === id)?.label ?? (id === 'other' ? 'Other' : id);
+
+  function toggleCategory(id) {
+    categoryList = categoryList.includes(id) ? categoryList.filter((item) => item !== id) : purposeChoices.map((purpose) => purpose.id).filter((item) => item === id || categoryList.includes(item));
+  }
 
   // Adds the typed tags (commas split them) to the list.
   function addTags(text = tagInput) {
@@ -129,6 +142,7 @@
     notesText = model.notes ?? '';
     nameText = model.name;
     tagList = [...(model.userTags ?? [])];
+    categoryList = [...chosenCategories(model)];
     tagInput = '';
     notesMessage = '';
   });
@@ -138,7 +152,7 @@
     notesSaving = true;
     const fileTitle = model.fileTitle ?? model.name;
     if (tagInput.trim()) addTags();
-    const result = await saveNotes(model.id, notesText, canRename ? (nameText.trim() === fileTitle ? '' : nameText.trim()) : null, tagList);
+    const result = await saveNotes(model.id, notesText, canRename ? (nameText.trim() === fileTitle ? '' : nameText.trim()) : null, tagList, canRename ? categoryList : []);
     notesSaving = false;
     if (!result.ok) {
       notesMessage = `Not saved: ${result.message}`;
@@ -467,6 +481,26 @@
               <input type="text" bind:value={nameText} maxlength="100" placeholder={model.fileTitle ?? model.name} />
             </label>
             {#if model.fileTitle}<p class="muted small">File: {model.fileTitle}</p>{/if}
+          {/if}
+          {#if canRename && purposeChoices.length}
+            <fieldset class="block-categories">
+              <legend>Categories</legend>
+              <div class="block-category-list">
+                {#each purposeChoices as purpose (purpose.id)}
+                  <label class={['block-category', { chosen: categoryList.includes(purpose.id) }]}>
+                    <input type="checkbox" checked={categoryList.includes(purpose.id)} onchange={() => toggleCategory(purpose.id)} />
+                    {purpose.label}
+                  </label>
+                {/each}
+              </div>
+              <p class="muted small">
+                {#if categoryList.length}
+                  Chosen by hand. Untick them all to go back to the automatic ones{(model.autoPurposes ?? model.purposes).length ? ` (${(model.autoPurposes ?? model.purposes).map(labelOf).join(', ')})` : ''}.
+                {:else}
+                  Automatic, from the name: {model.purposes.map(labelOf).join(', ')}. Tick categories to choose them yourself.
+                {/if}
+              </p>
+            </fieldset>
           {/if}
           <div class="block-tags">
             <span class="block-tags-label">My tags</span>

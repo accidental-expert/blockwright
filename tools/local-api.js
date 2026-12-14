@@ -10,7 +10,7 @@
 //   POST /api/picture   { id, image } sets the custom picture of a block without one from
 //                       its set PDF; image is a JPEG, PNG or WebP image as base64 or a data
 //                       URL. { id, remove: true } removes it. See custom-pictures.js.
-//   POST /api/notes     { id, notes, name, tags } saves a block's notes and tags, and a custom block's name
+//   POST /api/notes     { id, notes, name, tags, categories } saves a block's notes and tags, and a custom block's name and categories
 //                       (see block-notes.js)
 //   POST /api/review    { changes: [{ id, status: "ok" | "wrong" | null, note }] } saves what the
 //                       review page found (see review-notes.js); answers { notes }
@@ -49,6 +49,7 @@ import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerPro
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, sourcePathFor, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
+import { PURPOSES } from './catalog-lib.js';
 import { MAX_REVIEW_NOTE_LENGTH, setReviewNotes } from './review-notes.js';
 import { revealFile } from './reveal-file.js';
 import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
@@ -204,7 +205,9 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       if (typeof input?.stl !== 'string') return send(response, 400, { message: 'Send the STL file.' });
       try {
         const config = loadConfig(configPath);
-        const saved = saveCustomBlock(config.stlFolder, input.name, new Uint8Array(Buffer.from(input.stl, 'base64')), { replace: input.replace === true });
+        const known = PURPOSES.map((purpose) => purpose.id);
+        const categories = (Array.isArray(input.categories) ? input.categories : []).filter((id) => known.includes(id));
+        const saved = saveCustomBlock(config.stlFolder, input.name, new Uint8Array(Buffer.from(input.stl, 'base64')), { replace: input.replace === true, categories });
         runner.start(config);
         return send(response, 200, { path: saved });
       } catch (error) {
@@ -474,7 +477,13 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       if (typeof input?.id !== 'string') return send(response, 400, { message: 'Say which block the notes are for.' });
       let result;
       try {
-        result = setBlockNotes(loadConfig(configPath).libraryFolder, input.id, { notes: input.notes ?? '', name: input.name ?? null, tags: Array.isArray(input.tags) ? input.tags : [] });
+        result = setBlockNotes(loadConfig(configPath).libraryFolder, input.id, {
+          notes: input.notes ?? '',
+          name: input.name ?? null,
+          tags: Array.isArray(input.tags) ? input.tags : [],
+          categories: Array.isArray(input.categories) ? input.categories : [],
+          known: PURPOSES.map((purpose) => purpose.id)
+        });
       } catch (error) {
         return send(response, 500, { message: `The notes were not saved: ${error.message}` });
       }

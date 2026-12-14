@@ -24,6 +24,14 @@ describe('saveCustomBlock', () => {
     expect(readFileSync(join(root, 'Custom Blocks', 'Crate.stl')).length).toBe(stl.length);
   });
 
+  it('writes the categories to a note next to the block, keeping its notes', () => {
+    saveCustomBlock(root, 'Clock', stl, { categories: ['furniture'] });
+    expect(readFileSync(join(root, 'Custom Blocks', 'Clock.md'), 'utf8')).toBe('---\ncategories: furniture\n---\n');
+    writeFileSync(join(root, 'Custom Blocks', 'Clock.md'), 'Paint it brass.\n');
+    saveCustomBlock(root, 'Clock', stl, { replace: true, categories: ['furniture', 'decor'] });
+    expect(readFileSync(join(root, 'Custom Blocks', 'Clock.md'), 'utf8')).toBe('---\ncategories: furniture, decor\n---\nPaint it brass.\n');
+  });
+
   it('uses an existing custom folder and does not replace a file unless asked', () => {
     mkdirSync(join(root, 'custom block'));
     saveCustomBlock(root, 'Crate', stl);

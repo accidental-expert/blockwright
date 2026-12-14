@@ -365,6 +365,7 @@
     onstep={stepViewing}
     canEditPictures={!!local}
     tagSuggestions={userTags}
+    purposeChoices={catalog?.purposeChoices ?? catalog?.purposes ?? []}
     onpicture={loadCatalog}
     ondeleted={async () => {
       viewingId = null;

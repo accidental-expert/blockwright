@@ -63,7 +63,7 @@
   const shapes = new Map(); // `${key}/${scale}/${tipX}/${tipY}` -> { shape, hull, size }
 
   // A part as plain data, for the worker and for keeping between visits.
-  const plainPart = (p) => ({ key: p.key, label: p.label, triangles: p.triangles, scale: p.scale, tipX: p.tipX, tipY: p.tipY, turn: p.turn, x: p.x, y: p.y, z: p.z, stick: p.stick, trimBelow: p.trimBelow ?? null, blockZ: p.blockZ ?? null });
+  const plainPart = (p) => ({ key: p.key, label: p.label, triangles: p.triangles, scale: p.scale, tipX: p.tipX, tipY: p.tipY, turn: p.turn, x: p.x, y: p.y, z: p.z, stick: p.stick, trimBelow: p.trimBelow ?? null, blockZ: p.blockZ ?? null, purposes: p.purposes ?? [] });
 
   function shapeOf(part) {
     const id = `${part.key}/${part.scale}/${part.tipX}/${part.tipY}`;
@@ -269,13 +269,14 @@
       const label = `${modelCode(model)} ${model.name}`.trim();
       if (pickMode === 'base') {
         alignedBlock(triangles); // throws when it is not a 1x1 block
-        baseBlock = { id: model.id, label, triangles };
+        baseBlock = { id: model.id, label, triangles, purposes: model.purposes ?? [] };
         base = { kind: 'block', turns: 0 };
         for (const part of parts) settle(part);
         message = `${label} is the base.`;
         view?.fit();
       } else {
         addPart(label, triangles, blockPlacement(triangles));
+        parts[parts.length - 1].purposes = model.purposes ?? [];
       }
     } catch (error) {
       message = `${model.name} could not be used: ${error.message}.`;
@@ -426,10 +427,16 @@
     }
   }
 
+  // The block's categories: those of the catalog blocks it is made of (STL files from
+  // this computer have none). Grids, bases and "other" say nothing about the result.
+  const categories = $derived([
+    ...new Set([...(base.kind === 'block' && baseBlock ? baseBlock.purposes ?? [] : []), ...parts.flatMap((part) => part.purposes ?? [])].filter((id) => !['other', 'grid', 'base'].includes(id)))
+  ]);
+
   async function save(replace = false) {
     if (!current) return;
     saveState = { status: 'saving', message: '' };
-    const answer = await saveCustomBlock(fileBase, current.stl, replace);
+    const answer = await saveCustomBlock(fileBase, current.stl, replace, categories);
     if (answer.ok) {
       saveState = { status: 'saved', message: `Saved as ${answer.path}. The library is updating; the block will be in the catalog under Custom Blocks.` };
       onsaved();

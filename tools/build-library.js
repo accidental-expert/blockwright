@@ -666,6 +666,14 @@ export async function buildLibrary({ source, library, copy = false, pictures: fo
   }
 }
 
+// A custom block's categories chosen in its note file (see block-notes.js) replace the
+// automatic ones, which are kept as autoPurposes so the choice can be undone.
+export function purposesWithChoice(automatic, chosen) {
+  const known = new Set(PURPOSES.map((purpose) => purpose.id));
+  const valid = (chosen ?? []).filter((category) => known.has(category));
+  return valid.length ? { purposes: valid, autoPurposes: automatic } : { purposes: automatic };
+}
+
 // Every library path of an STL file that catalog.json or on-demand.json names.
 function referencedStls(library) {
   const used = new Set();
@@ -816,7 +824,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       size: file.size,
       height: heightFor(file.size[2]),
       footprint: footprintFor(file.size[0], file.size[1]),
-      purposes: purposesFor(setCode === CUSTOM.code ? shownName : name, section ?? '', setCode, file.size?.[2], number),
+      ...purposesWithChoice(purposesFor(setCode === CUSTOM.code ? shownName : name, section ?? '', setCode, file.size?.[2], number), setCode === CUSTOM.code ? noted?.categories : null),
       tags: tagsFor(name),
       picture,
       ...(customPicture ? { customPicture: true } : {}),
@@ -885,6 +893,8 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
         count: classicAlternates.length
       })
       .filter((set) => set.count > 0),
+    // Every category, for choosing a custom block's categories on the page.
+    purposeChoices: PURPOSES.map(({ id, label }) => ({ id, label })),
     purposes: [...PURPOSES.map(({ id, label }) => ({ id, label })), { id: 'other', label: 'Other' }].filter((purpose) =>
       entries.some((entry) => entry.purposes.includes(purpose.id))
     ),

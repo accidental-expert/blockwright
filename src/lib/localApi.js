@@ -160,11 +160,12 @@ export async function saveLayoutFile(path, layout) {
   }
 }
 
-// Saves a block's notes and the owner's tags, and a custom block's new name ('' keeps the file name).
+// Saves a block's notes and the owner's tags, and a custom block's new name ('' keeps the file name)
+// and categories (empty goes back to the automatic ones).
 // Returns { ok: true, model: { name, notes } } or { ok: false, message }.
-export async function saveNotes(id, notes, name = null, tags = []) {
+export async function saveNotes(id, notes, name = null, tags = [], categories = []) {
   try {
-    const response = await fetch('./api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, notes, name, tags }) });
+    const response = await fetch('./api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, notes, name, tags, categories }) });
     const body = await response.json().catch(() => ({}));
     return response.ok ? { ok: true, model: body } : { ok: false, message: body.message ?? `HTTP ${response.status}` };
   } catch (error) {
@@ -244,12 +245,13 @@ export async function saveReview(changes) {
 
 // Saves a block made in the app to Custom Blocks/ in the STL folder; the server then rebuilds the library.
 // `stl` is an ArrayBuffer. Returns { ok: true, path } or { ok: false, message, exists }.
-export async function saveCustomBlock(name, stl, replace = false) {
+// `categories` are category ids written to the block's note file (see block-notes.js).
+export async function saveCustomBlock(name, stl, replace = false, categories = []) {
   const bytes = new Uint8Array(stl);
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   try {
-    const response = await fetch('./api/custom-block', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, stl: btoa(binary), replace }) });
+    const response = await fetch('./api/custom-block', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, stl: btoa(binary), replace, categories }) });
     const body = await response.json().catch(() => ({}));
     return response.ok ? { ok: true, path: body.path } : { ok: false, message: body.message ?? `HTTP ${response.status}`, exists: body.exists === true };
   } catch (error) {

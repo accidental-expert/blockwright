@@ -45,12 +45,13 @@ export function noteFileFor(stlPath) {
 // Splits a note file's text into { name, notes }. `name` is null without front matter.
 export function parseNoteText(text) {
   const match = String(text).replace(/^﻿/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  if (!match) return { name: null, tags: [], notes: String(text).trim() };
+  if (!match) return { name: null, tags: [], categories: [], notes: String(text).trim() };
   const field = (key) => {
     const line = match[1].split(/\r?\n/).find((entry) => new RegExp(`^${key}\\s*:`, 'i').test(entry));
     return line ? line.replace(new RegExp(`^${key}\\s*:\\s*`, 'i'), '').trim().replace(/^(["'])(.*)\1$/, '$2') : '';
   };
-  return { name: field('name') || null, tags: cleanTags(field('tags').replace(/^\[|\]$/g, '').split(',')), notes: match[2].trim() };
+  const list = (key) => field(key).replace(/^\[|\]$/g, '').split(',');
+  return { name: field('name') || null, tags: cleanTags(list('tags')), categories: cleanTags(list('categories')), notes: match[2].trim() };
 }
 
 // Tags: trimmed, lower case, without commas or line breaks, each once, at most MAX_TAGS.
@@ -66,11 +67,14 @@ export function cleanTags(tags) {
   return [...seen];
 }
 
-export function noteText({ name, tags = [], notes }) {
+// `categories` are category ids (see PURPOSES in catalog-lib.js) chosen by hand for a
+// custom block; they replace the ones the build works out from the name.
+export function noteText({ name, tags = [], categories = [], notes }) {
   const body = (notes ?? '').trim();
   const lines = [];
   if (name) lines.push(`name: ${name}`);
   if (tags.length) lines.push(`tags: ${tags.join(', ')}`);
+  if (categories.length) lines.push(`categories: ${categories.join(', ')}`);
   if (!lines.length) return body ? `${body}\n` : '';
   return `---\n${lines.join('\n')}\n---\n${body ? `${body}\n` : ''}`;
 }
@@ -79,13 +83,15 @@ export function noteText({ name, tags = [], notes }) {
 export function readNotes(noteFile) {
   if (!noteFile || statSync(noteFile).size > MAX_NOTES_LENGTH * 4) return null;
   const parsed = parseNoteText(readFileSync(noteFile, 'utf8'));
-  return parsed.name || parsed.notes || parsed.tags.length ? parsed : null;
+  return parsed.name || parsed.notes || parsed.tags.length || parsed.categories.length ? parsed : null;
 }
 
 // Saves the notes of block `id`, and its new name when it is a custom block.
 // `name` empty or null keeps the name from the file. Empty notes and no name
 // remove the note file. Returns { ok: true, model } or { ok: false, status, message }.
-export function setBlockNotes(library, id, { notes, name, tags = [] }) {
+// `categories`: category ids for a custom block; empty goes back to the automatic ones.
+// `known` are the category ids that exist.
+export function setBlockNotes(library, id, { notes, name, tags = [], categories = [], known = null }) {
   if (typeof notes !== 'string' || notes.length > MAX_NOTES_LENGTH) return { ok: false, status: 400, message: `Notes must be text of at most ${MAX_NOTES_LENGTH} characters.` };
   const cleanName = typeof name === 'string' ? name.replace(/[\r\n]+/g, ' ').trim().slice(0, MAX_NAME_LENGTH) : '';
   const catalogPath = join(library, 'catalog.json');
@@ -99,7 +105,8 @@ export function setBlockNotes(library, id, { notes, name, tags = [] }) {
   const stlPath = sourcePathFor(library, model.file);
   const existing = noteFileFor(stlPath);
   const cleanList = cleanTags(tags);
-  const text = noteText({ name: newName, tags: cleanList, notes });
+  const chosen = model.set === CUSTOM.code ? cleanTags(categories).filter((category) => !known || known.includes(category)) : [];
+  const text = noteText({ name: newName, tags: cleanList, categories: chosen, notes });
   if (text) {
     // A plain write: the STL folder may be a cloud drive.
     writeFileSync(existing ?? join(dirname(stlPath), `${stemOf(stlPath)}.md`), text);
@@ -116,6 +123,13 @@ export function setBlockNotes(library, id, { notes, name, tags = [] }) {
   else delete model.notes;
   if (cleanList.length) model.userTags = cleanList;
   else delete model.userTags;
+  if (chosen.length) {
+    if (!model.autoPurposes) model.autoPurposes = model.purposes ?? ['other'];
+    model.purposes = chosen;
+  } else if (model.autoPurposes) {
+    model.purposes = model.autoPurposes;
+    delete model.autoPurposes;
+  }
   if (newName) {
     model.fileTitle = fileTitle;
     model.name = newName;
@@ -124,5 +138,5 @@ export function setBlockNotes(library, id, { notes, name, tags = [] }) {
     delete model.fileTitle;
   }
   writeFileAtomic(catalogPath, JSON.stringify(catalog));
-  return { ok: true, model: { id: model.id, name: model.name, notes: model.notes ?? '', tags: model.userTags ?? [], fileTitle: model.fileTitle ?? null } };
+  return { ok: true, model: { id: model.id, name: model.name, notes: model.notes ?? '', tags: model.userTags ?? [], fileTitle: model.fileTitle ?? null, purposes: model.purposes, autoPurposes: model.autoPurposes ?? null } };
 }

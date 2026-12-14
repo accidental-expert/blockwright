@@ -4,7 +4,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
-import { NOTE_EXTENSIONS } from './block-notes.js';
+import { NOTE_EXTENSIONS, noteFileFor, noteText, parseNoteText } from './block-notes.js';
 import { PICTURE_EXTENSIONS, sourcePathFor } from './custom-pictures.js';
 import { CUSTOM } from './sets.js';
 
@@ -31,8 +31,9 @@ export function customFileName(name) {
 }
 
 // Writes the STL. Refuses to replace a file unless `replace` is true.
+// `categories` (category ids) go in the block's note file, keeping what else it says.
 // Returns the path relative to the STL folder.
-export function saveCustomBlock(stlFolder, name, stl, { replace = false } = {}) {
+export function saveCustomBlock(stlFolder, name, stl, { replace = false, categories = [] } = {}) {
   if (!stlFolder || !existsSync(stlFolder)) throw Object.assign(new Error('The STL folder is not set up.'), { status: 409 });
   if (!(stl instanceof Uint8Array) || stl.length < 84) throw Object.assign(new Error('The STL file is empty.'), { status: 400 });
   const folder = customFolder(stlFolder);
@@ -41,6 +42,11 @@ export function saveCustomBlock(stlFolder, name, stl, { replace = false } = {}) 
   if (existsSync(path) && !replace) throw Object.assign(new Error(`There is already a custom block called "${fileName}".`), { status: 409, exists: true });
   mkdirSync(folder, { recursive: true });
   writeFileSync(path, stl);
+  if (categories.length) {
+    const note = noteFileFor(path) ?? path.replace(/\.stl$/i, '.md');
+    const kept = existsSync(note) ? parseNoteText(readFileSync(note, 'utf8')) : { name: null, tags: [], notes: '' };
+    writeFileSync(note, noteText({ ...kept, categories }));
+  }
   return `${folder.slice(stlFolder.length + 1)}/${fileName}`;
 }
 
