@@ -30,6 +30,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { analyzeModel, LIGHTNESS_WEIGHT, loadPalette, loadScheme, modelNumbers, SCHEMES_DIR, setFor, writeModel } from './colorize-model.js';
 import { clusterMaterials, colorWithoutScheme, colorWithScheme, materialFilaments } from './colorize-scheme.js';
@@ -192,7 +193,7 @@ async function main(argv) {
   await colorize({ setCode, number, out: resolve(outOption ?? join('colorize-out', `${setCode}-${number}`)), filamentCount: Number(option('--filaments') ?? 4), source: config.stlFolder });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error.message);
     process.exit(1);

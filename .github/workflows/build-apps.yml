@@ -1,0 +1,43 @@
+# Builds the desktop app: the Linux AppImage and the Windows installer and
+# portable exe. Run it from the Actions tab ("Run workflow"), or push a tag
+# such as v0.2.0. The files are attached to the run as artifacts.
+name: Build apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux AppImage
+            files: dist-app/*.AppImage
+            name: Blockwright-linux
+          - os: windows-latest
+            target: --win nsis portable
+            files: dist-app/*.exe
+            name: Blockwright-windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx vite build
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

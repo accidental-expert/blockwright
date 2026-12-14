@@ -3,7 +3,8 @@
 // the output files. colorize-scheme.js chooses its filaments.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import jpeg from 'jpeg-js';
 import { findFiles, findSetPdfs, findSourceStls } from './build-library.js';
@@ -20,7 +21,7 @@ import { convertToClassicGrid } from './regrid.js';
 import { withLab } from './colorize-scheme.js';
 import { SETS } from './sets.js';
 
-const toolsDir = new URL('.', import.meta.url).pathname;
+const toolsDir = dirname(fileURLToPath(import.meta.url));
 export const SCHEMES_DIR = join(toolsDir, 'colorize-schemes');
 
 // The filaments of colorize-filaments.json, each with its CIELAB color.

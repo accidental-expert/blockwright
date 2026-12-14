@@ -12,7 +12,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { env as processEnv, platform as processPlatform } from 'node:process';
 import { randomUUID } from 'node:crypto';
 import { parseStl } from '../src/lib/stl.js';
@@ -437,7 +437,7 @@ export async function writePlates({ title, printerId, blocks, skipped = [], fold
     onProgress({ step: 'read', done: i, total: blocks.length, name: block.name });
     const bytes = readFileSync(block.stlPath);
     const mesh = indexMesh(parseStl(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
-    loaded.push({ ...block, mesh, source: block.stlPath, fileName: block.stlPath.split('/').pop() });
+    loaded.push({ ...block, mesh, source: block.stlPath, fileName: basename(block.stlPath) });
   }
   const plates = packPlates(loaded.map((block) => ({ key: block.key, w: block.mesh.size[0], d: block.mesh.size[1], qty: block.qty })), bed);
   onProgress({ step: 'write', done: blocks.length, total: blocks.length });
