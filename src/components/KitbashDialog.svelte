@@ -231,7 +231,7 @@
     }
     const { size } = shapeOf(part);
     const half = baseHalfSize(baseSpec);
-    const room = Math.min(half.x, half.y) * 2 * 0.8;
+    const room = Math.min(half.x, half.y) * 2;
     const widest = Math.max(size.x, size.y);
     let note = '';
     if (widest > room * 1.25 || widest < 2) {
@@ -321,7 +321,8 @@
     if (!chosen) return;
     const flat = sizeOf(partShape(chosen.triangles, { scale: 1, tipX: chosen.tipX, tipY: chosen.tipY }));
     const half = baseHalfSize(baseSpec);
-    chosen.scale = Math.round(((Math.min(half.x, half.y) * 2 * 0.8) / Math.max(flat.x, flat.y)) * 1000) / 1000;
+    // As big as fits on the top of the base, the full width of its squares.
+    chosen.scale = Math.round(Math.min((half.x * 2) / flat.x, (half.y * 2) / flat.y) * 1000) / 1000;
     settle(chosen);
   }
 
