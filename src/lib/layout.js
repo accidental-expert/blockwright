@@ -245,8 +245,12 @@ export const FACING_FIXES = {
 //   block (over 100 tiles) needed a quarter turn clockwise. A set's quarter
 //   turn is for blocks with square footprints only: a long block's cells
 //   would swap, so long RR blocks need their own entries.
+//   MT1 Medieval Town Part I: in "First City, Market" more one-sided MT1 blocks
+//   faced a half turn wrong than right (the roof windows and roof angles first),
+//   so the whole set starts with a half turn; blocks seen right as modelled get
+//   their own 0 in FACING_FIXES.
 // A block's own entry in FACING_FIXES replaces its set's.
-export const SET_FACING_FIXES = { LC: 2, IS: 2, RR: 1 };
+export const SET_FACING_FIXES = { LC: 2, IS: 2, RR: 1, MT1: 2 };
 
 // The builder's level grids lie long along y ("3X6" is 3 wide and 6 deep), and
 // most STLs do too. A few are modelled long along x (UD-097, RR-836, PS-923 and
