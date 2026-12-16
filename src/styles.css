@@ -264,11 +264,19 @@ svg {
 }
 
 .search {
-  min-width: 14rem;
+  min-width: 12rem;
 }
 
-/* The tool buttons show only their icons (with a hover title) when the bar is crowded. */
-@media (max-width: 1600px) {
+/* When the bar gets crowded, the search box shrinks first, then the brand line
+   under the name goes, and last the tool buttons show only their icons (with a
+   hover title). */
+@media (max-width: 1500px) {
+  .topbar .brand-sub {
+    display: none;
+  }
+}
+
+@media (max-width: 1250px) {
   .grid-button span {
     display: none;
   }
