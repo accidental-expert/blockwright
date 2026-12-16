@@ -73,7 +73,24 @@ describe('indexMesh', () => {
     expect(mesh.vertices.length / 3).toBe(4);
     expect(Array.from(mesh.indices)).toEqual([0, 1, 2, 0, 2, 3]);
     expect(mesh.size).toEqual([10, 10, 4]);
-    expect(mesh.vertices.slice(0, 3)).toEqual([-5, -5, -2]);
+    expect(Array.from(mesh.vertices.slice(0, 3))).toEqual([-5, -5, -2]);
+  });
+
+  it('treats -0 as 0, and matches the old text-key result on a random mesh', () => {
+    expect(indexMesh(new Float32Array([0, 0, 0, -0, 1, 0, 1, -0, -0])).vertices.length / 3).toBe(3);
+    expect(indexMesh(new Float32Array([0, 0, 0, -0, -0, -0, 1, 0, 0])).vertices.length / 3).toBe(2);
+    const corners = new Float32Array(3000);
+    for (let i = 0; i < corners.length; i++) corners[i] = Math.floor(Math.random() * 6) - 2.5;
+    const seen = new Map();
+    const expected = [];
+    for (let i = 0; i < corners.length; i += 3) {
+      const key = `${corners[i]},${corners[i + 1]},${corners[i + 2]}`;
+      if (!seen.has(key)) seen.set(key, seen.size);
+      expected.push(seen.get(key));
+    }
+    const mesh = indexMesh(corners);
+    expect(Array.from(mesh.indices)).toEqual(expected);
+    expect(mesh.vertices.length / 3).toBe(seen.size);
   });
 });
 

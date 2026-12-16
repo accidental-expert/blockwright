@@ -9,15 +9,25 @@
 // not from its cell, so wide and overhanging blocks keep the full margin too.
 // An earlier hand-made script packed fixed 35 mm cells 5 mm from the edge,
 // which put the wider blocks too close to it.
+//
+// Detailed blocks make big files (a 180-block map can be 28 million triangles,
+// 2 GB of model text), so each block kind is read, written and compressed in a
+// worker thread (plates-worker.js), several at once, and the server stays free
+// to answer the page meanwhile.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { availableParallelism, homedir } from 'node:os';
+import { Worker } from 'node:worker_threads';
+import { crc32, deflateRawSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 import { pathFor } from './platform-path.js';
 import { env as processEnv, platform as processPlatform } from 'node:process';
 import { randomUUID } from 'node:crypto';
 import { parseStl } from '../src/lib/stl.js';
-import { zipFile } from './colorize-files.js';
+
+// zlib level 3: a third of the time of the default level 6, for files about 1% larger.
+export const ZIP_LEVEL = 3;
+const workerUrl = new URL('./plates-worker.js', import.meta.url);
 
 export const MARGIN_MM = 10;
 export const GAP_MM = 5; // between blocks
@@ -292,20 +302,46 @@ export function indexMesh(triangles) {
     }
   }
   const center = [0, 1, 2].map((a) => (min[a] + max[a]) / 2);
-  const seen = new Map();
-  const vertices = [];
-  const indices = new Uint32Array(triangles.length / 3);
-  for (let i = 0; i < triangles.length; i += 3) {
-    const key = `${triangles[i]},${triangles[i + 1]},${triangles[i + 2]}`;
-    let at = seen.get(key);
-    if (at === undefined) {
-      at = vertices.length / 3;
-      seen.set(key, at);
-      vertices.push(triangles[i] - center[0], triangles[i + 1] - center[1], triangles[i + 2] - center[2]);
+  // Corners are matched on the bits of their three float32 coordinates, in a
+  // hash table of corner numbers: a text key per corner took most of the time.
+  // -0 counts as 0, as it did when the key was text.
+  const floats = triangles instanceof Float32Array ? triangles : Float32Array.from(triangles);
+  const bits = new Uint32Array(floats.buffer, floats.byteOffset, floats.length);
+  const corners = floats.length / 3;
+  let slots = 1;
+  while (slots < corners * 2) slots *= 2;
+  const mask = slots - 1;
+  const table = new Int32Array(slots).fill(-1); // slot -> index of the first corner with those bits
+  const firstOf = new Uint32Array(corners); // vertex number -> its first corner
+  const vertices = new Float64Array(corners * 3);
+  const indices = new Uint32Array(corners);
+  let count = 0;
+  for (let c = 0; c < corners; c++) {
+    const i = c * 3;
+    const x = bits[i] === 0x80000000 ? 0 : bits[i];
+    const y = bits[i + 1] === 0x80000000 ? 0 : bits[i + 1];
+    const z = bits[i + 2] === 0x80000000 ? 0 : bits[i + 2];
+    let slot = (Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca77) ^ Math.imul(z, 0xc2b2ae3d)) & mask;
+    for (;;) {
+      const at = table[slot];
+      if (at === -1) {
+        table[slot] = count;
+        firstOf[count] = i;
+        vertices[count * 3] = floats[i] - center[0];
+        vertices[count * 3 + 1] = floats[i + 1] - center[1];
+        vertices[count * 3 + 2] = floats[i + 2] - center[2];
+        indices[c] = count++;
+        break;
+      }
+      const j = firstOf[at];
+      if ((bits[j] === 0x80000000 ? 0 : bits[j]) === x && (bits[j + 1] === 0x80000000 ? 0 : bits[j + 1]) === y && (bits[j + 2] === 0x80000000 ? 0 : bits[j + 2]) === z) {
+        indices[c] = at;
+        break;
+      }
+      slot = (slot + 1) & mask;
     }
-    indices[i / 3] = at;
   }
-  return { vertices, indices, size: [0, 1, 2].map((a) => max[a] - min[a]) };
+  return { vertices: vertices.slice(0, count * 3), indices, size: [0, 1, 2].map((a) => max[a] - min[a]) };
 }
 
 // ---- The 3MF
@@ -316,21 +352,43 @@ const NAMESPACES =
 const round = (value) => Number(value.toFixed(4));
 const encode = (text) => new TextEncoder().encode(text);
 
-function objectModel(id, mesh) {
-  const parts = [`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" ${NAMESPACES}>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <resources>\n  <object id="${id}" p:UUID="${randomUUID()}" type="model">\n   <mesh>\n    <vertices>\n`];
+// Four decimals, as Number(value.toFixed(4)) gives but much faster; -0 is written as 0.
+const round4 = (value) => Math.round(value * 10000) / 10000 + 0;
+
+// One object's model file. Written in pieces of about 1 MB that are turned into
+// bytes as they fill, rather than one string of hundreds of MB.
+export function objectModel(id, mesh) {
+  const chunks = [Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" ${NAMESPACES}>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <resources>\n  <object id="${id}" p:UUID="${randomUUID()}" type="model">\n   <mesh>\n    <vertices>\n`)];
+  let text = '';
+  const flush = () => {
+    chunks.push(Buffer.from(text));
+    text = '';
+  };
   const v = mesh.vertices;
-  for (let i = 0; i < v.length; i += 3) parts.push(`     <vertex x="${round(v[i])}" y="${round(v[i + 1])}" z="${round(v[i + 2])}"/>\n`);
-  parts.push('    </vertices>\n    <triangles>\n');
+  for (let i = 0; i < v.length; i += 3) {
+    text += `     <vertex x="${round4(v[i])}" y="${round4(v[i + 1])}" z="${round4(v[i + 2])}"/>\n`;
+    if (text.length > 1 << 20) flush();
+  }
+  text += '    </vertices>\n    <triangles>\n';
   const t = mesh.indices;
-  for (let i = 0; i < t.length; i += 3) parts.push(`     <triangle v1="${t[i]}" v2="${t[i + 1]}" v3="${t[i + 2]}"/>\n`);
-  parts.push('    </triangles>\n   </mesh>\n  </object>\n </resources>\n <build/>\n</model>\n');
-  return encode(parts.join(''));
+  for (let i = 0; i < t.length; i += 3) {
+    text += `     <triangle v1="${t[i]}" v2="${t[i + 1]}" v3="${t[i + 2]}"/>\n`;
+    if (text.length > 1 << 20) flush();
+  }
+  text += '    </triangles>\n   </mesh>\n  </object>\n </resources>\n <build/>\n</model>\n';
+  flush();
+  return new Uint8Array(Buffer.concat(chunks));
 }
 
 // The files of a project 3MF. `blocks` is [{ key, code, name, mesh, source }],
 // `plates` comes from packPlates (with keys of `blocks`).
+// Where block number `index` (from 0) of a project keeps its mesh.
+export const objectPath = (index, code) => `/3D/Objects/${String(index + 1).padStart(3, '0')}_${code}.model`;
+
+// `blocks` is [{ key, code, name, source, mesh }] or, with the mesh file already made
+// (by plates-worker.js), [{ key, code, name, source, size, entry }].
 export function projectEntries({ title, printer, config, bed, blocks, plates }) {
-  const byKey = new Map(blocks.map((block, i) => [block.key, { ...block, meshId: i + 1, path: `/3D/Objects/${String(i + 1).padStart(3, '0')}_${block.code}.model` }]));
+  const byKey = new Map(blocks.map((block, i) => [block.key, { ...block, size: block.size ?? block.mesh.size, meshId: i + 1, path: objectPath(i, block.code) }]));
   let nextId = blocks.length + 1;
   const resources = [], build = [], objects = [], plateConfigs = [];
   const counts = new Map();
@@ -346,7 +404,7 @@ export function projectEntries({ title, printer, config, bed, blocks, plates }) 
       const label = `${block.code} ${block.name} ${counts.get(block.key)}`;
       const turn = item.turned ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
       resources.push(`  <object id="${id}" p:UUID="${randomUUID()}" type="model">\n   <components>\n    <component p:path="${xml(block.path)}" objectid="${block.meshId}" p:UUID="${randomUUID()}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>\n   </components>\n  </object>`);
-      build.push(`  <item objectid="${id}" p:UUID="${randomUUID()}" transform="${turn} ${round(originX + item.x)} ${round(originY + item.y)} ${round(block.mesh.size[2] / 2)}" printable="1"/>`);
+      build.push(`  <item objectid="${id}" p:UUID="${randomUUID()}" transform="${turn} ${round(originX + item.x)} ${round(originY + item.y)} ${round(block.size[2] / 2)}" printable="1"/>`);
       objects.push(
         `  <object id="${id}">\n    <metadata key="name" value="${xml(label)}"/>\n    <metadata key="extruder" value="1"/>\n` +
           `    <part id="${block.meshId}" subtype="normal_part">\n      <metadata key="name" value="${xml(`${block.code} ${block.name}`)}"/>\n` +
@@ -376,7 +434,7 @@ export function projectEntries({ title, printer, config, bed, blocks, plates }) 
     { name: '_rels/.rels', data: encode('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n</Relationships>\n') },
     { name: '3D/3dmodel.model', data: encode(mainModel) },
     { name: '3D/_rels/3dmodel.model.rels', data: encode(`<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n${relationships}\n</Relationships>\n`) },
-    ...[...byKey.values()].map((block) => ({ name: block.path.slice(1), data: objectModel(block.meshId, block.mesh) })),
+    ...[...byKey.values()].map((block) => block.entry ?? { name: block.path.slice(1), data: objectModel(block.meshId, block.mesh) }),
     { name: 'Metadata/model_settings.config', data: encode(`<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${objects.join('\n')}\n${plateConfigs.join('\n')}\n</config>\n`) },
     { name: 'Metadata/project_settings.config', data: encode(JSON.stringify(config, null, 4)) }
   ];
@@ -430,24 +488,129 @@ export const safeName = (title) => title.replace(/[/\\:*?"<>|]+/g, '-').replace(
 // Makes the plates for `blocks` ([{ key, code, name, qty, stlPath }]) and
 // writes the 3MF and its plate list into `folder` (made if needed). Never
 // replaces a file. Returns { file, list, plates: plateSummary }.
-export async function writePlates({ title, printerId, blocks, skipped = [], folder, profiles = {}, onProgress = () => {} }) {
+// One block's mesh file, ready for the zip: { name, size, entry: { name, compressed, crc, length } }.
+// Used by plates-worker.js, and here when there are too few blocks for workers to pay off.
+export function blockObject({ stlPath, meshId, code }) {
+  const bytes = readFileSync(stlPath);
+  const mesh = indexMesh(parseStl(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+  const data = objectModel(meshId, mesh);
+  const name = objectPath(meshId - 1, code).slice(1);
+  return { size: mesh.size, entry: { name, compressed: deflateRawSync(data, { level: ZIP_LEVEL }), crc: crc32(data), length: data.length } };
+}
+
+// Makes the mesh file of every block, in up to `concurrency` worker threads. Each
+// job is { key, stlPath, meshId, code }. Resolves a Map of key -> blockObject result.
+async function blockObjects(jobs, { onProgress = () => {}, concurrency = Math.max(1, Math.min(8, availableParallelism() - 1)) } = {}) {
+  const results = new Map();
+  const workers = Math.min(concurrency, jobs.length);
+  if (workers <= 1) {
+    for (const job of jobs) {
+      results.set(job.key, blockObject(job));
+      onProgress(results.size, jobs.length);
+    }
+    return results;
+  }
+  // Deal the files out by size, biggest first, so each worker gets a fair share.
+  const sizeOf = (job) => {
+    try {
+      return statSync(job.stlPath).size;
+    } catch {
+      return 0;
+    }
+  };
+  const chunks = Array.from({ length: workers }, () => ({ bytes: 0, jobs: [] }));
+  for (const job of jobs.map((job) => ({ job, bytes: sizeOf(job) })).sort((a, b) => b.bytes - a.bytes)) {
+    const smallest = chunks.reduce((a, b) => (b.bytes < a.bytes ? b : a));
+    smallest.jobs.push(job.job);
+    smallest.bytes += job.bytes;
+  }
+  const running = [];
+  try {
+    await Promise.all(
+      chunks.map(
+        (chunk) =>
+          new Promise((resolvePromise, reject) => {
+            const worker = new Worker(workerUrl, { workerData: { jobs: chunk.jobs } });
+            running.push(worker);
+            worker.on('message', (message) => {
+              if (message.done) return resolvePromise();
+              if (message.error) return reject(new Error(message.error));
+              results.set(message.key, { size: message.size, entry: message.entry });
+              onProgress(results.size, jobs.length);
+            });
+            worker.on('error', reject);
+            worker.on('exit', (code) => (code === 0 ? resolvePromise() : reject(new Error(`The plate worker stopped (code ${code}).`))));
+          })
+      )
+    );
+  } finally {
+    // One failed block stops the rest.
+    for (const worker of running) worker.terminate();
+  }
+  return results;
+}
+
+// A zip file as a list of Buffers. Each entry is { name, data } (compressed here)
+// or { name, compressed, crc, length } (compressed already). Sizes and offsets
+// must stay under 4 GB (no zip64).
+export function zipParts(entries) {
+  const parts = [];
+  const centrals = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name);
+    const compressed = entry.compressed ?? deflateRawSync(entry.data, { level: ZIP_LEVEL });
+    const crc = entry.crc ?? crc32(entry.data);
+    const length = entry.length ?? entry.data.length;
+    if (offset + compressed.length > 0xffffffff || length > 0xffffffff) throw new Error('The project file would be larger than 4 GB. Make plates for fewer blocks at a time.');
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4); // version needed
+    local.writeUInt16LE(0x0800, 6); // UTF-8 names
+    local.writeUInt16LE(8, 8); // deflate
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(length, 22);
+    local.writeUInt16LE(name.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    parts.push(local, name, compressed);
+    centrals.push(central, name);
+    offset += 30 + name.length + compressed.length;
+  }
+  const centralSize = centrals.reduce((sum, part) => sum + part.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralSize, 12);
+  end.writeUInt32LE(offset, 16);
+  return [...parts, ...centrals, end];
+}
+
+export async function writePlates({ title, printerId, blocks, skipped = [], folder, profiles = {}, onProgress = () => {}, concurrency }) {
   const printer = PRINTERS[printerId];
   if (!printer) throw new Error(`There is no printer "${printerId}".`);
   const { config, bed } = printerSettings(printer, { chosen: profiles });
-  const loaded = [];
-  for (const [i, block] of blocks.entries()) {
-    onProgress({ step: 'read', done: i, total: blocks.length, name: block.name });
-    const bytes = readFileSync(block.stlPath);
-    const mesh = indexMesh(parseStl(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
-    loaded.push({ ...block, mesh, source: block.stlPath, fileName: basename(block.stlPath) });
-  }
-  const plates = packPlates(loaded.map((block) => ({ key: block.key, w: block.mesh.size[0], d: block.mesh.size[1], qty: block.qty })), bed);
+  const jobs = blocks.map((block, i) => ({ key: block.key, stlPath: block.stlPath, meshId: i + 1, code: block.code }));
+  const objects = await blockObjects(jobs, { concurrency, onProgress: (done, total) => onProgress({ step: 'read', done, total }) });
+  const loaded = blocks.map((block) => ({ ...block, ...objects.get(block.key), source: block.stlPath, fileName: basename(block.stlPath) }));
+  const plates = packPlates(loaded.map((block) => ({ key: block.key, w: block.size[0], d: block.size[1], qty: block.qty })), bed);
   onProgress({ step: 'write', done: blocks.length, total: blocks.length });
-  const data = await zipFile(projectEntries({ title, printer, config, bed, blocks: loaded, plates }));
+  const parts = zipParts(projectEntries({ title, printer, config, bed, blocks: loaded, plates }));
   mkdirSync(folder, { recursive: true });
   const stem = `${safeName(title)} [${printer.short}, ${plates.length} plate${plates.length === 1 ? '' : 's'}]`;
   const file = freeName(folder, stem, '.3mf');
-  writeFileSync(join(folder, file), data);
+  writeFileSync(join(folder, file), Buffer.concat(parts));
   const summary = plateSummary(plates, loaded);
   const list = freeName(folder, `${stem} - plate list`, '.md');
   writeFileSync(join(folder, list), plateListMarkdown({ title, printer, file, summary, skipped }));
