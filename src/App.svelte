@@ -269,25 +269,25 @@
     </label>
 
     <div class="topbar-actions">
-      <button class="button ghost grid-button" type="button" onclick={() => (layoutOpen = true)} disabled={!catalog} aria-label="Map builder">
+      <button class="button ghost grid-button" type="button" onclick={() => (layoutOpen = true)} disabled={!catalog} title="Map builder" aria-label="Map builder">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg>
         <span>Map builder</span>
       </button>
       {#if hasCollection}
-        <button class="button ghost grid-button" type="button" onclick={() => (collectionOpen = true)} disabled={!catalog} aria-label="My collection">
+        <button class="button ghost grid-button" type="button" onclick={() => (collectionOpen = true)} disabled={!catalog} title="My collection" aria-label="My collection">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
           <span>Collection</span>
         </button>
       {/if}
-      <button class="button ghost grid-button" type="button" onclick={() => (reviewOpen = true)} disabled={!catalog} aria-label="Review the catalog">
+      <button class="button ghost grid-button" type="button" onclick={() => (reviewOpen = true)} disabled={!catalog} title="Review the catalog" aria-label="Review the catalog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
         <span>Review</span>
       </button>
-      <button class="button ghost grid-button" type="button" onclick={() => (kitbashOpen = true)} disabled={!catalog} aria-label="Kitbash">
+      <button class="button ghost grid-button" type="button" onclick={() => (kitbashOpen = true)} disabled={!catalog} title="Kitbash" aria-label="Kitbash">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v6H4zM6 14V8h5v6M13 14V5h5v9" /></svg>
         <span>Kitbash</span>
       </button>
-      <button class="button ghost grid-button" type="button" onclick={() => openGenerator(GENERATORS[0])} aria-label="Make a grid">
+      <button class="button ghost grid-button" type="button" onclick={() => openGenerator(GENERATORS[0])} title="Make a grid" aria-label="Make a grid">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" /></svg>
         <span>Make a grid</span>
       </button>

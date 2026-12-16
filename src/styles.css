@@ -263,6 +263,17 @@ svg {
   gap: 0.5rem;
 }
 
+.search {
+  min-width: 14rem;
+}
+
+/* The tool buttons show only their icons (with a hover title) when the bar is crowded. */
+@media (max-width: 1600px) {
+  .grid-button span {
+    display: none;
+  }
+}
+
 .cart-button svg,
 .grid-button svg {
   width: 18px;

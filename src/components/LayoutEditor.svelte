@@ -759,7 +759,9 @@
         {#if needTotals && list.length}
           <div class="le-needs">
             {#if needTotals.toPrint}
-              <span class="small"><strong class="le-short">{needTotals.toPrint} to print</strong> ({needTotals.kinds} {needTotals.kinds === 1 ? 'kind' : 'kinds'}){#if needTotals.toPaint} · <span class="owned-unpainted">{needTotals.toPaint} to paint</span>{/if}</span>
+              <!-- One line each, always shown, so the list does not move while counts change. -->
+              <span class="small"><strong class="le-short">{needTotals.toPrint} to print</strong> ({needTotals.kinds} {needTotals.kinds === 1 ? 'kind' : 'kinds'})</span>
+              <span class="small" class:owned-unpainted={needTotals.toPaint} class:muted={!needTotals.toPaint}>{needTotals.toPaint} to paint</span>
               <label class="le-check small"><input type="checkbox" bind:checked={onlyNeeded} /> Only blocks I still need</label>
             {:else if needTotals.toPaint}
               <span class="small owned-unpainted">Every block printed · {needTotals.toPaint} to paint</span>
