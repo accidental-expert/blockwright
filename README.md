@@ -34,7 +34,7 @@ The build list counts every block the map needs, and queues their STLs in one cl
 
 **Make print plates** packs a map's build list onto build plates and writes a 3MF project for Bambu Studio (Bambu Lab A1 and A1 mini) or ElegooSlicer (Elegoo Centauri Carbon), with a printable plate list.
 
-![Print plates in the slicer](docs/screenshots/plates.png)
+![Print plates for a map, printing only what the collection is missing](docs/screenshots/plates.png)
 
 ### Track what you have printed and painted
 
