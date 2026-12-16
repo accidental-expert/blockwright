@@ -87,5 +87,8 @@
       "artifactName": "Blockwright-${version}-portable.${ext}"
     }
   },
-  "desktopName": "io.github.accidental_expert.Blockwright.desktop"
+  "desktopName": "io.github.accidental_expert.Blockwright.desktop",
+  "overrides": {
+    "fflate": "^0.8.4"
+  }
 }

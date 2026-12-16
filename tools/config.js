@@ -20,6 +20,9 @@
 //   libraryFolder  where the library is built and served from (default: library)
 //   host           the address that `npm start` serves on (default: 127.0.0.1)
 //   port           the port that `npm start` serves on (default: 8080)
+//   allowedHosts   names other than localhost that the page may be opened by, such as
+//                  ["blocks.home.arpa"] (default: none); an IP address always works. Other
+//                  names are refused, so a web site cannot point its own name at this server.
 //   deployFolder   the site folder that `npm run deploy` copies the page to (optional)
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
@@ -56,7 +59,7 @@ export function moveLegacyConfig(path) {
   if (!existsSync(path) && existsSync(legacy)) renameSync(legacy, path);
 }
 
-const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {}, platesFolder: null };
+const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {}, platesFolder: null, allowedHosts: [] };
 
 // Returns the settings with defaults filled in and folders made absolute.
 // A missing file gives the defaults. A file that is not valid JSON, or has a
@@ -86,6 +89,10 @@ export function loadConfig(path = defaultConfigPath()) {
   }
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
     throw new Error(`In ${path}, "port" must be a whole number from 1 to 65535.`);
+  }
+
+  if (!Array.isArray(config.allowedHosts) || config.allowedHosts.some((name) => typeof name !== 'string' || name.trim() === '')) {
+    throw new Error(`In ${path}, "allowedHosts" must be a list of names, such as ["blocks.home.arpa"].`);
   }
 
   // The profile folder the owner chose for a slicer, by slicer id (see plates.js).

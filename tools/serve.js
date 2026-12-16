@@ -62,6 +62,21 @@ function notFound(response) {
   response.end('Not found');
 }
 
+// True when the Host header names this server in a way no other web site can:
+// an IP address, localhost (or a name under .localhost), or one of `allowedHosts`.
+// A site that points its own name at this computer (DNS rebinding) sends that
+// name, and is refused before it can read the API or the library.
+export function hostAllowed(hostHeader, allowedHosts = []) {
+  if (typeof hostHeader !== 'string' || hostHeader === '') return false;
+  const match = /^(\[[0-9a-f:.]+\]|[^:\[\]]+)(?::(\d+))?$/i.exec(hostHeader.trim());
+  if (!match) return false;
+  const name = match[1].toLowerCase().replace(/\.$/, '');
+  if (name.startsWith('[')) return true; // an IPv6 address
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(name)) return true;
+  if (name === 'localhost' || name.endsWith('.localhost')) return true;
+  return allowedHosts.some((allowed) => allowed.trim().toLowerCase().replace(/\.$/, '') === name);
+}
+
 // Calls `handler` with the request's URL made relative to `prefix`, as Connect
 // does for middleware mounted at a path, and restores it afterwards.
 function mounted(prefix, handler, request, response, next) {
@@ -77,12 +92,17 @@ function mounted(prefix, handler, request, response, next) {
 // `reveal(path)` replaces how files are shown in the file manager (see
 // local-api.js). Resolves { server, url, port } once it listens. With
 // `fallbackPort`, a port that is taken is replaced by any free port.
-export function startServer({ host = '127.0.0.1', port = 8080, configPath, runner, reveal, trash, root = BUILD_DIR, fallbackPort = false }) {
+export function startServer({ host = '127.0.0.1', port = 8080, allowedHosts = [], configPath, runner, reveal, trash, root = BUILD_DIR, fallbackPort = false }) {
   if (!existsSync(join(root, 'index.html'))) throw new Error(`The page is not built: ${join(root, 'index.html')} is missing. Run npm run build.`);
   const api = createApiHandler({ ...(configPath ? { configPath } : {}), runner, ...(reveal ? { reveal } : {}), ...(trash ? { trash } : {}) });
   const library = createLibraryMiddleware({ configPath });
 
   const server = createServer((request, response) => {
+    if (!hostAllowed(request.headers.host, allowedHosts)) {
+      response.statusCode = 403;
+      response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      return response.end('Blockwright does not answer to this address. Open it by its IP address or localhost, or add the name to "allowedHosts" in the settings file.');
+    }
     const path = request.url.split('?')[0];
     const fallThrough = () => notFound(response);
     if (path === '/api' || path.startsWith('/api/')) return mounted('/api', api, request, response, fallThrough);

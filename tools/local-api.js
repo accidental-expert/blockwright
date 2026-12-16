@@ -38,7 +38,9 @@
 //                       changes them; answers { blocks }
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
-// for /api/status and then loads the library directly.
+// for /api/status and then loads the library directly. So does a device on the
+// network when the server is open to it: the API answers this computer only,
+// since it names folders and holds the owner's layouts and collection.
 //
 // The POST routes write files, so they only accept a request that:
 //   - comes from this computer (a loopback address), even when the server is open to the network
@@ -164,6 +166,7 @@ function printerList(chosen) {
 export function createApiHandler({ configPath = defaultConfigPath(), runner, reveal = revealFile, trash = trashWithGio }) {
   let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
+    if (!LOOPBACK.has(request.socket?.remoteAddress)) return send(response, 404, { message: 'The setup API answers only the computer that runs Blockwright.' });
     const [path, query = ''] = request.url.split('?');
 
     if (path === '/status') {

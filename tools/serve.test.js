@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { staticFile, startServer } from './serve.js';
+import { request as httpRequest } from 'node:http';
+import { hostAllowed, staticFile, startServer } from './serve.js';
 
 let root;
 let servers;
@@ -54,7 +55,39 @@ describe('startServer', () => {
     expect(second.port).not.toBe(first.port);
   });
 
+  it('refuses a Host name that is not an IP address, localhost or allowed (DNS rebinding)', async () => {
+    const configPath = join(root, 'blockwright.config.json');
+    const { server, port } = await startServer({ port: 0, configPath, runner, root: join(root, 'build'), allowedHosts: ['blocks.home.arpa'] });
+    servers.push(server);
+    // fetch cannot set Host, so this uses http.request.
+    const statusFor = (host, path = '/api/status') =>
+      new Promise((resolve, reject) => {
+        const req = httpRequest({ host: '127.0.0.1', port, path, headers: { host } }, (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        });
+        req.on('error', reject);
+        req.end();
+      });
+    expect(await statusFor(`evil.example:${port}`)).toBe(403);
+    expect(await statusFor(`evil.example:${port}`, '/')).toBe(403);
+    expect(await statusFor(`127.0.0.1:${port}`)).toBe(200);
+    expect(await statusFor(`localhost:${port}`)).toBe(200);
+    expect(await statusFor(`blocks.home.arpa:${port}`)).toBe(200);
+  });
+
   it('refuses to start without a built page', () => {
     expect(() => startServer({ port: 0, runner, root: join(root, 'nothing') })).toThrow(/not built/);
+  });
+});
+
+describe('hostAllowed', () => {
+  it('takes IP addresses, localhost and the allowed names, and nothing else', () => {
+    for (const host of ['127.0.0.1:8080', '192.168.1.20', '[::1]:47615', 'localhost:8080', 'LOCALHOST', 'app.localhost:1', 'blocks.home.arpa:8080', 'Blocks.Home.Arpa.']) {
+      expect(hostAllowed(host, ['blocks.home.arpa']), host).toBe(true);
+    }
+    for (const host of [undefined, '', 'evil.example:8080', '127.0.0.1.evil.example', 'localhost.evil.example', 'home.arpa', 'a:b:c']) {
+      expect(hostAllowed(host, ['blocks.home.arpa']), String(host)).toBe(false);
+    }
   });
 });

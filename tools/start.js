@@ -29,7 +29,7 @@ async function start(argv) {
     config = loadConfig();
   } catch (error) {
     console.warn(`${error.message}\nThe default address is used, and the page shows the setup form.`);
-    config = { host: '127.0.0.1', port: 8080, path: null };
+    config = { host: '127.0.0.1', port: 8080, allowedHosts: [], path: null };
   }
 
   console.log('Building the page');
@@ -43,7 +43,7 @@ async function start(argv) {
     else console.error(`${error}\n${log.slice(-10).join('\n')}`);
   });
 
-  const { url } = await startServer({ host: config.host, port: config.port, runner, ...(config.path ? { configPath: config.path } : {}) });
+  const { url } = await startServer({ host: config.host, port: config.port, allowedHosts: config.allowedHosts, runner, ...(config.path ? { configPath: config.path } : {}) });
 
   const status = config.path ? readStatus(config.path, runner) : { configured: false };
   if (!status.configured) {

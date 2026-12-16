@@ -108,9 +108,10 @@ An old `dblocks.config.json` is renamed to `blockwright.config.json` the first t
 | `libraryFolder` | `library` | Where the library is built and served from. The setup form sets it only with `organize`. |
 | `host` | `127.0.0.1` | The address to serve on. Use `0.0.0.0` to open the catalog from other devices on your network. |
 | `port` | `8080` | The port to serve on |
+| `allowedHosts` | none | Names other than `localhost` to open the catalog by, such as `["blocks.home.arpa"]`. IP addresses always work. |
 | `deployFolder` | none | The site folder that `npm run deploy` copies the page to |
 
-The form only accepts changes from the computer that runs the catalog, even when `host` is `0.0.0.0`.
+The setup API (settings, layouts, collection, plates and the rest) answers only the computer that runs the catalog, even when `host` is `0.0.0.0`; other devices get the read-only catalog. The server also answers only to IP addresses and `localhost`, so that a web site cannot point its own name at it; to open it by another name, such as `blocks.home.arpa`, list it in `allowedHosts`.
 It refuses a library folder that holds other files, or one inside the STL folder, because the build writes into it.
 
 ## Colors from the set pictures

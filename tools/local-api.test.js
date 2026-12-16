@@ -59,10 +59,18 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+describe('API from another computer', () => {
+  it('answers 404 to every route, GET included, so the page there is the read-only catalog', async () => {
+    for (const url of ['/status', '/layouts', '/collection', '/plates']) {
+      expect((await call({ url, socket: { remoteAddress: '192.168.1.20' } })).status, url).toBe(404);
+    }
+  });
+});
+
 describe('POST /api/settings security', () => {
   it('refuses a request from another computer', async () => {
     const result = await postSettings({ stlFolder }, { socket: { remoteAddress: '192.168.1.20' } });
-    expect(result.status).toBe(403);
+    expect(result.status).toBe(404);
     expect(runner.start).not.toHaveBeenCalled();
   });
 
@@ -196,7 +204,7 @@ describe('POST /api/picture', () => {
 
   it('refuses other computers, a running build, a missing id and a file that is not an image', async () => {
     const image = JPEG.toString('base64');
-    expect((await postPicture({ id: 'mt1-001-ground', image }, { socket: { remoteAddress: '10.0.0.5' } })).status).toBe(403);
+    expect((await postPicture({ id: 'mt1-001-ground', image }, { socket: { remoteAddress: '10.0.0.5' } })).status).toBe(404);
     expect((await postPicture({ image })).status).toBe(400);
     expect((await postPicture({ id: 'mt1-001-ground', image: Buffer.from('hello').toString('base64') })).status).toBe(415);
     runner.running = true;
