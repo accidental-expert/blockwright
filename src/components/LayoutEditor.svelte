@@ -854,13 +854,19 @@
           {/each}
         </ul>
         {#if list.length && !shownList.length}<p class="muted small">{listFilter.trim() ? `No blocks in this map match “${listFilter.trim()}”.` : 'You have every block this map needs.'}</p>{/if}
-        {#if list.length && hasServer}
-          <button class="button small" type="button" onclick={() => (platesOpen = true)} title="Pack the build list onto print plates as a 3MF for Bambu Studio or ElegooSlicer">Make print plates…</button>
-        {/if}
-        {#if list.length && onqueue}
-          <button class="button ghost small" type="button" onclick={() => { onqueue(list.map((entry) => entry.version.id)); say(`Added ${list.length} blocks to the download queue.`); }}>Queue these STLs</button>
-        {/if}
       </section>
+
+      <!-- Pinned to the bottom of the column: the build list scrolls under it. -->
+      {#if list.length && (hasServer || onqueue)}
+        <div class="le-list-actions">
+          {#if hasServer}
+            <button class="button small" type="button" onclick={() => (platesOpen = true)} title="Pack the build list onto print plates as a 3MF for Bambu Studio or ElegooSlicer">Make print plates…</button>
+          {/if}
+          {#if onqueue}
+            <button class="button ghost small" type="button" onclick={() => { onqueue(list.map((entry) => entry.version.id)); say(`Added ${list.length} blocks to the download queue.`); }}>Queue these STLs</button>
+          {/if}
+        </div>
+      {/if}
     </aside>
 
     <main class="le-main" class:split={show3d}>

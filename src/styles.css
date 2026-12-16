@@ -2184,8 +2184,25 @@ svg {
 }
 
 .le-list {
-  flex: 1;
-  min-height: 0;
+  /* Grows to fill the column but never shrinks below its list, so the column
+     scrolls and the pinned buttons below it stay after the last block. */
+  flex: 1 0 auto;
+}
+
+/* The build list's buttons, pinned to the bottom of the scrolling column
+   (out to its edges, past its padding) so they are always in reach. */
+.le-list-actions {
+  position: sticky;
+  bottom: -0.9rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 -0.9rem -0.9rem;
+  padding: 0.7rem 0.9rem 0.9rem;
+  border-top: 1px solid var(--line);
+  background: var(--bg-raised);
+  box-shadow: 0 -6px 12px -6px rgb(0 0 0 / 0.35);
 }
 
 .le-list li button,
