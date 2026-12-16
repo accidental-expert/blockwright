@@ -410,7 +410,7 @@
 {/if}
 
 {#if layoutOpen && catalog}
-  <LayoutEditor {catalog} hasServer={!!local} owned={hasCollection ? owned.byId : null} oncollect={(entries) => collection.setMany(entries, owned.byId)} initialPath={new URLSearchParams(location.search).get('layout') || null} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
+  <LayoutEditor {catalog} hasServer={!!local} owned={hasCollection ? owned.byId : null} oncollect={(entries) => collection.setMany(entries, owned.byId)} initialPath={new URLSearchParams(location.search).get('layout') || null} onclose={() => (layoutOpen = false)} onqueue={(ids) => ({ added: cart.addMany(ids), total: cart.count })} />
 {/if}
 
 {#if collectionOpen && catalog && hasCollection}

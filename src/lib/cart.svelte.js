@@ -48,8 +48,12 @@ export function createCart() {
       if (ids.includes(id)) this.remove(id);
       else this.add(id);
     },
+    // Returns how many of newIds were not in the queue yet.
     addMany(newIds) {
-      change([...new Set([...ids, ...newIds])]);
+      const before = ids.length;
+      const next = [...new Set([...ids, ...newIds])];
+      change(next);
+      return next.length - before;
     },
     // Drops ids that are no longer in the catalog, for example after a rebuild.
     keepOnly(validIds) {

@@ -262,6 +262,22 @@
   let messageTimer = null;
   // A layout file the message can show in the file manager, or null.
   let messageFile = $state(null);
+  // ---- The notice above Download these STLs ----
+  let queued = $state('');
+  let queuedTimer = null;
+  function queueList() {
+    const kinds = list.length;
+    const result = onqueue(list.map((entry) => entry.version.id));
+    const added = result?.added ?? kinds;
+    const already = kinds - added;
+    queued =
+      added === 0
+        ? `All ${kinds} blocks were already in the download queue.`
+        : `Added ${added} ${added === 1 ? 'block' : 'blocks'} to the download queue${already ? ` (${already} already there)` : result?.total > added ? ` (${result.total} in it now)` : ''}. Open Queue at the top of the catalog to download them.`;
+    clearTimeout(queuedTimer);
+    queuedTimer = setTimeout(() => (queued = ''), 6000);
+  }
+
   function say(text, isError = false, file = null) {
     message = text;
     messageFile = file;
@@ -859,11 +875,18 @@
       <!-- Pinned to the bottom of the column: the build list scrolls under it. -->
       {#if list.length && (hasServer || onqueue)}
         <div class="le-list-actions">
+          {#if queued}
+            <div class="le-toast" role="status">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              <span>{queued}</span>
+              <button class="link" type="button" onclick={() => (queued = '')} aria-label="Close">×</button>
+            </div>
+          {/if}
           {#if hasServer}
             <button class="button small" type="button" onclick={() => (platesOpen = true)} title="Pack the build list onto print plates as a 3MF for Bambu Studio or ElegooSlicer">Make print plates…</button>
           {/if}
           {#if onqueue}
-            <button class="button ghost small" type="button" onclick={() => { onqueue(list.map((entry) => entry.version.id)); say(`Added ${list.length} blocks to the download queue.`); }}>Queue these STLs</button>
+            <button class="button ghost small" type="button" onclick={queueList} title="Add every block in the build list to the download queue">Download these STLs</button>
           {/if}
         </div>
       {/if}

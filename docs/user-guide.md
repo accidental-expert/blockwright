@@ -96,7 +96,7 @@ Every file in the Custom Blocks folder is a custom block, even when its name sta
 - **The 3D view**: drag to orbit, right-drag to pan, scroll to zoom. Clicking a block there selects it.
 - **Resizing the views**: drag the line between the 2D grid and the 3D view to give either one more room (or focus it and use the arrow keys). Double-click it for half and half. Blockwright remembers the split.
 - **Saving and opening**: **Save** (Ctrl+S) writes the map to `Layouts/` in your STL folder; **Open…** lists your saved maps. **Import file** opens a design saved from dungeonblocksbuilder.com, and **Download** saves the map in that site's format. A few blocks have a different number on that site than in their file name; the block list shows both (see [Builder codes](builder-codes.md)).
-- **The build list** counts every block the map uses. **Queue these STLs** puts them in the download queue, **Copy CSV** copies the list for a spreadsheet, and **Make print plates…** opens [Print plates](#print-plates).
+- **The build list** counts every block the map uses. **Download these STLs** puts them in the download queue (a notice says how many were added), **Copy CSV** copies the list for a spreadsheet, and **Make print plates…** opens [Print plates](#print-plates).
 
 ## Print plates
 
