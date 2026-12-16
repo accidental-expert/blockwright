@@ -2411,7 +2411,42 @@ svg {
 }
 
 .le-main.split .le-views {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+/* The divider between the 2D grid and the 3D view: a thin line with a wider grip. */
+.le-split {
+  position: relative;
+  width: 1px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+}
+
+.le-split::before {
+  content: '';
+  position: absolute;
+  inset: 0 -5px;
+}
+
+.le-split:hover,
+.le-split:focus-visible,
+.le-views.dragging .le-split {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  outline: none;
+}
+
+/* While dragging, the views must not take the pointer or select text. */
+.le-views.dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.le-views.dragging .le-canvas,
+.le-views.dragging .le-3d {
+  pointer-events: none;
 }
 
 .le-canvas,
@@ -2423,7 +2458,6 @@ svg {
 }
 
 .le-3d {
-  border-left: 1px solid var(--line);
   background: var(--bg-sunken);
 }
 

@@ -47,6 +47,46 @@
   let { catalog, hasServer = false, initialPath = null, onclose, onqueue, owned = null, oncollect = () => {} } = $props();
 
   const DRAFT_KEY = 'blockwright-layout-draft-v1';
+  const SPLIT_KEY = 'blockwright-layout-split-v1';
+
+  // ---- The divider between the 2D grid and the 3D view ----
+  // `split` is the 2D grid's share of the width, kept between MIN_SPLIT and 1 - MIN_SPLIT
+  // and remembered in this browser. Drag the divider, use the arrow keys on it, or
+  // double-click it to go back to half and half.
+  const MIN_SPLIT = 0.15;
+  const clampSplit = (value) => Math.min(1 - MIN_SPLIT, Math.max(MIN_SPLIT, value));
+  let split = $state(clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || 0.5));
+  let viewsBox = $state(null);
+  let splitDragging = $state(false);
+  function setSplit(value) {
+    split = clampSplit(value);
+    try {
+      localStorage.setItem(SPLIT_KEY, String(Math.round(split * 1000) / 1000));
+    } catch {
+      // Storage can be blocked; the split still works for this visit.
+    }
+  }
+  function splitDown(event) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    splitDragging = true;
+  }
+  function splitMove(event) {
+    if (!splitDragging) return;
+    const box = viewsBox.getBoundingClientRect();
+    setSplit((event.clientX - box.left) / box.width);
+  }
+  function splitKey(event) {
+    const step = event.shiftKey ? 0.1 : 0.02;
+    if (event.key === 'ArrowLeft') setSplit(split - step);
+    else if (event.key === 'ArrowRight') setSplit(split + step);
+    else if (event.key === 'Home') setSplit(MIN_SPLIT);
+    else if (event.key === 'End') setSplit(1 - MIN_SPLIT);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
   const HISTORY_LIMIT = 200;
 
   const index = $derived(codeIndex(catalog));
@@ -840,7 +880,7 @@
         {#if blocks.pending}<span class="muted small">Loading {blocks.pending} blocks…</span>{/if}
       </div>
 
-      <div class="le-views">
+      <div class="le-views" class:dragging={splitDragging} bind:this={viewsBox} style:grid-template-columns={show3d ? `minmax(0, ${split}fr) auto minmax(0, ${1 - split}fr)` : null}>
         <div class="le-canvas" bind:this={canvasBox}>
           <canvas
             bind:this={canvas}
@@ -855,6 +895,24 @@
           <p class="le-hint">{nameOf(level)} (level {level}) · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
         </div>
         {#if show3d}
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+          <div
+            class="le-split"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the 2D grid and the 3D view"
+            aria-valuemin={MIN_SPLIT * 100}
+            aria-valuemax={(1 - MIN_SPLIT) * 100}
+            aria-valuenow={Math.round(split * 100)}
+            tabindex="0"
+            title="Drag to resize the views · Double-click for half and half"
+            onpointerdown={splitDown}
+            onpointermove={splitMove}
+            onpointerup={() => (splitDragging = false)}
+            onpointercancel={() => (splitDragging = false)}
+            ondblclick={() => setSplit(0.5)}
+            onkeydown={splitKey}
+          ></div>
           <div class="le-3d" bind:this={sceneBox}><p class="le-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p></div>
         {/if}
       </div>
