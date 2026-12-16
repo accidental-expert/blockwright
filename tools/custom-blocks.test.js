@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { customFileName, deleteCustomBlock, saveCustomBlock } from './custom-blocks.js';
 import { FILE_MAP_NAME } from './library-files.js';
@@ -69,7 +69,7 @@ describe('deleteCustomBlock', () => {
   it('moves the STL, its notes and picture to the trash and removes the library copy', async () => {
     const { source, library, trashed, trash } = setUp();
     const moved = await deleteCustomBlock({ library, stlFolder: source, id: 'custom-crate', trash });
-    expect(moved.map((path) => path.split('/').pop()).sort()).toEqual(['Crate.md', 'Crate.stl', 'crate.webp']);
+    expect(moved.map((path) => basename(path)).sort()).toEqual(['Crate.md', 'Crate.stl', 'crate.webp']);
     expect(trashed).toEqual(moved);
     expect(existsSync(join(source, 'Custom Blocks', 'Crates.stl'))).toBe(true);
     expect(existsSync(join(library, 'sets', 'custom', 'stl', 'Crate.stl'))).toBe(false);
@@ -87,7 +87,7 @@ describe('deleteCustomBlock', () => {
     writeFileSync(join(library, 'catalog.json'), JSON.stringify(catalog));
     await deleteCustomBlock({ library, stlFolder: source, id: 'custom-crate', trash });
     await deleteCustomBlock({ library, stlFolder: source, id: 'custom-tower', trash });
-    expect(trashed.map((path) => path.split('/').pop()).sort()).toEqual(['Crate.md', 'Crate.stl', 'Tower (older version).webp', 'Tower.stl', 'crate.webp']);
+    expect(trashed.map((path) => basename(path)).sort()).toEqual(['Crate.md', 'Crate.stl', 'Tower (older version).webp', 'Tower.stl', 'crate.webp']);
     expect(existsSync(join(library, 'sets', 'custom', 'stl', 'Crate.stl'))).toBe(false);
   });
 
