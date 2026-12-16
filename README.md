@@ -36,6 +36,12 @@ The build list counts every block the map needs, and queues their STLs in one cl
 
 ![Print plates in the slicer](docs/screenshots/plates.png)
 
+### Track what you have printed and painted
+
+Count the prints and painted copies of each block from its viewer, from a map's build list, or straight after making plates. Filter the catalog to what you have not printed yet, see each map's "still to print" list, follow each set's progress, and move your counts in and out as CSV.
+
+![The collection page](docs/screenshots/collection.png)
+
 ### Kitbash your own blocks
 
 Set any STL on a Dungeon Blocks base, from another creator's model to another block from your catalog, and join them into one printable block that fits the grid. Save it straight into your catalog as a custom block.

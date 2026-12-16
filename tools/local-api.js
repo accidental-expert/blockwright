@@ -33,6 +33,9 @@
 //   POST /api/custom-block/delete { id } moves a custom block's STL, notes and picture to the
 //                       system trash and rebuilds the library; answers { moved }
 //   POST /api/reveal    { build: path } shows a file in Builds/ (path relative to Builds/)
+//   GET  /api/collection  the owner's printed and painted counts (see collection.js): { blocks, file }
+//   POST /api/collection  { changes: [{ id, printed, painted } or { id, addPrinted, addPainted }], replace }
+//                       changes them; answers { blocks }
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
 // for /api/status and then loads the library directly.
@@ -51,6 +54,7 @@ import { MAX_PICTURE_BYTES, setCustomPicture, sourcePathFor, stlPathFor } from '
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
 import { PURPOSES } from './catalog-lib.js';
 import { MAX_REVIEW_NOTE_LENGTH, setReviewNotes } from './review-notes.js';
+import { COLLECTION_NAME, collectionPath, readCollection, setCollection } from './collection.js';
 import { revealFile } from './reveal-file.js';
 import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 import { PRINTERS, MARGIN_MM, SLICERS, findProfiles, missingProfilesMessage, safeName, slicerFolder, writePlates } from './plates.js';
@@ -441,6 +445,40 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
       } catch (error) {
         return send(response, 500, { message: `The folder was not opened: ${error.message}` });
+      }
+    }
+
+    if (path === '/collection') {
+      let config;
+      try {
+        config = loadConfig(configPath);
+      } catch (error) {
+        return send(response, 409, { message: `The settings could not be read: ${error.message}` });
+      }
+      if (!config.stlFolder) return send(response, 409, { message: 'Choose the STL folder first.' });
+      const file = collectionPath(config.stlFolder);
+      if (request.method === 'GET') {
+        try {
+          return send(response, 200, { blocks: readCollection(file), file: COLLECTION_NAME });
+        } catch (error) {
+          return send(response, 500, { message: `${COLLECTION_NAME} in the STL folder could not be read (${error.message}). Fix or move it, then reload.`, broken: true });
+        }
+      }
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use GET or POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request, 4 * 1024 * 1024));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON, or too long.' });
+      }
+      try {
+        const catalog = JSON.parse(readFileSync(join(config.libraryFolder, 'catalog.json'), 'utf8'));
+        const result = setCollection(file, catalog, input?.changes, { replace: input?.replace === true });
+        return result.ok ? send(response, 200, { blocks: result.blocks }) : send(response, result.status, { message: result.message });
+      } catch (error) {
+        return send(response, 500, { message: `The collection was not saved: ${error.message}` });
       }
     }
 

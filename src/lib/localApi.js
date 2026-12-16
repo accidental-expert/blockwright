@@ -270,3 +270,26 @@ export async function deleteCustomBlock(id) {
     return { ok: false, message: `The catalog server did not answer (${error.message}).` };
   }
 }
+
+// The owner's collection (see tools/collection.js). Returns { ok: true, blocks } or { ok: false, message }.
+export async function fetchCollection() {
+  try {
+    const response = await fetch('./api/collection', { cache: 'no-store' });
+    const answer = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, blocks: answer.blocks ?? {} } : { ok: false, message: answer.message ?? `The collection could not be read (HTTP ${response.status}).` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}
+
+// Changes the collection: changes = [{ id, printed, painted } | { id, remove: true }];
+// replace empties it first. Returns { ok: true, blocks } or { ok: false, message }.
+export async function saveCollection(changes, replace = false) {
+  try {
+    const response = await fetch('./api/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ changes, replace }) });
+    const answer = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, blocks: answer.blocks } : { ok: false, message: answer.message ?? `The collection was not saved (HTTP ${response.status}).` };
+  } catch (error) {
+    return { ok: false, message: `The catalog server did not answer (${error.message}).` };
+  }
+}

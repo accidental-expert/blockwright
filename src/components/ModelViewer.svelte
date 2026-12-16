@@ -18,7 +18,22 @@
   // receives the id of the version the reader picks.
   // `canEditPictures` is true under `npm start`, which can save custom pictures;
   // `onpicture` is called after one is saved or removed.
-  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, ondeleted = () => {}, tagSuggestions = [], purposeChoices = [] } = $props();
+  let { model, set, versions, queued, position, total, onclose, ontoggle, onstep, onversion, canEditPictures = false, onpicture, ondeleted = () => {}, tagSuggestions = [], purposeChoices = [], owned = null, collectionError = '', oncounts = () => {} } = $props();
+
+  // The collection's counts of this version: `owned` is { printed, painted }, or null without a collection.
+  function changeCounts(printed, painted) {
+    const next = { printed: Math.max(0, printed), painted: Math.max(0, painted) };
+    // Painted never goes past printed: fewer printed lowers painted; more painted raises printed.
+    if (next.painted > next.printed) {
+      if (printed !== owned.printed) next.painted = next.printed;
+      else next.printed = next.painted;
+    }
+    if (next.printed !== owned.printed || next.painted !== owned.painted) oncounts(next);
+  }
+  const typed = (event) => {
+    const value = Math.round(Number(event.currentTarget.value));
+    return Number.isFinite(value) ? Math.min(9999, Math.max(0, value)) : 0;
+  };
 
   let viewerElement = $state(null);
   let status = $state('loading'); // 'loading' | 'ready' | 'error'
@@ -401,6 +416,32 @@
             </button>
           {/each}
         </div>
+      {/if}
+
+      {#if owned}
+        <section class="owned-counts" aria-label="My collection">
+          <h3>My collection{#if versions.length > 1} <span class="hint">this version</span>{/if}</h3>
+          <div class="owned-row">
+            <span class="owned-label owned-unpainted"><span class="owned-dot" aria-hidden="true"></span>Printed</span>
+            <div class="stepper">
+              <button type="button" onclick={() => changeCounts(owned.printed - 1, owned.painted)} disabled={owned.printed === 0} aria-label="One fewer printed">−</button>
+              <input type="number" min="0" max="9999" value={owned.printed} onchange={(event) => changeCounts(typed(event), owned.painted)} aria-label="How many are printed" />
+              <button type="button" onclick={() => changeCounts(owned.printed + 1, owned.painted)} aria-label="One more printed">+</button>
+            </div>
+          </div>
+          <div class="owned-row">
+            <span class="owned-label owned-painted"><span class="owned-dot" aria-hidden="true"></span>Painted</span>
+            <div class="stepper">
+              <button type="button" onclick={() => changeCounts(owned.printed, owned.painted - 1)} disabled={owned.painted === 0} aria-label="One fewer painted">−</button>
+              <input type="number" min="0" max="9999" value={owned.painted} onchange={(event) => changeCounts(owned.printed, typed(event))} aria-label="How many are painted" />
+              <button type="button" onclick={() => changeCounts(owned.printed, owned.painted + 1)} aria-label="One more painted">+</button>
+            </div>
+          </div>
+          {#if owned.printed > owned.painted}
+            <button class="link small" type="button" onclick={() => changeCounts(owned.printed, owned.printed)}>Mark all {owned.printed} painted</button>
+          {/if}
+          {#if collectionError}<p class="error small">{collectionError}</p>{/if}
+        </section>
       {/if}
 
       {#if canColorize}

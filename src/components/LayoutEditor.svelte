@@ -11,6 +11,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { onMount, untrack } from 'svelte';
   import { libraryUrl, modelCode, searchText, versionsOf } from '../lib/catalog.js';
+  import { listNeeds } from '../lib/collection.js';
   import {
     addTile,
     buildList,
@@ -41,7 +42,9 @@
   import { listLayoutFiles, readLayoutFile, saveLayoutFile, revealLayout } from '../lib/localApi.js';
 
   // `initialPath` opens a layout file from the STL folder instead of the draft.
-  let { catalog, hasServer = false, initialPath = null, onclose, onqueue } = $props();
+  // `owned`: the collection's counts by version id (see lib/collection.js), or null without one.
+  // `oncollect(entries)` sets counts: entries = [{ id, printed, painted }].
+  let { catalog, hasServer = false, initialPath = null, onclose, onqueue, owned = null, oncollect = () => {} } = $props();
 
   const DRAFT_KEY = 'blockwright-layout-draft-v1';
   const HISTORY_LIMIT = 200;
@@ -87,10 +90,31 @@
     for (const item of placed) if (item.version) (codes.get(item.version.id) ?? codes.set(item.version.id, new Set()).get(item.version.id)).add(item.tile.element.toLowerCase());
     return codes;
   });
+  // What the collection has of each block in the list, and what the map still needs (see listNeeds).
+  const needs = $derived(owned ? new Map(listNeeds(list, owned).map((need) => [need.version.id, need])) : null);
+  const needTotals = $derived.by(() => {
+    if (!needs) return null;
+    let toPrint = 0, toPaint = 0, kinds = 0;
+    for (const need of needs.values()) {
+      toPrint += need.toPrint;
+      toPaint += need.toPaint;
+      if (need.toPrint) kinds++;
+    }
+    return { toPrint, toPaint, kinds };
+  });
+  let onlyNeeded = $state(false);
+  // Have/need status of a list entry: 'short' (more to print), 'unpainted' or 'painted'.
+  const needStatus = (need) => (need.toPrint ? 'short' : need.toPaint ? 'unpainted' : 'painted');
+  function setOwned(version, printed, painted) {
+    const next = { printed: Math.max(0, printed), painted: Math.max(0, painted) };
+    if (next.painted > next.printed) next.printed = next.painted;
+    oncollect([{ id: version.id, ...next }]);
+  }
   const shownList = $derived.by(() => {
     const words = listFilter.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return list;
-    return list.filter(({ version }) => {
+    const base = onlyNeeded && needs ? list.filter(({ version }) => needs.get(version.id)?.toPrint) : list;
+    if (!words.length) return base;
+    return base.filter(({ version }) => {
       const text = `${searchText(version, setNames.get(version.set))} ${[...(listCodes.get(version.id) ?? [])].join(' ')}`;
       return words.every((word) => text.includes(word));
     });
@@ -276,7 +300,9 @@
   }
 
   function copyList() {
-    const rows = [['Code', 'Name', 'Count', 'File'], ...list.map(({ version, count }) => [modelCode(version) || version.set, version.name, count, version.file.split('/').pop()])];
+    const rows = needs
+      ? [['Code', 'Name', 'Count', 'Printed', 'Painted', 'To print', 'File'], ...list.map(({ version, count }) => { const need = needs.get(version.id); return [modelCode(version) || version.set, version.name, count, need.printed, need.painted, need.toPrint, version.file.split('/').pop()]; })]
+      : [['Code', 'Name', 'Count', 'File'], ...list.map(({ version, count }) => [modelCode(version) || version.set, version.name, count, version.file.split('/').pop()])];
     const text = rows.map((row) => row.map((value) => (/[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : value)).join(',')).join('\n');
     navigator.clipboard?.writeText(text).then(
       () => say('Copied the build list as CSV.'),
@@ -730,6 +756,18 @@
         {#if list.length}
           <input type="search" placeholder="Filter, such as “wall” or “UD-025”" bind:value={listFilter} aria-label="Filter the build list" />
         {/if}
+        {#if needTotals && list.length}
+          <div class="le-needs">
+            {#if needTotals.toPrint}
+              <span class="small"><strong class="le-short">{needTotals.toPrint} to print</strong> ({needTotals.kinds} {needTotals.kinds === 1 ? 'kind' : 'kinds'}){#if needTotals.toPaint} · <span class="owned-unpainted">{needTotals.toPaint} to paint</span>{/if}</span>
+              <label class="le-check small"><input type="checkbox" bind:checked={onlyNeeded} /> Only blocks I still need</label>
+            {:else if needTotals.toPaint}
+              <span class="small owned-unpainted">Every block printed · {needTotals.toPaint} to paint</span>
+            {:else}
+              <span class="small owned-painted">You have every block, all painted</span>
+            {/if}
+          </div>
+        {/if}
         {#if missing.size}
           <p class="error small">Not in the catalog: {[...missing].map(([code, count]) => `${code} ×${count}`).join(', ')}</p>
         {/if}
@@ -740,10 +778,28 @@
                 <button type="button" class:current={highlight === version.id} aria-pressed={highlight === version.id} onclick={() => (highlightChoice = highlight === version.id ? null : version.id)} title={highlight === version.id ? 'Stop showing these (Esc)' : `Show every ${version.name} in the map`}>
                   {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
                   <span class="le-list-name"><strong>{modelCode(version) || setNames.get(version.set)}</strong> {version.name}{#if labelOf(version).file && labelOf(version).code} <span class="muted small">(builder {labelOf(version).code})</span>{/if}</span>
-                  <span class="count">×{count}</span>
+                  {#if needs?.get(version.id)}
+                    {@const need = needs.get(version.id)}
+                    <span class={['count', 'le-have', `le-have-${needStatus(need)}`]} title={`The map uses ${count}; you have ${need.printed} printed, ${need.painted} painted${need.toPrint ? `; ${need.toPrint} more to print` : ''}`}>{Math.min(need.printed, count)}/{count}</span>
+                  {:else}
+                    <span class="count">×{count}</span>
+                  {/if}
                 </button>
                 <button class="le-list-place" type="button" onclick={() => pick(version)} title={`Place more ${version.name}`} aria-label={`Place more ${version.name}`}>+</button>
               </div>
+              {#if highlight === version.id && needs?.get(version.id)}
+                {@const need = needs.get(version.id)}
+                <div class="le-list-owned small">
+                  <span class="owned-unpainted">Printed</span>
+                  <button type="button" onclick={() => setOwned(version, need.printed - 1, Math.min(need.painted, need.printed - 1))} disabled={!need.printed} aria-label="One fewer printed">−</button>
+                  <strong>{need.printed}</strong>
+                  <button type="button" onclick={() => setOwned(version, need.printed + 1, need.painted)} aria-label="One more printed">+</button>
+                  <span class="owned-painted">Painted</span>
+                  <button type="button" onclick={() => setOwned(version, need.printed, need.painted - 1)} disabled={!need.painted} aria-label="One fewer painted">−</button>
+                  <strong>{need.painted}</strong>
+                  <button type="button" onclick={() => setOwned(version, need.printed, need.painted + 1)} aria-label="One more painted">+</button>
+                </div>
+              {/if}
               {#if highlight === version.id}
                 <div class="le-list-levels">
                   <span class="muted small">On</span>
@@ -755,7 +811,7 @@
             </li>
           {/each}
         </ul>
-        {#if list.length && !shownList.length}<p class="muted small">No blocks in this map match “{listFilter.trim()}”.</p>{/if}
+        {#if list.length && !shownList.length}<p class="muted small">{listFilter.trim() ? `No blocks in this map match “${listFilter.trim()}”.` : 'You have every block this map needs.'}</p>{/if}
         {#if list.length && hasServer}
           <button class="button small" type="button" onclick={() => (platesOpen = true)} title="Pack the build list onto print plates as a 3MF for Bambu Studio or ElegooSlicer">Make print plates…</button>
         {/if}
@@ -885,5 +941,5 @@
 </div>
 
 {#if platesOpen}
-  <PlatesDialog title={layout.title} {list} onclose={() => (platesOpen = false)} />
+  <PlatesDialog title={layout.title} {list} {owned} {oncollect} onclose={() => (platesOpen = false)} />
 {/if}

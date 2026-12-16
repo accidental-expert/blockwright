@@ -1,7 +1,10 @@
 <script>
   // The filter sidebar. It never changes `filters` in place; it calls
   // `onchange` with a new filters object.
-  let { catalog, filters, counts, footprints, userTags = [], onchange, onclear } = $props();
+  import { HAVE_CHOICES } from '../lib/collection.js';
+
+  // `hasCollection`: the local server keeps the owner's collection, so its filter shows.
+  let { catalog, filters, counts, footprints, userTags = [], hasCollection = false, onchange, onclear } = $props();
 
   function toggle(group, value) {
     const next = new Set(filters[group]);
@@ -40,7 +43,7 @@
   }
 
   const hasFilters = $derived(
-    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size + filters.userTags.size > 0 || filters.scale !== 'any' || filters.lock !== 'any' || filters.picture !== 'any'
+    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size + filters.userTags.size > 0 || filters.scale !== 'any' || filters.lock !== 'any' || filters.picture !== 'any' || (filters.have ?? 'any') !== 'any'
   );
 </script>
 
@@ -51,6 +54,20 @@
       <button class="link" type="button" onclick={onclear}>Clear all</button>
     {/if}
   </div>
+
+  {#if hasCollection}
+    <section>
+      <h3>My collection</h3>
+      <div class="chips">
+        {#each HAVE_CHOICES as choice (choice.id)}
+          {@const count = counts.have?.get(choice.id) ?? 0}
+          <button type="button" class="chip" class:active={filters.have === choice.id} class:dim={count === 0 && filters.have !== choice.id} aria-pressed={filters.have === choice.id} onclick={() => choose('have', choice.id)}>
+            {choice.label}<span class="chip-count">{count}</span>
+          </button>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
   <section>
     <div class="section-head">

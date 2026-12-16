@@ -7,11 +7,14 @@
   import LayoutEditor from './components/LayoutEditor.svelte';
   import KitbashDialog from './components/KitbashDialog.svelte';
   import ReviewPage from './components/ReviewPage.svelte';
+  import CollectionPage from './components/CollectionPage.svelte';
   import ModelCard from './components/ModelCard.svelte';
   import ModelViewer from './components/ModelViewer.svelte';
   import SetupPanel from './components/SetupPanel.svelte';
   import BuildProgress from './components/BuildProgress.svelte';
   import { createCart } from './lib/cart.svelte.js';
+  import { createCollection } from './lib/collection.svelte.js';
+  import { blockTotals, countsOf, haveValues, matchesHave } from './lib/collection.js';
   import { GENERATORS } from './lib/generators.js';
   import { fetchStatus } from './lib/localApi.js';
   import {
@@ -54,17 +57,26 @@
   let layoutOpen = $state(new URLSearchParams(location.search).has('layout'));
   // `?review` opens the review page (picture next to a drawing of each STL).
   let reviewOpen = $state(new URLSearchParams(location.search).has('review'));
+  // `?collection` opens the collection page (progress per set, CSV import and export).
+  let collectionOpen = $state(new URLSearchParams(location.search).has('collection'));
   let filtersOpen = $state(false);
   let visibleCount = $state(PAGE_SIZE);
   let sentinel = $state(null);
 
   const cart = createCart();
+  // The owner's printed and painted counts, kept by the local server (see tools/collection.js).
+  const collection = createCollection();
 
   const indexed = $derived(catalog ? indexModels(catalog.models, catalog.sets) : []);
-  // Each result is the version of the block chosen in the "Version" filter section.
-  const results = $derived(filterModels(indexed, filters).map((model) => displayedVersion(model, filters.versions)));
   // Every version of every block, by id. The queue and the viewer can hold any version.
   const versionsById = $derived(indexVersions(catalog?.models ?? []));
+  // The collection matched to this catalog: { byId, orphans } (see resolveCollection).
+  const owned = $derived(collection.resolve(versionsById));
+  const hasCollection = $derived(!!local && collection.loaded);
+  // The collection filter looks at a block's counts over all its versions.
+  const haveOf = $derived(hasCollection ? (model) => matchesHave(blockTotals(model, owned.byId), filters.have) : null);
+  // Each result is the version of the block chosen in the "Version" filter section.
+  const results = $derived(filterModels(indexed, filters, haveOf).map((model) => displayedVersion(model, filters.versions)));
   const modelsById = $derived(new Map((catalog?.models ?? []).map((model) => [model.id, model])));
   const setsByCode = $derived(new Map((catalog?.sets ?? []).map((set) => [set.code, set])));
   const viewing = $derived(viewingId ? versionsById.get(viewingId) ?? null : null);
@@ -87,20 +99,21 @@
   });
 
   const counts = $derived({
-    sets: facetCounts(indexed, filters, 'sets', (model) => [model.set]),
-    purposes: facetCounts(indexed, filters, 'purposes', (model) => model.purposes),
-    heights: facetCounts(indexed, filters, 'heights', (model) => [model.height]),
-    footprints: facetCounts(indexed, filters, 'footprints', (model) => [model.footprint]),
-    scale: facetCounts(indexed, filters, 'scale', (model) => [model.scale]),
-    lock: facetCounts(indexed, filters, 'lock', (model) => [model.noLock ? 'nolock' : 'lock']),
-    picture: facetCounts(indexed, filters, 'picture', (model) => [pictureKind(model)]),
-    userTags: facetCounts(indexed, filters, 'userTags', (model) => model.userTags ?? [])
+    sets: facetCounts(indexed, filters, 'sets', (model) => [model.set], haveOf),
+    purposes: facetCounts(indexed, filters, 'purposes', (model) => model.purposes, haveOf),
+    heights: facetCounts(indexed, filters, 'heights', (model) => [model.height], haveOf),
+    footprints: facetCounts(indexed, filters, 'footprints', (model) => [model.footprint], haveOf),
+    scale: facetCounts(indexed, filters, 'scale', (model) => [model.scale], haveOf),
+    lock: facetCounts(indexed, filters, 'lock', (model) => [model.noLock ? 'nolock' : 'lock'], haveOf),
+    picture: facetCounts(indexed, filters, 'picture', (model) => [pictureKind(model)], haveOf),
+    userTags: facetCounts(indexed, filters, 'userTags', (model) => model.userTags ?? [], haveOf),
+    have: hasCollection ? facetCounts(indexed, filters, 'have', (model) => haveValues(blockTotals(model, owned.byId)), haveOf) : new Map()
   });
 
   const footprints = $derived([...new Set((catalog?.models ?? []).map((model) => model.footprint).filter(Boolean))].sort(compareFootprints));
 
   const activeFilterCount = $derived(
-    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size + (filters.scale !== 'any' ? 1 : 0) + (filters.lock !== 'any' ? 1 : 0)
+    filters.sets.size + filters.purposes.size + filters.heights.size + filters.footprints.size + (filters.scale !== 'any' ? 1 : 0) + (filters.lock !== 'any' ? 1 : 0) + (filters.have !== 'any' ? 1 : 0)
   );
 
   // The setup form shows until the local server has settings and a library.
@@ -124,6 +137,8 @@
       catalog = await response.json();
       loadError = '';
       cart.keepOnly([...indexVersions(catalog.models).keys()]);
+      // The collection lives in the STL folder, so it loads once there are settings.
+      if (local?.configured && !collection.loaded) await collection.load();
     } catch (error) {
       loadError = `The catalog could not be loaded (${error.message}).`;
     }
@@ -258,6 +273,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg>
         <span>Map builder</span>
       </button>
+      {#if hasCollection}
+        <button class="button ghost grid-button" type="button" onclick={() => (collectionOpen = true)} disabled={!catalog} aria-label="My collection">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+          <span>Collection</span>
+        </button>
+      {/if}
       <button class="button ghost grid-button" type="button" onclick={() => (reviewOpen = true)} disabled={!catalog} aria-label="Review the catalog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
         <span>Review</span>
@@ -295,7 +316,7 @@
   {:else}
     <div class="layout">
       <aside class="sidebar" class:open={filtersOpen}>
-        <FilterPanel {catalog} {filters} {counts} {footprints} {userTags} onchange={updateFilters} onclear={clearFilters} />
+        <FilterPanel {catalog} {filters} {counts} {footprints} {userTags} {hasCollection} onchange={updateFilters} onclear={clearFilters} />
       </aside>
 
       <main class="results">
@@ -309,6 +330,9 @@
           <p class="library-update error" role="alert">
             The library update failed. <button class="link" type="button" onclick={() => (settingsOpen = true)}>Show the details</button>
           </p>
+        {/if}
+        {#if local && collection.error}
+          <p class="library-update error" role="alert">{collection.error}</p>
         {/if}
         <div class="results-bar">
           <p>
@@ -336,6 +360,7 @@
                   {model}
                   set={setsByCode.get(model.set)}
                   queued={cart.has(model.id)}
+                  owned={hasCollection ? countsOf(owned.byId, model.id) : null}
                   onview={() => (viewingId = model.id)}
                   ontoggle={() => cart.toggle(model.id)}
                 />
@@ -364,6 +389,9 @@
     ontoggle={() => cart.toggle(viewing.id)}
     onstep={stepViewing}
     canEditPictures={!!local}
+    owned={hasCollection ? countsOf(owned.byId, viewing.id) : null}
+    collectionError={collection.error}
+    oncounts={(counts) => collection.setCounts(viewing.id, counts, owned.byId)}
     tagSuggestions={userTags}
     purposeChoices={catalog?.purposeChoices ?? catalog?.purposes ?? []}
     onpicture={loadCatalog}
@@ -375,7 +403,21 @@
 {/if}
 
 {#if layoutOpen && catalog}
-  <LayoutEditor {catalog} hasServer={!!local} initialPath={new URLSearchParams(location.search).get('layout') || null} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
+  <LayoutEditor {catalog} hasServer={!!local} owned={hasCollection ? owned.byId : null} oncollect={(entries) => collection.setMany(entries, owned.byId)} initialPath={new URLSearchParams(location.search).get('layout') || null} onclose={() => (layoutOpen = false)} onqueue={(ids) => cart.addMany(ids)} />
+{/if}
+
+{#if collectionOpen && catalog && hasCollection}
+  <CollectionPage
+    {catalog}
+    {collection}
+    {owned}
+    {versionsById}
+    onclose={() => (collectionOpen = false)}
+    onshow={(next) => {
+      filters = { ...emptyFilters(), ...next };
+      collectionOpen = false;
+    }}
+  />
 {/if}
 
 {#if reviewOpen && catalog}

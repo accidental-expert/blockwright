@@ -260,3 +260,17 @@ describe('owner tags', () => {
     expect([...filtersFromHash(hash).filters.userTags]).toEqual(['boss room', 'lava']);
   });
 });
+
+describe('collection filter', () => {
+  it('uses the verdict it is given and keeps the choice in the hash', () => {
+    const models = [{ id: 'a', name: 'A', set: 'UD', tags: [], purposes: [] }, { id: 'b', name: 'B', set: 'UD', tags: [], purposes: [] }];
+    const indexed = indexModels(models, [{ code: 'UD', name: 'UD' }]);
+    const filters = { ...emptyFilters(), have: 'none' };
+    const haveOf = (model) => model.id === 'b';
+    expect(filterModels(indexed, filters, haveOf).map((model) => model.id)).toEqual(['b']);
+    // Without a collection the filter is skipped.
+    expect(filterModels(indexed, filters).length).toBe(2);
+    expect(filtersFromHash(filtersToHash(filters, null)).filters.have).toBe('none');
+    expect(filtersFromHash('#have=bogus').filters.have).toBe('any');
+  });
+});

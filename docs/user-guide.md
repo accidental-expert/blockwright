@@ -9,6 +9,7 @@ How to use each part of Blockwright. To install it, see the [README](../README.m
 - [The download queue](#the-download-queue)
 - [The map builder](#the-map-builder)
 - [Print plates](#print-plates)
+- [Your collection](#your-collection)
 - [Kitbash](#kitbash)
 - [Merge blocks](#merge-blocks)
 - [Make a grid](#make-a-grid)
@@ -106,6 +107,22 @@ Every file in the Custom Blocks folder is a custom block, even when its name sta
 
 Reading the STL files takes a minute or two for a big map. Open the 3MF in the slicer, check the plates, and slice.
 
+When your collection already has some of the map's blocks, **Only print what my collection is missing** is ticked, so the plates hold only the blocks you still need. Afterwards, **Mark these blocks as printed** adds them to your collection.
+
+## Your collection
+
+Blockwright counts how many of each block you have printed, and how many of those are painted.
+
+- **In the block viewer**, *My collection* has a Printed and a Painted counter. Use − and +, or type a number. **Mark all painted** catches up after a painting session. Each version of a block (such as the non-denominational Haunted Graveyard pieces) has its own counts.
+- **On the catalog cards**, a line shows the counts: blue when some are still unpainted, green when every one is painted.
+- **In the filters**, *My collection* shows the blocks that are **Not printed**, **Printed**, **Printed, not all painted** or **All painted**. Combine it with a set to see what is left to print in that set.
+- **In the map builder**, the build list shows how many you have of what the map uses (such as `10/14`, red when you are short) and how many are still to print and to paint. **Only blocks I still need** hides the rest. Click a block in the list to change its counts there. **Copy CSV** adds your counts.
+- **The Collection page** (top bar) shows each set's progress: blocks printed and blocks fully painted, with links to those blocks in the catalog. **Export CSV** saves your counts for a spreadsheet or a backup. **Import CSV…** reads them back: **Add to my counts**, **Set these blocks** (other blocks keep their counts) or **Replace my whole collection**.
+
+An imported CSV needs a header row with a `code` (or `id`) column and a `printed` and/or `painted` column (`owned`, `count` and `qty` are read as printed). Codes can be file codes such as `UD-001` or the official builder's codes such as `BB-001`. Rows that match no block are listed before anything is saved.
+
+The counts are saved in `Blockwright collection.json` in your STL folder, so they are backed up along with it. If a block's file is renamed, its counts follow it by code. Counts for blocks the catalog no longer has are listed on the Collection page, where you can remove them.
+
 ## Kitbash
 
 **Kitbash** in the top bar sets STL parts on a Dungeon Blocks base and joins them into one block to print.
@@ -171,5 +188,6 @@ Blockwright only reads your STL folder, except for these files it writes there:
 | Kitbash blocks you save | The `Custom Blocks` folder |
 | Saved maps | `Layouts/` |
 | Print plates | `Builds/`, or the folder you chose |
+| Your printed and painted counts | `Blockwright collection.json` |
 
 Everything else (the catalog, the pictures cut from the PDFs, and the local copy) is in Blockwright's library folder, and can be made again from the STL folder at any time.

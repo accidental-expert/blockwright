@@ -252,3 +252,32 @@ describe('POST /api/slicer-profiles', () => {
     expect(JSON.parse(readFileSync(configPath, 'utf8')).slicerProfiles).toBeUndefined();
   });
 });
+
+describe('/api/collection', () => {
+  beforeEach(() => {
+    const library = join(root, 'library');
+    mkdirSync(library);
+    writeFileSync(configPath, JSON.stringify({ stlFolder, libraryFolder: library }));
+    writeFileSync(join(library, 'catalog.json'), JSON.stringify({ models: [{ id: 'mt1-001-ground', set: 'MT1', number: '001', name: 'Ground', file: 'x.stl' }] }));
+  });
+
+  const postCollection = (body, overrides = {}) => call({ method: 'POST', url: '/collection', headers: GOOD_HEADERS, body: JSON.stringify(body), ...overrides });
+
+  it('reads and saves counts in the STL folder', async () => {
+    expect((await call({ url: '/collection' })).body.blocks).toEqual({});
+    const saved = await postCollection({ changes: [{ id: 'mt1-001-ground', printed: 3, painted: 1 }] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.blocks['mt1-001-ground']).toMatchObject({ code: 'MT1-001', printed: 3, painted: 1 });
+    expect(JSON.parse(readFileSync(join(stlFolder, 'Blockwright collection.json'), 'utf8')).blocks['mt1-001-ground'].printed).toBe(3);
+    expect((await call({ url: '/collection' })).body.blocks['mt1-001-ground'].painted).toBe(1);
+  });
+
+  it('refuses other sites, unknown blocks and a broken file', async () => {
+    expect((await postCollection({ changes: [{ id: 'mt1-001-ground', printed: 1 }] }, { headers: { ...GOOD_HEADERS, origin: 'http://evil.example' } })).status).toBe(403);
+    expect((await postCollection({ changes: [{ id: 'nope', printed: 1 }] })).status).toBe(404);
+    writeFileSync(join(stlFolder, 'Blockwright collection.json'), '{ broken');
+    expect((await call({ url: '/collection' })).body.broken).toBe(true);
+    expect((await postCollection({ changes: [{ id: 'mt1-001-ground', printed: 1 }] })).status).toBe(500);
+    expect(readFileSync(join(stlFolder, 'Blockwright collection.json'), 'utf8')).toBe('{ broken');
+  });
+});

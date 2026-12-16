@@ -1,8 +1,10 @@
 <script>
   import { fileNameOf, formatBytes, libraryUrl, modelCode } from '../lib/catalog.js';
+  import { ownStatus } from '../lib/collection.js';
   import Placeholder from './Placeholder.svelte';
 
-  let { model, set, queued, onview, ontoggle } = $props();
+  // `owned`: this version's { printed, painted } from the collection, or null without one.
+  let { model, set, queued, owned = null, onview, ontoggle } = $props();
   const code = $derived(modelCode(model));
   // The picture that has finished loading, so a card that gets a new model shows the box again.
   let loadedPicture = $state(null);
@@ -38,6 +40,11 @@
     <h3 class="card-title" title={model.name}>{model.name}</h3>
     {#if model.variant}<p class="variant">{model.variant}</p>{/if}
     <p class="card-sub">{Math.round(model.size[2])} mm tall · {formatBytes(model.bytes)}</p>
+    {#if owned?.printed}
+      <p class="card-owned owned-{ownStatus(owned)}" title={`${owned.printed} printed, ${owned.painted} of them painted`}>
+        <span class="owned-dot" aria-hidden="true"></span>{owned.printed} printed{#if owned.painted} · {owned.painted} painted{/if}
+      </p>
+    {/if}
   </div>
 
   <div class="card-actions">

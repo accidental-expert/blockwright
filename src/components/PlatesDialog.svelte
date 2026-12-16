@@ -8,7 +8,25 @@
   import FolderPicker from './FolderPicker.svelte';
 
   // `list` is the build list: [{ version, count }].
-  let { title, list, onclose } = $props();
+  // `owned`: the collection's counts by version id, or null; `oncollect(entries)` sets counts.
+  let { title, list, owned = null, oncollect = () => {}, onclose } = $props();
+
+  // How many of a block the map needs that the collection does not have.
+  const missingOf = ({ version, count }) => Math.max(0, count - (owned?.get(version.id)?.printed ?? 0));
+  // With a collection that has some of these blocks, only what is missing is printed at first.
+  // svelte-ignore state_referenced_locally
+  let onlyMissing = $state(!!owned && list.some(({ version }) => owned.has(version.id)));
+  const qtyOf = (entry) => (onlyMissing ? missingOf(entry) : entry.count);
+  // The blocks the last plates were made of, to mark as printed: [{ id, qty }].
+  let batch = $state.raw([]);
+  let marked = $state(false);
+  function markPrinted() {
+    oncollect(batch.map(({ id, qty }) => {
+      const now = owned?.get(id) ?? { printed: 0, painted: 0 };
+      return { id, printed: now.printed + qty, painted: now.painted };
+    }));
+    marked = true;
+  }
 
   // 3x3 grids are printed once and reused, so they start left out.
   const startsLeftOut = (version) => /grid\s*3\s*x\s*3/i.test(version.name ?? '');
@@ -23,8 +41,8 @@
   let started = 0;
   let elapsed = $state(0);
 
-  const picked = $derived(list.filter(({ version }) => chosen[version.id]));
-  const pickedCount = $derived(picked.reduce((sum, entry) => sum + entry.count, 0));
+  const picked = $derived(list.filter((entry) => chosen[entry.version.id] && qtyOf(entry) > 0));
+  const pickedCount = $derived(picked.reduce((sum, entry) => sum + qtyOf(entry), 0));
 
   onMount(() => {
     document.body.classList.add('no-scroll');
@@ -51,8 +69,10 @@
     started = Date.now();
     elapsed = 0;
     const timer = setInterval(() => (elapsed = Math.round((Date.now() - started) / 1000)), 1000);
-    const blocks = picked.map(({ version, count }) => ({ id: version.id, qty: count }));
-    const skipped = list.filter(({ version }) => !chosen[version.id]).map(({ version, count }) => ({ id: version.id, qty: count }));
+    const blocks = picked.map((entry) => ({ id: entry.version.id, qty: qtyOf(entry) }));
+    const skipped = list.filter((entry) => !picked.includes(entry)).map(({ version, count }) => ({ id: version.id, qty: count }));
+    batch = blocks;
+    marked = false;
     const answer = await makePlates(title, printer, blocks, skipped);
     clearInterval(timer);
     if (answer.ok) {
@@ -97,6 +117,16 @@
           <li><strong>Plate {i + 1}</strong> <span class="muted">({plate.count})</span> {plate.blocks.map((block) => `${block.code} ×${block.qty}`).join(', ')}</li>
         {/each}
       </ol>
+      {#if owned}
+        <p class="plates-collect small">
+          {#if marked}
+            <span class="owned-painted">Added {batch.reduce((sum, block) => sum + block.qty, 0)} blocks to your collection as printed.</span>
+          {:else}
+            Printed them? <button class="link" type="button" onclick={markPrinted}>Mark these {batch.reduce((sum, block) => sum + block.qty, 0)} blocks as printed</button>
+            <span class="muted">(or do it later from the build list)</span>
+          {/if}
+        </p>
+      {/if}
       <div class="plates-actions">
         <button class="button" type="button" onclick={() => revealBuild(result.build)}>Show in folder</button>
         <button class="button ghost" type="button" onclick={onclose}>Done</button>
@@ -133,14 +163,25 @@
           <button class="link" type="button" onclick={() => setAll(false)} disabled={status === 'working'}>None</button>
         </span>
       </div>
+      {#if owned}
+        <label class="le-check small plates-missing">
+          <input type="checkbox" bind:checked={onlyMissing} disabled={status === 'working'} />
+          Only print what my collection is missing
+        </label>
+      {/if}
       <ul class="plates-blocks">
-        {#each list as { version, count } (version.id)}
+        {#each list as entry (entry.version.id)}
+          {@const { version, count } = entry}
           <li>
-            <label class:left-out={!chosen[version.id]}>
+            <label class:left-out={!chosen[version.id] || qtyOf(entry) === 0}>
               <input type="checkbox" bind:checked={chosen[version.id]} disabled={status === 'working'} />
               {#if version.picture}<img src={libraryUrl(version.picture)} alt="" loading="lazy" />{:else}<span class="le-thumb-empty"></span>{/if}
               <span class="plates-name"><strong>{modelCode(version) || version.set}</strong> {version.name}</span>
-              <span class="count">×{count}</span>
+              {#if onlyMissing}
+                <span class="count" title={`The map uses ${count}; you have ${owned?.get(version.id)?.printed ?? 0} printed`}>{qtyOf(entry) ? `×${qtyOf(entry)}` : 'have all'} <span class="muted small">of {count}</span></span>
+              {:else}
+                <span class="count">×{count}</span>
+              {/if}
             </label>
           </li>
         {/each}

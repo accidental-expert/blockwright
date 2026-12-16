@@ -17,6 +17,9 @@
   --picture-bg: #ece8df;
   --danger: #e2705c;
   --focus: #f2bd5e;
+  /* The owner's collection: printed (not all painted) and painted. */
+  --owned-printed: #7fa7d9;
+  --owned-painted: #7cc47f;
   --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
   --radius: 12px;
   --font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -59,6 +62,8 @@
     --picture-bg: #efebe3;
     --danger: #b9432f;
     --focus: #b8741b;
+    --owned-printed: #2f63a8;
+    --owned-painted: #2e7d34;
     --shadow: 0 10px 30px rgb(80 60 30 / 0.15);
     color-scheme: light;
   }
@@ -681,6 +686,31 @@ svg {
   margin: 0;
   color: var(--text-muted);
   font-size: 0.8rem;
+}
+
+.card-owned {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.owned-unpainted {
+  color: var(--owned-printed);
+}
+
+.owned-painted {
+  color: var(--owned-painted);
+}
+
+.owned-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .card-actions {
@@ -1351,6 +1381,79 @@ svg {
 .reveal-file {
   margin: -0.5rem 0 1rem;
   font-size: 0.85rem;
+}
+
+.owned-counts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+
+.owned-counts h3 {
+  margin: 0;
+}
+
+.owned-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.owned-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.stepper button {
+  width: 2rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.stepper button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.stepper input {
+  width: 3.5rem;
+  border: 0;
+  border-inline: 1px solid var(--line);
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .block-notes {
@@ -3084,4 +3187,192 @@ svg {
 .block-category:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The collection page (CollectionPage.svelte). */
+.collection-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 2rem;
+}
+
+.collection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.collection-head h3,
+.collection-import h3,
+.collection-orphans h3 {
+  margin: 0;
+}
+
+.collection-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.collection-table th,
+.collection-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.collection-table thead th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.collection-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.collection-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.collection-table td .small {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.collection-bar {
+  display: inline-block;
+  width: 9rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.collection-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+
+.collection-links {
+  white-space: nowrap;
+}
+
+.collection-links .link + .link {
+  margin-left: 0.6rem;
+}
+
+.collection-import,
+.collection-orphans {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.collection-import p {
+  margin: 0;
+}
+
+.collection-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collection-unmatched {
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.collection-orphans ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collection-orphans li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Map builder: what the collection has of each block in the build list. */
+.le-needs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.le-short,
+.le-have-short {
+  color: var(--danger);
+}
+
+.le-have {
+  font-weight: 600;
+}
+
+.le-have-unpainted {
+  color: var(--owned-printed);
+}
+
+.le-have-painted {
+  color: var(--owned-painted);
+}
+
+.le-list-owned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem 0.35rem 3.1rem;
+}
+
+.le-list-owned span:not(:first-child) {
+  margin-left: 0.5rem;
+}
+
+.le-list li .le-list-owned button {
+  width: 1.5rem;
+  height: 1.5rem;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.le-list-owned strong {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.plates-missing {
+  margin: 0 0 0.4rem;
+}
+
+.plates-collect {
+  margin: 0.5rem 0;
 }

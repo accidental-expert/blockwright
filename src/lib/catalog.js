@@ -36,6 +36,8 @@ export function emptyFilters() {
     picture: 'any', // 'any' | 'pdf' | 'custom' | 'none'
     // The owner's tags (see tools/block-notes.js); a model with any of them passes.
     userTags: new Set(),
+    // The owner's collection (see collection.js): 'any', 'none', 'printed', 'unpainted' or 'painted'.
+    have: 'any',
     // The alternate set codes, such as "HG2", whose versions to show in place of
     // the standard blocks. This chooses a version; it does not hide any model.
     versions: new Set()
@@ -74,7 +76,9 @@ export function matchesText(haystack, text) {
 // Returns true when `model` passes every filter.
 // `ignore` names one filter group to skip, which facetCounts uses to count
 // what each option in that group would show.
-export function matchesFilters(model, haystack, filters, ignore = null) {
+// `haveOf(model)` gives the collection filter's verdict for a model (true when it
+// passes `filters.have`); without it that filter is skipped.
+export function matchesFilters(model, haystack, filters, ignore = null, haveOf = null) {
   if (ignore !== 'text' && filters.text && !matchesText(haystack, filters.text)) return false;
   if (ignore !== 'sets' && filters.sets.size > 0 && !filters.sets.has(model.set)) return false;
   if (ignore !== 'purposes' && filters.purposes.size > 0 && !model.purposes.some((id) => filters.purposes.has(id))) return false;
@@ -85,6 +89,7 @@ export function matchesFilters(model, haystack, filters, ignore = null) {
   if (ignore !== 'lock' && filters.lock === 'lock' && model.noLock) return false;
   if (ignore !== 'picture' && filters.picture !== 'any' && pictureKind(model) !== filters.picture) return false;
   if (ignore !== 'userTags' && filters.userTags.size > 0 && !(model.userTags ?? []).some((tag) => filters.userTags.has(tag))) return false;
+  if (ignore !== 'have' && haveOf && filters.have && filters.have !== 'any' && !haveOf(model)) return false;
   return true;
 }
 
@@ -101,16 +106,16 @@ export function indexModels(models, sets) {
   return models.map((model) => ({ model, haystack: searchText(model, setNames.get(model.set)) }));
 }
 
-export function filterModels(indexed, filters) {
-  return indexed.filter(({ model, haystack }) => matchesFilters(model, haystack, filters)).map(({ model }) => model);
+export function filterModels(indexed, filters, haveOf = null) {
+  return indexed.filter(({ model, haystack }) => matchesFilters(model, haystack, filters, null, haveOf)).map(({ model }) => model);
 }
 
 // For one filter group, counts how many models each option would show,
 // given all the other active filters. `valuesOf` returns the option ids of a model.
-export function facetCounts(indexed, filters, group, valuesOf) {
+export function facetCounts(indexed, filters, group, valuesOf, haveOf = null) {
   const counts = new Map();
   for (const { model, haystack } of indexed) {
-    if (!matchesFilters(model, haystack, filters, group)) continue;
+    if (!matchesFilters(model, haystack, filters, group, haveOf)) continue;
     for (const value of valuesOf(model)) {
       if (value == null) continue;
       counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -209,6 +214,7 @@ export function filtersToHash(filters, viewing) {
   if (filters.picture !== 'any') params.set('picture', filters.picture);
   if (filters.userTags.size) params.set('tag', [...filters.userTags].join(','));
   if (filters.versions.size) params.set('version', [...filters.versions].join(','));
+  if (filters.have && filters.have !== 'any') params.set('have', filters.have);
   if (viewing) params.set('view', viewing);
   const text = params.toString();
   return text ? `#${text}` : '';
@@ -228,5 +234,6 @@ export function filtersFromHash(hash) {
   filters.picture = ['pdf', 'custom', 'none'].includes(params.get('picture')) ? params.get('picture') : 'any';
   filters.userTags = list('tag');
   filters.versions = list('version');
+  filters.have = ['none', 'printed', 'unpainted', 'painted'].includes(params.get('have')) ? params.get('have') : 'any';
   return { filters, viewing: params.get('view') };
 }

@@ -19,6 +19,7 @@ The README shows these pictures. Save each one here under its file name, as a PN
 | `colorize.png` | A block after Colorize | Show **Full color** or **Filaments** on a block with several colors, such as a water or lava block. |
 | `map-builder.png` | A real map in the map builder | A finished room or two with walls, doors and furniture, the 2D grid and the 3D view side by side, and the build list visible. A map with two levels shows off levels. |
 | `plates.png` | Print plates in the slicer | Open a map's 3MF from `Builds/` in Bambu Studio or ElegooSlicer and take the plate view with several full plates. The Print plates window with its result works too. |
+| `collection.png` | The Collection page | A few sets with progress bars part filled, so printed (blue) and painted (green) both show. |
 | `kitbash.png` | Kitbash with a block being made | A plain or catalog base with two or three parts on it, one part selected, in the 3D view. Another creator's model (a statue, a crate, a tree) on a ground block tells the story best. |
 | `merge.png` | Merge blocks after a build | A 2x2 or 3x2 piece of floor blocks, built, with the result in the 3D view. |
 | `review.png` | The Review page | A set with a few blocks marked "Looks right", so the PDF picture and render pairs and the green marks show. |
