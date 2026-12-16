@@ -1,4 +1,5 @@
 <script>
+  import ToolTabs from './ToolTabs.svelte';
   // A dialog that makes a model from an OpenSCAD script (see generators.js).
   // It shows one field per script parameter, renders the script in the
   // browser after each change, shows the result in 3D and offers the STL.
@@ -10,7 +11,9 @@
 
   // `initialValues` optionally sets some parameters when the dialog opens, such as
   // { Width: 3, Height: 4 } from the merge dialog. Values outside a range are moved inside it.
-  let { generator, initialValues = {}, onclose } = $props();
+  // `onswitch(id)`, when given, shows the tool tabs (see ToolTabs.svelte); the grid maker opened
+  // on top of the merge dialog ("Make a matching grid") has none.
+  let { generator, initialValues = {}, onclose, onswitch = null } = $props();
 
   // The dialog is opened for one generator, so its parameters are read once.
   // svelte-ignore state_referenced_locally
@@ -139,7 +142,12 @@
 
     <aside class="viewer-info">
       <button class="close" type="button" onclick={onclose} aria-label="Close">×</button>
-      <h2 id="generator-title">{generator.title}</h2>
+      {#if onswitch}
+        <ToolTabs current="grid" {onswitch} />
+        <h2 id="generator-title" class="visually-hidden">{generator.title}</h2>
+      {:else}
+        <h2 id="generator-title">{generator.title}</h2>
+      {/if}
       <p class="muted">{generator.summary}</p>
 
       {#snippet field(parameter)}

@@ -1,4 +1,5 @@
 <script>
+  import ToolTabs from './ToolTabs.svelte';
   // A dialog that merges 1x1 blocks from the catalog into one printable piece.
   // The reader picks blocks, places and turns them on a grid, and builds the
   // piece in the browser (see merge.js). The piece gets either a 1x1 plug under
@@ -263,10 +264,7 @@
 
     <section class="merge-editor">
       {#if onswitch}
-        <div class="mode-tabs" role="tablist" aria-label="Tool">
-          <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('kitbash')}>Kitbash</button>
-          <button type="button" role="tab" aria-selected="true" class="chosen">Merge blocks</button>
-        </div>
+        <ToolTabs current="merge" {onswitch} />
         <h2 id="merge-title" class="visually-hidden">Merge blocks</h2>
       {:else}
         <h2 id="merge-title">Merge blocks</h2>

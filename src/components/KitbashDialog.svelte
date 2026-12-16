@@ -1,4 +1,5 @@
 <script>
+  import ToolTabs from './ToolTabs.svelte';
   // Kitbash: STL parts from anywhere (a file on this computer or any block in the
   // catalog), set on a Dungeon Blocks base and joined into one printable block.
   // The base is a plain base with the standard plug, or a 1x1 block from the catalog.
@@ -495,10 +496,7 @@
     </section>
 
     <section class="merge-editor">
-      <div class="mode-tabs" role="tablist" aria-label="Tool">
-        <button type="button" role="tab" aria-selected="true" class="chosen">Kitbash</button>
-        <button type="button" role="tab" aria-selected="false" onclick={() => onswitch('merge')}>Merge blocks</button>
-      </div>
+      <ToolTabs current="kitbash" {onswitch} />
       <h2 id="kitbash-title" class="visually-hidden">Kitbash</h2>
       <p class="muted">Set STL parts on a base and join them into one block to print.</p>
 

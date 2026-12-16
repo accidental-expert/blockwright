@@ -125,7 +125,7 @@ The counts are saved in `Blockwright collection.json` in your STL folder, so the
 
 ## Kitbash
 
-**Kitbash** in the top bar sets STL parts on a Dungeon Blocks base and joins them into one block to print.
+**Kitbash** in the top bar opens the block tools: Kitbash, Merge blocks and Make a grid, each on its own tab. Kitbash sets STL parts on a Dungeon Blocks base and joins them into one block to print.
 
 1. **Choose the base**:
    - **A plain base with the standard plug**, 1 to 3 squares each way, with the height of its top. For a base bigger than 1x1, choose a 1x1 plug under each square (it fits the 1x1 holes of the classic grid) or one plug under the whole base (for the XL grid).
@@ -165,7 +165,7 @@ An empty square gets no base, so a separate block can stand in it.
 
 ## Make a grid
 
-**Make a grid** makes a grid of any size to print, with optional holes for 3 mm magnet balls that hold grids together. The message under the fields explains how to fit the magnets, and links to a tool for pushing them in.
+The **Make a grid** tab, next to Kitbash and Merge blocks, makes a grid of any size to print, with optional holes for 3 mm magnet balls that hold grids together. The message under the fields explains how to fit the magnets, and links to a tool for pushing them in.
 
 ## Checking the catalog
 

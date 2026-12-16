@@ -49,6 +49,8 @@
   let cartOpen = $state(false);
   // The generator whose dialog is open (see generators.js), or null.
   let generatorOpen = $state(null);
+  // True when the grid maker was opened as a tool tab, not on top of the merge dialog.
+  let generatorTabbed = $state(false);
   // Values the generator dialog opens with, such as the size of a merged piece.
   let generatorValues = $state({});
   let mergeOpen = $state(false);
@@ -234,6 +236,15 @@
     filters = { ...emptyFilters(), text: filters.text, versions: filters.versions };
   }
 
+  // Switches between the block-making tools, which share tabs (see ToolTabs.svelte).
+  function openTool(id) {
+    kitbashOpen = id === 'kitbash';
+    mergeOpen = id === 'merge';
+    generatorTabbed = id === 'grid';
+    if (id === 'grid') openGenerator(GENERATORS[0]);
+    else generatorOpen = null;
+  }
+
   function openGenerator(generator, values = {}) {
     generatorValues = values;
     generatorOpen = generator;
@@ -283,13 +294,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
         <span>Review</span>
       </button>
-      <button class="button ghost grid-button" type="button" onclick={() => (kitbashOpen = true)} disabled={!catalog} title="Kitbash" aria-label="Kitbash">
+      <button class="button ghost grid-button" type="button" onclick={() => openTool('kitbash')} disabled={!catalog} title="Kitbash, merge blocks or make a grid" aria-label="Kitbash">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v6H4zM6 14V8h5v6M13 14V5h5v9" /></svg>
         <span>Kitbash</span>
-      </button>
-      <button class="button ghost grid-button" type="button" onclick={() => openGenerator(GENERATORS[0])} title="Make a grid" aria-label="Make a grid">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" /></svg>
-        <span>Make a grid</span>
       </button>
       {#if local && !showSetup}
         <button class="button ghost" type="button" onclick={() => (settingsOpen = true)}>Settings</button>
@@ -431,11 +438,11 @@
     queueIds={cart.ids}
     covered={!!generatorOpen}
     onclose={() => (mergeOpen = false)}
-    onmakegrid={(values) => openGenerator(GENERATORS[0], values)}
-    onswitch={() => {
-      mergeOpen = false;
-      kitbashOpen = true;
+    onmakegrid={(values) => {
+      generatorTabbed = false;
+      openGenerator(GENERATORS[0], values);
     }}
+    onswitch={openTool}
   />
 {/if}
 
@@ -444,16 +451,13 @@
     {catalog}
     hasServer={!!local}
     onclose={() => (kitbashOpen = false)}
-    onswitch={() => {
-      kitbashOpen = false;
-      mergeOpen = true;
-    }}
+    onswitch={openTool}
     onsaved={async () => (local = (await fetchStatus()) ?? local)}
   />
 {/if}
 
 {#if generatorOpen}
-  <GeneratorDialog generator={generatorOpen} initialValues={generatorValues} onclose={() => (generatorOpen = null)} />
+  <GeneratorDialog generator={generatorOpen} initialValues={generatorValues} onclose={() => (generatorOpen = null)} onswitch={generatorTabbed ? openTool : null} />
 {/if}
 
 {#if cartOpen}

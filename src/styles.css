@@ -3049,6 +3049,18 @@ svg {
   cursor: pointer;
 }
 
+/* In the grid maker's narrower side panel: smaller, and clear of the close button. */
+.viewer-info .mode-tabs {
+  gap: 0.1rem;
+  margin-right: 2.5rem;
+}
+
+.viewer-info .mode-tabs button {
+  padding: 0.3rem 0.4rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
 .mode-tabs button.chosen {
   background: var(--accent);
   color: var(--accent-text);
