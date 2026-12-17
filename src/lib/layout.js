@@ -238,6 +238,9 @@ export const FACING_FIXES = {
   // (seen by eye in "First City, Market"). There its tall corner post stands under
   // the middle of MT1-733's edge, where the grid has no socket, so that grid and the
   // roof on it sit 10 mm high: the real pieces would do the same, so it is left so.
+  // TS-047 Bridge (1x3): the TS set's quarter turn skips long blocks, and both
+  // bridges in "Sewer Hideout" needed it, turned by hand by the user.
+  'TS-047': 1,
   'CS-152': 1 // Roof Witch Tower: a quarter turn in "Dangerous Witch's Hut- Closed" (3x3, so it stays on its cells)
 };
 
@@ -253,8 +256,13 @@ export const FACING_FIXES = {
 //   faced a half turn wrong than right (the roof windows and roof angles first),
 //   so the whole set starts with a half turn; blocks seen right as modelled get
 //   their own 0 in FACING_FIXES.
+//   TS Toxic Sewer: in "Sewer Hideout" (a user design) every TS block was a
+//   quarter turn off. The user turned 10 by hand (walls, angles, pipe angles,
+//   a door, water; builder orientations 1, 2 and 3 alike) and every one needed
+//   exactly one more quarter turn clockwise. All TS blocks but TS-047 Bridge
+//   are 1x1, so the set's quarter turn covers them.
 // A block's own entry in FACING_FIXES replaces its set's.
-export const SET_FACING_FIXES = { LC: 2, IS: 2, RR: 1, MT1: 2 };
+export const SET_FACING_FIXES = { LC: 2, IS: 2, RR: 1, MT1: 2, TS: 1 };
 
 // The builder's level grids lie long along y ("3X6" is 3 wide and 6 deep), and
 // most STLs do too. A few are modelled long along x (UD-097, RR-836, PS-923 and
