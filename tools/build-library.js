@@ -876,6 +876,8 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
         count: entries.filter((entry) => entry.set === set.code).length
       }))
       .filter((set) => set.count > 0),
+    // Known sets with no files in the STL folder, so the sidebar can list them as not owned.
+    missingSets: SETS.filter((set) => !entries.some((entry) => entry.set === set.code)).map((set) => ({ code: set.code, name: set.name, scale: set.scale })),
     alternateSets: ALTERNATE_SETS.map((set) => ({
       code: set.code,
       of: set.of,

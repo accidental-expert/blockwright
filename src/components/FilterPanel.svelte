@@ -23,6 +23,10 @@
 
   const setNames = $derived(new Map(catalog.sets.map((set) => [set.code, set.name])));
 
+  // Known sets with no files in the STL folder: listed greyed out under a toggle, never tickable.
+  const missingSets = $derived(catalog.missingSets ?? []);
+  let showMissing = $state(false);
+
   // Ticks every option of a group, or clears the group when all are ticked already.
   function selectAll(group, values) {
     const all = values.length > 0 && values.every((value) => filters[group].has(value));
@@ -87,6 +91,24 @@
         </li>
       {/each}
     </ul>
+    {#if missingSets.length}
+      <button class="link missing-toggle" type="button" aria-expanded={showMissing} onclick={() => (showMissing = !showMissing)}>
+        {showMissing ? 'Hide' : missingSets.length} {missingSets.length === 1 ? 'set' : 'sets'} not in your folder
+      </button>
+      {#if showMissing}
+        <ul class="option-list missing-list">
+          {#each missingSets as set (set.code)}
+            <li>
+              <label class="option missing" title="No STL files for this set were found in your folder">
+                <input type="checkbox" disabled />
+                <span class="set-dot" data-set={set.code}></span>
+                <span class="option-label">{set.name}</span>
+              </label>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {/if}
   </section>
 
   {#each catalog.alternateSets ?? [] as alternate (alternate.code)}

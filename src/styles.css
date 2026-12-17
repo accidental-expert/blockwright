@@ -432,6 +432,20 @@ svg {
   opacity: 0.45;
 }
 
+.missing-toggle {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.option.missing {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.option.missing:hover {
+  background: none;
+}
+
 .set-dot {
   width: 10px;
   height: 10px;

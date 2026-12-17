@@ -152,6 +152,9 @@ describe('buildLibrary with stored measurements', () => {
     expect(catalog.models.map((model) => model.name).sort()).toEqual(['Ground', 'Wall']);
     expect(catalog.sets.map((set) => set.code)).toEqual(['MT1']);
     expect(catalog.alternateSets).toEqual([]);
+    expect(catalog.missingSets.map((set) => set.code)).not.toContain('MT1');
+    expect(catalog.missingSets.map((set) => set.code)).toContain('UD');
+    expect(catalog.missingSets.find((set) => set.code === 'MH')).toEqual({ code: 'MH', name: 'Majestic Highlands', scale: 'xl' });
     // After the check, the ground has its real measurements.
     expect(catalog.models.find((model) => model.name === 'Ground').size).toEqual([35, 35, 10]);
 
