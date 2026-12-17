@@ -6,6 +6,7 @@ How to use each part of Blockwright. To install it, see the [README](../README.m
 - [The catalog](#the-catalog)
 - [A block in the viewer](#a-block-in-the-viewer)
 - [Custom blocks](#custom-blocks)
+- [Replacing a block](#replacing-a-block)
 - [The download queue](#the-download-queue)
 - [The map builder](#the-map-builder)
 - [Print plates](#print-plates)
@@ -68,6 +69,17 @@ Blocks in the **Custom Blocks** folder of your STL folder, and blocks you save f
 - **Delete this custom block…** moves the STL file, its notes and its picture to the system trash, so you can get them back from there.
 
 Every file in the Custom Blocks folder is a custom block, even when its name starts with a set code.
+
+## Replacing a block
+
+To use your own version of an official block, such as a repaired file, put it in place of the original with **exactly the same file name** (for example `UD-001-Wall.stl`). Blockwright sees the changed file the next time it starts and measures it again. Everything else carries over:
+
+- **Picture**: pictures from the set PDF are matched by the set code and number in the file name, so the block keeps its picture.
+- **Notes and your own picture**: they are kept next to the STL under the same name, so they stay with it.
+- **Maps and your collection**: both refer to the block by its code, so your maps and your printed and painted counts carry over.
+- **Downloads and print plates** use your file from then on.
+
+Keep the original outside your STL folder if you want a backup. Blockwright reads every folder inside the STL folder, so with two files of the same name it shows both: the newer one as the block and the other as an "older version".
 
 ## The download queue
 
