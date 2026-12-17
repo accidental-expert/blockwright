@@ -234,10 +234,10 @@ export const FACING_FIXES = {
   'RR-166': 0, // Advanced Ramparts Angle Stairs Down: likewise
   'RR-168': 2, // Unloaded Giant Crossbow (2x2): a quarter turn on from the set; RR-169 is its loaded twin
   'RR-169': 2,
-  // MT1-108 Tall Bed Angle (1x2): as modelled, not with the MT1 half turn. Turned,
-  // its tall corner post stands under the middle of a level grid's edge, with no
-  // socket there, and lifted MT1-733 and the roof on it 10 mm in "First City, Market".
-  'MT1-108': 0,
+  // MT1-108 Tall Bed Angle (1x2) takes the MT1 half turn like the rest of the set
+  // (seen by eye in "First City, Market"). There its tall corner post stands under
+  // the middle of MT1-733's edge, where the grid has no socket, so that grid and the
+  // roof on it sit 10 mm high: the real pieces would do the same, so it is left so.
   'CS-152': 1 // Roof Witch Tower: a quarter turn in "Dangerous Witch's Hut- Closed" (3x3, so it stays on its cells)
 };
 
