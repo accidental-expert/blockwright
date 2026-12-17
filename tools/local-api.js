@@ -14,7 +14,8 @@
 //                       (see block-notes.js)
 //   POST /api/review    { changes: [{ id, status: "ok" | "wrong" | null, note }] } saves what the
 //                       review page found (see review-notes.js); answers { notes }
-//   POST /api/reveal    { id } or { layout: path } shows the block's STL, or a layout file,
+//   POST /api/reveal    { id } or { layout: path } shows the block's STL, or a layout file
+//                       ({ maps: true }: the Maps folder),
 //                       in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
@@ -58,7 +59,7 @@ import { PURPOSES } from './catalog-lib.js';
 import { MAX_REVIEW_NOTE_LENGTH, setReviewNotes } from './review-notes.js';
 import { COLLECTION_NAME, collectionPath, readCollection, setCollection } from './collection.js';
 import { revealFile } from './reveal-file.js';
-import { layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
+import { ensureMapFolders, layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 import { PRINTERS, MARGIN_MM, SLICERS, findProfiles, missingProfilesMessage, safeName, slicerFolder, writePlates } from './plates.js';
 import { modelCode } from '../src/lib/catalog.js';
 
@@ -429,6 +430,12 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
           const file = resolve(builds, input.build);
           if (!file.startsWith(builds + sep) || !existsSync(file)) return send(response, 404, { message: 'That is not a file in the plates folder.' });
           const result = await reveal(file);
+          return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
+        }
+        if (input?.maps === true) {
+          // The Maps folder, opened with Official selected so its three folders show.
+          const maps = ensureMapFolders(loadConfig(configPath).stlFolder);
+          const result = await reveal(join(maps, 'Official'));
           return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
         }
         if (typeof input?.layout === 'string') {

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -223,6 +223,14 @@ describe('POST /api/reveal for a layout', () => {
     expect((await postReveal({ layout: '../blockwright.config.json' })).status).toBe(404);
     expect((await postReveal({ layout: 'Maps/Your-Maps/../../secret.json' })).status).toBe(404);
     expect((await postReveal({ layout: 'Maps/Your-Maps/map.txt' })).status).toBe(404);
+  });
+
+  it('opens the Maps folder, making its three folders first', async () => {
+    const reveal = vi.fn(async () => ({ ok: true }));
+    handler = createApiHandler({ configPath, runner, reveal });
+    expect((await postReveal({ maps: true })).status).toBe(200);
+    expect(reveal).toHaveBeenCalledWith(join(stlFolder, 'Maps', 'Official'));
+    for (const folder of ['Official', 'Community', 'Your-Maps']) expect(existsSync(join(stlFolder, 'Maps', folder))).toBe(true);
   });
 
   it('refuses other sites', async () => {

@@ -39,7 +39,7 @@
   import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
   import PlatesDialog from './PlatesDialog.svelte';
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
-  import { listLayoutFiles, readLayoutFile, saveLayoutFile, revealLayout } from '../lib/localApi.js';
+  import { listLayoutFiles, readLayoutFile, saveLayoutFile, revealLayout, revealMaps } from '../lib/localApi.js';
 
   // `initialPath` opens a layout file from the STL folder instead of the draft.
   // `owned`: the collection's counts by version id (see lib/collection.js), or null without one.
@@ -767,11 +767,16 @@
 
   {#if filesOpen}
     <div class="le-files">
-      <input type="search" placeholder="Find a layout" bind:value={fileFilter} aria-label="Find a layout" />
+      <div class="le-files-top">
+        <input type="search" placeholder="Find a map" bind:value={fileFilter} aria-label="Find a map" />
+        <button class="link small" type="button" onclick={async () => { const result = await revealMaps(); if (!result.ok) say(result.message, true); }} title="Open the Maps folder in the file manager: put official maps in Official and shared ones in Community">Show Maps folder</button>
+      </div>
       {#if files === null}
         <p class="muted small">The layout files could not be listed.</p>
+      {:else if files.length === 0}
+        <p class="muted small">No maps yet. Put official maps in Maps/Official and maps other people shared in Maps/Community (Show Maps folder opens it); your saves go to Maps/Your-Maps. Import file opens a map from anywhere.</p>
       {:else if shownFiles.length === 0}
-        <p class="muted small">No maps match. Maps go in Maps/Official/, Maps/Community/ or Maps/Your-Maps/ in the STL folder.</p>
+        <p class="muted small">No maps match.</p>
       {:else}
         <ul>
           {#each shownFiles as file (file.path)}

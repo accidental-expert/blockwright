@@ -2055,9 +2055,15 @@ svg {
   box-shadow: var(--shadow);
 }
 
+.le-files-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
 .le-files input {
   width: min(28rem, 100%);
-  margin-bottom: 0.5rem;
 }
 
 .le-files ul {

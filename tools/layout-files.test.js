@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -28,6 +28,12 @@ describe('layout files', () => {
       ['Maps/Community/Tavern.json', 'community'],
       ['Maps/Your-Maps/Mine.json', 'yours']
     ]);
+  });
+
+  it('makes the three map folders when they are missing', () => {
+    rmSync(join(stl, 'Maps'), { recursive: true, force: true });
+    expect(listLayouts(stl)).toEqual([]);
+    for (const folder of ['Official', 'Community', 'Your-Maps']) expect(existsSync(join(stl, 'Maps', folder))).toBe(true);
   });
 
   it('reads an old Layouts/ path as one in Maps/Your-Maps/', () => {

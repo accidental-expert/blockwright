@@ -40,8 +40,22 @@ export function layoutPath(stlFolder, relativePath) {
   return inside ? absolute : null;
 }
 
+// Makes the three map folders when they are missing, so a new user finds them
+// ready to fill. A folder that cannot be made (a read-only drive) is left out
+// quietly: listing still works. Returns the Maps folder's absolute path.
+export function ensureMapFolders(stlFolder) {
+  for (const folder of READ_FOLDERS) {
+    try {
+      mkdirSync(join(stlFolder, folder), { recursive: true });
+    } catch {}
+  }
+  return join(stlFolder, 'Maps');
+}
+
 // Every layout file: [{ folder, kind, path, name, modified }], by name within each folder.
+// Makes the map folders first (see ensureMapFolders).
 export function listLayouts(stlFolder) {
+  ensureMapFolders(stlFolder);
   const result = [];
   for (const { folder, kind } of MAP_FOLDERS) {
     const root = join(stlFolder, folder);

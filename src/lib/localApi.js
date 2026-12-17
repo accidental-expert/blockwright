@@ -184,6 +184,11 @@ export function revealLayout(path) {
   return reveal({ layout: path });
 }
 
+// Opens the Maps folder in the STL folder (made if missing) in the file manager.
+export function revealMaps() {
+  return reveal({ maps: true });
+}
+
 async function reveal(request) {
   try {
     const response = await fetch('./api/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) });
