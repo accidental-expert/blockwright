@@ -297,3 +297,22 @@ describe('/api/collection', () => {
     expect(readFileSync(join(stlFolder, 'Blockwright collection.json'), 'utf8')).toBe('{ broken');
   });
 });
+
+describe('set download maps in the map list', () => {
+  beforeEach(() => {
+    const library = join(root, 'library');
+    mkdirSync(join(library, 'maps', 'PS'), { recursive: true });
+    writeFileSync(join(library, 'maps', 'PS', 'Ship.json'), JSON.stringify({ title: 'Ship', levels: [{ index: 1, tiles: [{ element: 'PS-001', x: 0, y: 0, orientation: 0 }] }] }));
+    writeFileSync(join(library, 'maps.json'), JSON.stringify({ maps: [{ path: 'Set downloads/PS/Ship.json', file: 'maps/PS/Ship.json', set: 'PS', source: 'Pirate Ship/Maps.zip', entry: 'Ship.json' }] }));
+    writeFileSync(configPath, JSON.stringify({ stlFolder, libraryFolder: library }));
+  });
+
+  it('lists them after the Maps/ maps, as official, and opens them', async () => {
+    const list = await call({ url: '/layouts' });
+    expect(list.body.layouts.map((file) => [file.path, file.kind])).toEqual([['Set downloads/PS/Ship.json', 'official']]);
+    const map = await call({ url: `/layout?path=${encodeURIComponent('Set downloads/PS/Ship.json')}` });
+    expect(map.status).toBe(200);
+    expect(map.body.title).toBe('Ship');
+    expect((await call({ url: `/layout?path=${encodeURIComponent('Set downloads/PS/../../../secret.json')}` })).status).toBe(404);
+  });
+});

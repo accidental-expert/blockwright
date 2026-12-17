@@ -21,6 +21,7 @@
 //   sets/<alternate slug>/...         the same, for alternate sets such as HG2
 //   sets/<set slug>/stl-classic/*.stl XL blocks converted for the classic grid (see regrid.js)
 //   sets/basics/stl/*.stl             grids, borders, keys and adaptors
+//   maps.json, maps/<set>/*.json      official maps found in the set downloads (see set-maps.js)
 //   .cache/measurements.json          STL sizes and hashes, so later runs skip unchanged files
 //   .cache/classic-grid.json          conversion results, so later runs skip unchanged blocks
 //   .cache/on-demand.json             the pictures and classic grid blocks the server can make (see on-demand.js)
@@ -38,6 +39,7 @@
 // or converting XL blocks. Conversions from earlier runs are still listed.
 
 import { execFileSync } from 'node:child_process';
+import { collectSetMaps } from './set-maps.js';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -767,6 +769,14 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   }
   if (copy) progress('Copying PDFs', pdfs.length, pdfs.length);
   console.log(`  found ${pdfFor.size} set PDFs`);
+
+  console.log('Finding maps in the set downloads');
+  try {
+    const setMaps = collectSetMaps(source, library, files.filter((file) => file.parsed.set && file.parsed.set !== 'BASE').map((file) => ({ relativePath: file.relativePath, set: file.parsed.set })), { dryRun });
+    console.log(`  found ${setMaps.maps.length} maps that are not in Maps/ already`);
+  } catch (error) {
+    console.log(`  the maps could not be listed: ${error.message}`);
+  }
 
   // A library without copies serves the files from the source folder through the map.
   // A library with copies must not keep an old map, which would win over the copies.

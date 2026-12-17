@@ -782,7 +782,7 @@
           {#each shownFiles as file (file.path)}
             <li>
               <button type="button" class:current={file.path === filePath} onclick={() => openFile(file)}>
-                <span class={['le-file-folder', `le-file-${file.kind}`]} title={MAP_KIND[file.kind]?.tip}>{MAP_KIND[file.kind]?.label ?? file.folder}</span>
+                <span class={['le-file-folder', `le-file-${file.kind}`]} title={file.source ? `An official map found in ${file.source}. Saving makes a copy in Maps/Your-Maps.` : MAP_KIND[file.kind]?.tip}>{MAP_KIND[file.kind]?.label ?? file.folder}</span>
                 {file.name}
               </button>
             </li>

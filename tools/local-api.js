@@ -15,7 +15,7 @@
 //   POST /api/review    { changes: [{ id, status: "ok" | "wrong" | null, note }] } saves what the
 //                       review page found (see review-notes.js); answers { notes }
 //   POST /api/reveal    { id } or { layout: path } shows the block's STL, or a layout file
-//                       ({ maps: true }: the Maps folder),
+//                       ({ maps: true }: the Maps folder; a set download map: its file or zip),
 //                       in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
@@ -59,6 +59,7 @@ import { PURPOSES } from './catalog-lib.js';
 import { MAX_REVIEW_NOTE_LENGTH, setReviewNotes } from './review-notes.js';
 import { COLLECTION_NAME, collectionPath, readCollection, setCollection } from './collection.js';
 import { revealFile } from './reveal-file.js';
+import { listSetMaps, readSetMap, setMapEntry } from './set-maps.js';
 import { ensureMapFolders, layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayoutFile, saveLayoutFile } from './layout-files.js';
 import { PRINTERS, MARGIN_MM, SLICERS, findProfiles, missingProfilesMessage, safeName, slicerFolder, writePlates } from './plates.js';
 import { modelCode } from '../src/lib/catalog.js';
@@ -300,7 +301,8 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       if (path === '/layouts') {
         if (request.method !== 'GET') return send(response, 405, { message: 'Use GET.' });
         try {
-          return send(response, 200, { layouts: listLayouts(stlFolder) });
+          // The maps in Maps/, then the official maps the library build found in the set downloads.
+          return send(response, 200, { layouts: [...listLayouts(stlFolder), ...listSetMaps(loadConfig(configPath).libraryFolder)] });
         } catch (error) {
           return send(response, 500, { message: `The layouts could not be listed: ${error.message}` });
         }
@@ -310,7 +312,7 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         const wanted = new URLSearchParams(query).get('path');
         let data;
         try {
-          data = readLayoutFile(stlFolder, wanted);
+          data = readLayoutFile(stlFolder, wanted) ?? readSetMap(loadConfig(configPath).libraryFolder, wanted);
         } catch (error) {
           return send(response, 422, { message: `The layout could not be read: ${error.message}` });
         }
@@ -440,7 +442,10 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         }
         if (typeof input?.layout === 'string') {
           // Only a layout file inside the STL folder's layout folders (see layout-files.js).
-          const file = layoutPath(loadConfig(configPath).stlFolder, input.layout);
+          // A map found in a set download shows its file, or the zip it came in.
+          const config = loadConfig(configPath);
+          const setMap = setMapEntry(config.libraryFolder, input.layout);
+          const file = setMap ? join(config.stlFolder, setMap.source) : layoutPath(config.stlFolder, input.layout);
           if (!file) return send(response, 404, { message: 'That is not a layout file.' });
           const result = await reveal(file);
           return result.ok ? send(response, 200, { ok: true }) : send(response, 500, { message: result.message });
