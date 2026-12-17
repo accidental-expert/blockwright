@@ -295,7 +295,7 @@
   const MAP_KIND = {
     official: { label: 'Official', tip: "An official map from a set's download, in Maps/Official. Saving makes a copy in Maps/Your-Maps." },
     community: { label: 'Community', tip: 'A map shared by the community, in Maps/Community. Saving makes a copy in Maps/Your-Maps.' },
-    yours: { label: 'Yours', tip: 'Your map, in Maps/Your-Maps. Saving updates it.' }
+    yours: { label: 'Your Maps', tip: 'Your map, in Maps/Your-Maps. Saving updates it.' }
   };
   let platesOpen = $state(false);
   const shownFiles = $derived(
