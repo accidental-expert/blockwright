@@ -1982,12 +1982,18 @@ svg {
 
 .le-path {
   overflow: hidden;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.le-bar .link {
+  flex: none;
+  white-space: nowrap;
+}
+
 .le-bar-actions {
+  margin-left: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -2037,12 +2043,16 @@ svg {
   color: var(--text);
 }
 
+/* The map list drops down over the editor: an accent edge and a shadow set it apart. */
 .le-files {
+  position: relative;
+  z-index: 2;
   max-height: 40vh;
   overflow: auto;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px solid var(--accent);
   background: var(--bg-raised);
+  box-shadow: var(--shadow);
 }
 
 .le-files input {
@@ -2073,6 +2083,10 @@ svg {
 .le-files button:hover,
 .le-files button.current {
   background: var(--surface-hover);
+}
+
+.le-file-folder.le-file-yours {
+  color: var(--accent);
 }
 
 .le-file-folder {

@@ -148,7 +148,7 @@ export async function readLayoutFile(path) {
   return body;
 }
 
-// Saves a layout to Layouts/ in the STL folder. `path` is where it was opened
+// Saves a layout to Maps/Your-Maps/ in the STL folder. `path` is where it was opened
 // from, or null. Returns { ok: true, path } or { ok: false, message }.
 export async function saveLayoutFile(path, layout) {
   try {

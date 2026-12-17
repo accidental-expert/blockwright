@@ -95,7 +95,7 @@ Every file in the Custom Blocks folder is a custom block, even when its name sta
 - **Levels**: **Add level** builds upward. **Show levels below** draws the levels under the one you are editing, faded, and each level can be hidden in both views.
 - **The 3D view**: drag to orbit, right-drag to pan, scroll to zoom. Clicking a block there selects it.
 - **Resizing the views**: drag the line between the 2D grid and the 3D view to give either one more room (or focus it and use the arrow keys). Double-click it for half and half. Blockwright remembers the split.
-- **Saving and opening**: **Save** (Ctrl+S) writes the map to `Layouts/` in your STL folder; **Open…** lists your saved maps. **Import file** opens a design saved from dungeonblocksbuilder.com, and **Download** saves the map in that site's format. A few blocks have a different number on that site than in their file name; the block list shows both (see [Builder codes](builder-codes.md)).
+- **Saving and opening**: **Open…** lists the maps in the `Maps` folder of your STL folder, tagged by where they came from: **Official** (`Maps/Official/`, the maps that come with the sets), **Community** (`Maps/Community/`, maps other people shared) and **Yours** (`Maps/Your-Maps/`). Subfolders inside them, such as one per set or per author, are fine. **Save** (Ctrl+S) writes to `Maps/Your-Maps/`: your own maps are saved in place, and saving an official or community map makes a copy there, so the original is never changed. Blockwright makes the folders as needed. **Import file** opens a design saved from dungeonblocksbuilder.com, and **Download** saves the map in that site's format. A few blocks have a different number on that site than in their file name; the block list shows both (see [Builder codes](builder-codes.md)).
 - **The build list** counts every block the map uses. **Download these STLs** puts them in the download queue (a notice says how many were added), **Copy CSV** copies the list for a spreadsheet, and **Make print plates…** opens [Print plates](#print-plates).
 
 ## Print plates
@@ -187,7 +187,7 @@ Blockwright only reads your STL folder, except for these files it writes there:
 | Notes, tags, names and categories of a block | A `.md` file next to the block's STL |
 | Pictures you add | An image next to the block's STL |
 | Kitbash blocks you save | The `Custom Blocks` folder |
-| Saved maps | `Layouts/` |
+| Saved maps | `Maps/Your-Maps/` (it only reads `Maps/Official/` and `Maps/Community/`) |
 | Print plates | `Builds/`, or the folder you chose |
 | Your printed and painted counts | `Blockwright collection.json` |
 

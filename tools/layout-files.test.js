@@ -9,33 +9,49 @@ const design = (title) => ({ title, levels: [{ index: 0, tiles: [] }] });
 
 beforeEach(() => {
   stl = mkdtempSync(join(tmpdir(), 'blockwright-layouts-'));
-  mkdirSync(join(stl, '00_DB_BuilderMaps', 'Sub'), { recursive: true });
-  writeFileSync(join(stl, '00_DB_BuilderMaps', '10-Temple.json'), JSON.stringify(design('Temple')));
-  writeFileSync(join(stl, '00_DB_BuilderMaps', 'Sub', '2-Cave.json'), JSON.stringify(design('Cave')));
+  mkdirSync(join(stl, 'Maps', 'Official', 'Sub'), { recursive: true });
+  mkdirSync(join(stl, 'Maps', 'Community'), { recursive: true });
+  writeFileSync(join(stl, 'Maps', 'Official', '10-Temple.json'), JSON.stringify(design('Temple')));
+  writeFileSync(join(stl, 'Maps', 'Official', 'Sub', '2-Cave.json'), JSON.stringify(design('Cave')));
+  writeFileSync(join(stl, 'Maps', 'Community', 'Tavern.json'), JSON.stringify(design('Tavern')));
+  writeFileSync(join(stl, 'Maps', 'notes.json'), '{}');
   writeFileSync(join(stl, 'secret.json'), '{}');
 });
 afterEach(() => rmSync(stl, { recursive: true, force: true }));
 
 describe('layout files', () => {
-  it('lists the builder designs and saved layouts, and only those', () => {
+  it('lists official, community and your maps, tagged by kind, and only those', () => {
     saveLayoutFile(stl, null, design('Mine'));
-    expect(listLayouts(stl).map((file) => file.path)).toEqual(['00_DB_BuilderMaps/10-Temple.json', '00_DB_BuilderMaps/Sub/2-Cave.json', 'Layouts/Mine.json']);
+    expect(listLayouts(stl).map((file) => [file.path, file.kind])).toEqual([
+      ['Maps/Official/10-Temple.json', 'official'],
+      ['Maps/Official/Sub/2-Cave.json', 'official'],
+      ['Maps/Community/Tavern.json', 'community'],
+      ['Maps/Your-Maps/Mine.json', 'yours']
+    ]);
+  });
+
+  it('reads an old Layouts/ path as one in Maps/Your-Maps/', () => {
+    const saved = saveLayoutFile(stl, null, design('Old'));
+    expect(readLayoutFile(stl, 'Layouts/Old.json').title).toBe('Old');
+    expect(saveLayoutFile(stl, 'Layouts/Old.json', design('Old again'))).toBe(saved);
   });
 
   it('reads only .json files inside the layout folders', () => {
-    expect(readLayoutFile(stl, '00_DB_BuilderMaps/10-Temple.json').title).toBe('Temple');
+    expect(readLayoutFile(stl, 'Maps/Official/10-Temple.json').title).toBe('Temple');
     expect(layoutPath(stl, 'secret.json')).toBeNull();
-    expect(layoutPath(stl, '00_DB_BuilderMaps/../secret.json')).toBeNull();
-    expect(layoutPath(stl, '00_DB_BuilderMaps')).toBeNull();
-    expect(readLayoutFile(stl, 'Layouts/none.json')).toBeNull();
+    expect(layoutPath(stl, 'Maps/notes.json')).toBeNull();
+    expect(layoutPath(stl, 'Maps/Official/../../secret.json')).toBeNull();
+    expect(layoutPath(stl, 'Maps/Official')).toBeNull();
+    expect(readLayoutFile(stl, 'Maps/Your-Maps/none.json')).toBeNull();
   });
 
-  it('saves a builder design as a new file, and replaces a saved layout in place', () => {
-    const first = saveLayoutFile(stl, '00_DB_BuilderMaps/10-Temple.json', design('Temple'));
-    expect(first).toBe('Layouts/Temple.json');
-    expect(JSON.parse(readFileSync(join(stl, '00_DB_BuilderMaps', '10-Temple.json'), 'utf8')).title).toBe('Temple');
-    expect(saveLayoutFile(stl, null, design('Temple'))).toBe('Layouts/Temple 2.json');
-    expect(saveLayoutFile(stl, first, design('Temple renamed'))).toBe('Layouts/Temple.json');
+  it('saves an official or community map as a new file, and replaces your map in place', () => {
+    const first = saveLayoutFile(stl, 'Maps/Official/10-Temple.json', design('Temple'));
+    expect(first).toBe('Maps/Your-Maps/Temple.json');
+    expect(JSON.parse(readFileSync(join(stl, 'Maps', 'Official', '10-Temple.json'), 'utf8')).title).toBe('Temple');
+    expect(saveLayoutFile(stl, 'Maps/Community/Tavern.json', design('Tavern'))).toBe('Maps/Your-Maps/Tavern.json');
+    expect(saveLayoutFile(stl, null, design('Temple'))).toBe('Maps/Your-Maps/Temple 2.json');
+    expect(saveLayoutFile(stl, first, design('Temple renamed'))).toBe('Maps/Your-Maps/Temple.json');
     expect(readLayoutFile(stl, first).title).toBe('Temple renamed');
   });
 

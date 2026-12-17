@@ -18,7 +18,7 @@
 //                       in this computer's file manager
 //   GET  /api/layouts   the layout files in the STL folder (see layout-files.js)
 //   GET  /api/layout?path=<relative path>   one layout file
-//   POST /api/layout    { path, layout } saves a layout to Layouts/; answers { path }
+//   POST /api/layout    { path, layout } saves a layout to Maps/Your-Maps/; answers { path }
 //   GET  /api/plates    the printers plates can be made for, and where their slicer profiles are
 //   POST /api/plates    { title, printer, blocks: [{ id, qty }], skipped: [{ id, qty }] } packs the
 //                       blocks onto print plates and writes a project 3MF and a plate list to

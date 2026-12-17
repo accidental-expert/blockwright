@@ -1,19 +1,28 @@
 // Layout files in the STL folder, for the layout editor.
 //
-// Two folders are read:
-//   00_DB_BuilderMaps/  designs saved from dungeonblocksbuilder.com; never written
-//   Layouts/            layouts saved from the editor
-// Saving always writes to Layouts/, so a builder design is never overwritten:
-// saving one makes a copy in Layouts/.
+// Maps live in a Maps folder in the STL folder, in three folders (any
+// subfolders inside them are read too):
+//   Maps/Official/   official maps from the sets' downloads; never written
+//   Maps/Community/  maps other people shared; never written
+//   Maps/Your-Maps/  the owner's maps; the editor saves here
+// Saving always writes to Maps/Your-Maps/, so an official or community map is
+// never overwritten: saving one makes a copy in Maps/Your-Maps/.
 //
 // Paths sent to and from the page are relative to the STL folder and use
-// forward slashes, such as "Layouts/Temple.json".
+// forward slashes, such as "Maps/Your-Maps/Temple.json". A path in the old
+// Layouts/ folder (an old draft or bookmark) is read as one in Maps/Your-Maps/.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-export const SAVED_FOLDER = 'Layouts';
-export const READ_FOLDERS = ['00_DB_BuilderMaps', SAVED_FOLDER];
+export const SAVED_FOLDER = 'Maps/Your-Maps';
+// Each folder read, with the kind of map it holds, as the page tags them.
+export const MAP_FOLDERS = [
+  { folder: 'Maps/Official', kind: 'official' },
+  { folder: 'Maps/Community', kind: 'community' },
+  { folder: SAVED_FOLDER, kind: 'yours' }
+];
+export const READ_FOLDERS = MAP_FOLDERS.map((entry) => entry.folder);
 export const MAX_LAYOUT_BYTES = 4 * 1024 * 1024;
 
 const toSlash = (path) => path.split(sep).join('/');
@@ -22,6 +31,7 @@ const toSlash = (path) => path.split(sep).join('/');
 // a .json file inside one of READ_FOLDERS.
 export function layoutPath(stlFolder, relativePath) {
   if (typeof relativePath !== 'string' || !/\.json$/i.test(relativePath)) return null;
+  relativePath = relativePath.replace(/^Layouts\//, `${SAVED_FOLDER}/`);
   const absolute = resolve(stlFolder, relativePath);
   const inside = READ_FOLDERS.some((folder) => {
     const fromFolder = relative(join(stlFolder, folder), absolute);
@@ -30,10 +40,10 @@ export function layoutPath(stlFolder, relativePath) {
   return inside ? absolute : null;
 }
 
-// Every layout file: [{ folder, path, name, modified }], newest first within each folder.
+// Every layout file: [{ folder, kind, path, name, modified }], by name within each folder.
 export function listLayouts(stlFolder) {
   const result = [];
-  for (const folder of READ_FOLDERS) {
+  for (const { folder, kind } of MAP_FOLDERS) {
     const root = join(stlFolder, folder);
     if (!existsSync(root)) continue;
     const files = [];
@@ -41,7 +51,7 @@ export function listLayouts(stlFolder) {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (/\.json$/i.test(entry.name)) files.push({ folder, path: toSlash(relative(stlFolder, path)), name: toSlash(relative(root, path)).replace(/\.json$/i, ''), modified: statSync(path).mtimeMs });
+        else if (/\.json$/i.test(entry.name)) files.push({ folder, kind, path: toSlash(relative(stlFolder, path)), name: toSlash(relative(root, path)).replace(/\.json$/i, ''), modified: statSync(path).mtimeMs });
       }
     };
     walk(root);
@@ -68,8 +78,8 @@ export function fileNameFor(title) {
   return `${cleaned || 'Untitled layout'}.json`;
 }
 
-// Saves a layout to Layouts/. `relativePath` is where it was opened from: a
-// file in Layouts/ is replaced, anything else gets a new file named after the
+// Saves a layout to Maps/Your-Maps/. `relativePath` is where it was opened from: a
+// file in Maps/Your-Maps/ is replaced, anything else gets a new file named after the
 // title, with " 2", " 3" and so on when the name is taken.
 // Returns the relative path written.
 export function saveLayoutFile(stlFolder, relativePath, data) {

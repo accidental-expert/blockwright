@@ -4,7 +4,7 @@
   //
   // Layouts use the dungeonblocksbuilder.com design format (see layout.js).
   // Under `npm start`, the builder designs in the STL folder's
-  // 00_DB_BuilderMaps/ open from the file list, and saving writes to Layouts/
+  // Maps/ (Official, Community, Your-Maps) open from the file list, and saving writes to Maps/Your-Maps/
   // (see tools/layout-files.js). Without the server, layouts open and save as
   // downloaded files. The layout being edited is kept in the browser too, so a
   // closed tab loses nothing.
@@ -291,6 +291,12 @@
   let files = $state.raw(null); // from the server, or null
   let fileFilter = $state('');
   let filesOpen = $state(false);
+  // How the file list tags each kind of map (see tools/layout-files.js).
+  const MAP_KIND = {
+    official: { label: 'Official', tip: "An official map from a set's download, in Maps/Official. Saving makes a copy in Maps/Your-Maps." },
+    community: { label: 'Community', tip: 'A map shared by the community, in Maps/Community. Saving makes a copy in Maps/Your-Maps.' },
+    yours: { label: 'Yours', tip: 'Your map, in Maps/Your-Maps. Saving updates it.' }
+  };
   let platesOpen = $state(false);
   const shownFiles = $derived(
     (files ?? []).filter((file) => !fileFilter.trim() || file.name.toLowerCase().includes(fileFilter.trim().toLowerCase()))
@@ -339,10 +345,10 @@
     const result = await saveLayoutFile(filePath, writeLayout(layout));
     saving = false;
     if (!result.ok) return say(`The layout was not saved: ${result.message}`, true);
-    const copied = filePath && !filePath.startsWith('Layouts/');
+    const copied = filePath && !/^(Maps\/Your-Maps|Layouts)\//.test(filePath); // see tools/layout-files.js
     filePath = result.path;
     dirty = false;
-    say(copied ? `Saved a copy to ${result.path}. The builder design is unchanged.` : `Saved to ${result.path}.`, false, result.path);
+    say(copied ? `Saved a copy to ${result.path}. The original is unchanged.` : `Saved to ${result.path}.`, false, result.path);
     refreshFiles();
   }
 
@@ -742,6 +748,7 @@
   <header class="le-bar">
     <input class="le-title" value={layout.title} aria-label="Layout title" onchange={(event) => change({ ...layout, title: event.currentTarget.value.trim() || 'Untitled layout' })} />
     <span class="muted small le-path" title={filePath ?? ''}>{filePath ?? 'Not saved'}{dirty ? ' · changed' : ''}</span>
+    {#if hasServer && filePath}<button class="link small" type="button" onclick={async () => { const result = await revealLayout(filePath); if (!result.ok) say(result.message, true); }} title="Open the folder with this map's JSON file in the file manager">Show in folder</button>{/if}
     <div class="le-bar-actions">
       {#if hasServer}
         <button class="button ghost" type="button" onclick={() => { filesOpen = !filesOpen; if (filesOpen) refreshFiles(); }} aria-expanded={filesOpen}>Open…</button>
@@ -751,7 +758,7 @@
       <button class="button ghost" type="button" onclick={newLayout}>New</button>
       <button class="button ghost" type="button" onclick={download} title="Download in the builder's format">Download</button>
       {#if hasServer}
-        <button class="button" type="button" onclick={save} disabled={saving} title="Save to Layouts/ in the STL folder (Ctrl+S)">{saving ? 'Saving…' : 'Save'}</button>
+        <button class="button" type="button" onclick={save} disabled={saving} title="Save to Maps/Your-Maps/ in the STL folder (Ctrl+S)">{saving ? 'Saving…' : 'Save'}</button>
       {/if}
       <button class="button ghost" type="button" onclick={close} aria-label="Close the map builder">Close</button>
     </div>
@@ -764,13 +771,13 @@
       {#if files === null}
         <p class="muted small">The layout files could not be listed.</p>
       {:else if shownFiles.length === 0}
-        <p class="muted small">No layout files match. Builder designs go in 00_DB_BuilderMaps/ in the STL folder.</p>
+        <p class="muted small">No maps match. Maps go in Maps/Official/, Maps/Community/ or Maps/Your-Maps/ in the STL folder.</p>
       {:else}
         <ul>
           {#each shownFiles as file (file.path)}
             <li>
               <button type="button" class:current={file.path === filePath} onclick={() => openFile(file)}>
-                <span class="le-file-folder">{file.folder === 'Layouts' ? 'Saved' : 'Builder'}</span>
+                <span class={['le-file-folder', `le-file-${file.kind}`]} title={MAP_KIND[file.kind]?.tip}>{MAP_KIND[file.kind]?.label ?? file.folder}</span>
                 {file.name}
               </button>
             </li>

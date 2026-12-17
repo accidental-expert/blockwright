@@ -221,12 +221,12 @@ describe('POST /api/reveal for a layout', () => {
 
   it('only shows layout files inside the layout folders', async () => {
     expect((await postReveal({ layout: '../blockwright.config.json' })).status).toBe(404);
-    expect((await postReveal({ layout: 'Layouts/../../secret.json' })).status).toBe(404);
-    expect((await postReveal({ layout: 'Layouts/map.txt' })).status).toBe(404);
+    expect((await postReveal({ layout: 'Maps/Your-Maps/../../secret.json' })).status).toBe(404);
+    expect((await postReveal({ layout: 'Maps/Your-Maps/map.txt' })).status).toBe(404);
   });
 
   it('refuses other sites', async () => {
-    expect((await postReveal({ layout: 'Layouts/map.json' }, { headers: { ...GOOD_HEADERS, origin: 'http://evil.example' } })).status).toBe(403);
+    expect((await postReveal({ layout: 'Maps/Your-Maps/map.json' }, { headers: { ...GOOD_HEADERS, origin: 'http://evil.example' } })).status).toBe(403);
   });
 });
 
