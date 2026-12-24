@@ -272,6 +272,7 @@
   // Messages clear themselves after a minute; a new message starts the minute again.
   const MESSAGE_MS = 60_000;
   let messageTimer = null;
+  let messageLeft = $state(0); // seconds until the message closes, shown beside it
   // A layout file the message can show in the file manager, or null.
   let messageFile = $state(null);
   // ---- The notice above Download these STLs ----
@@ -294,8 +295,14 @@
     message = text;
     messageFile = file;
     messageIsError = isError;
-    clearTimeout(messageTimer);
-    if (text) messageTimer = setTimeout(() => (message = ''), MESSAGE_MS);
+    clearInterval(messageTimer);
+    if (!text) return;
+    const end = Date.now() + MESSAGE_MS;
+    messageLeft = MESSAGE_MS / 1000;
+    messageTimer = setInterval(() => {
+      messageLeft = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (!messageLeft) say('');
+    }, 1000);
   }
 
   // ---- Files ----
@@ -540,6 +547,7 @@
       return () => {
         observer.disconnect();
         blocks.destroy();
+        clearInterval(messageTimer);
       };
     }
     // Opens the draft from last time.
@@ -557,7 +565,7 @@
     return () => {
       observer.disconnect();
       blocks.destroy();
-      clearTimeout(messageTimer);
+      clearInterval(messageTimer);
     };
   });
 
@@ -1187,7 +1195,8 @@
   {#if message}
     <p class="le-message" class:error={messageIsError} role="status"><span class="le-message-text">{message}</span>
       {#if messageFile}<button class="button ghost small le-message-action" type="button" onclick={async () => { const result = await revealLayout(messageFile); if (!result.ok) say(result.message, true); }}>Show in folder</button>{/if}
-      <button class="le-message-close" type="button" onclick={() => (message = '')} aria-label="Dismiss" title="Dismiss">×</button></p>
+      <span class="le-message-left" aria-hidden="true" title="This message closes by itself">Closes in {messageLeft} s</span>
+      <button class="le-message-close" type="button" onclick={() => say('')} aria-label="Dismiss" title="Dismiss">×</button></p>
   {/if}
 </div>
 

@@ -2062,6 +2062,13 @@ svg {
   border-radius: 5px;
 }
 
+.le-message-left {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Dismiss sits apart at the far right, as a plain ×. */
 .le-message-close {
   flex: none;
