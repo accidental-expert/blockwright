@@ -1,3 +1,8 @@
+<script module>
+  // Blocks copied in the map builder, kept while the page is open, so they paste into another map too.
+  let copied = [];
+</script>
+
 <script>
   // The layout editor: blocks placed on the 35 mm grid, level by level, with a
   // 3D view of the whole layout built from the blocks' STLs.
@@ -33,9 +38,9 @@
     stackHeights,
     tileAt,
     tileSize,
-    updateTile,
     writeLayout
   } from '../lib/layout.js';
+  import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup } from '../lib/layoutGroup.js';
   import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
   import PlatesDialog from './PlatesDialog.svelte';
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
@@ -105,10 +110,12 @@
   let messageIsError = $state(false);
 
   let level = $state(0);
-  let tool = $state('select'); // 'select' | 'place' | 'erase'
+  let tool = $state('select'); // 'select' | 'place' | 'erase' | 'paste'
+  let pasting = $state.raw([]); // the copied blocks that follow the pointer (see copyGroup)
   let brush = $state.raw(null); // the catalog version to place
   let brushTurn = $state(0);
-  let selected = $state.raw(null); // { level, position }
+  let selection = $state.raw([]); // the selected tiles, all of one level: [{ level, position }]
+  let box = $state.raw(null); // the selection box being drawn: { a, b } cells
   let hover = $state.raw(null); // { x, y } cell under the pointer
   let highlightChoice = $state(null); // a version id from the build list, shown in both views
   let show3d = $state(true);
@@ -176,7 +183,12 @@
       return { index: entry.index, count: entry.tiles.length, mm: at.length ? Math.round(at[Math.floor(at.length / 2)]) : null };
     });
   });
-  const selectedItem = $derived(selected ? placed.find((item) => item.level === selected.level && item.position === selected.position) ?? null : null);
+  const selectedItems = $derived.by(() => {
+    if (!selection.length) return [];
+    const positions = new Set(selection.map((tile) => tile.position));
+    return placed.filter((item) => item.level === selection[0].level && positions.has(item.position));
+  });
+  const selectedItem = $derived(selectedItems.length === 1 ? selectedItems[0] : null);
   const totalBlocks = $derived(list.reduce((sum, entry) => sum + entry.count, 0));
   // Gone when the last of that block is removed.
   const highlight = $derived(highlightChoice && list.some((entry) => entry.version.id === highlightChoice) ? highlightChoice : null);
@@ -208,7 +220,7 @@
     redoStack = [...redoStack, layout];
     layout = undoStack.at(-1);
     undoStack = undoStack.slice(0, -1);
-    selected = null;
+    selection = [];
     dirty = true;
   }
 
@@ -217,7 +229,7 @@
     undoStack = [...undoStack, layout];
     layout = redoStack.at(-1);
     redoStack = redoStack.slice(0, -1);
-    selected = null;
+    selection = [];
     dirty = true;
   }
 
@@ -243,7 +255,7 @@
     dirty = false;
     undoStack = [];
     redoStack = [];
-    selected = null;
+    selection = [];
     level = next.levels.find((entry) => entry.tiles.length)?.index ?? 0;
     fitView();
     fitPending = true;
@@ -333,7 +345,7 @@
     dirty = false;
     undoStack = [];
     redoStack = [];
-    selected = null;
+    selection = [];
     level = 0;
     say('');
   }
@@ -419,10 +431,43 @@
     brushTurn = item.tile.orientation;
   }
 
+  // ---- Several blocks: select, copy and paste ----
+
+  const place = ({ level, position }) => ({ level, position });
+
+  // Adds a tile to the selection, or takes it out. A tile of another level starts a new selection.
+  function toggleSelected(tile) {
+    const same = selection.filter((entry) => entry.level === tile.level);
+    const without = same.filter((entry) => entry.position !== tile.position);
+    selection = without.length < same.length ? without : [...same, place(tile)];
+  }
+
+  function selectAll() {
+    tool = 'select';
+    selection = placed.filter((item) => item.level === level).map(place);
+  }
+
+  function copySelected() {
+    if (!selectedItems.length) return false;
+    copied = copyGroup(selectedItems);
+    say(`Copied ${blockCount(copied.length)}. Press Ctrl+V to paste, on any level or in another map.`);
+    return true;
+  }
+
+  function startPaste() {
+    if (!copied.length) return say('Nothing is copied yet. Select blocks and press Ctrl+C first.');
+    pasting = copied;
+    selection = [];
+    tool = 'paste';
+    say('');
+  }
+
+  const blockCount = (count) => `${count.toLocaleString()} ${count === 1 ? 'block' : 'blocks'}`;
+
   function pick(version) {
     brush = version;
     tool = 'place';
-    selected = null;
+    selection = [];
   }
 
   // ---- The 2D grid ----
@@ -469,11 +514,16 @@
   // (pieces on a Majestic Highlands level). Without it, a covered cell is refused.
   let shiftHeld = $state(false);
 
-  const ghost = $derived.by(() => {
-    if (tool !== 'place' || !brush || !hover) return null;
+  const ghosts = $derived.by(() => {
+    if (tool === 'paste' && hover) {
+      const items = groupAt(pasting, hover);
+      const blocked = new Set(shiftHeld ? [] : blockedItems(placed, level, items));
+      return items.map((item) => ({ ...item, blocked: blocked.has(item) }));
+    }
+    if (tool !== 'place' || !brush || !hover) return [];
     const [width, height] = tileSize(brush, brushTurn);
     const blocked = !shiftHeld && overlaps(placed, level, hover.x, hover.y, width, height);
-    return { x: hover.x, y: hover.y, width, height, version: brush, blocked, tile: { element: layoutCodeFor(brush, index), orientation: brushTurn } };
+    return [{ x: hover.x, y: hover.y, width, height, version: brush, blocked, tile: { element: layoutCodeFor(brush, index), orientation: brushTurn } }];
   });
 
   onMount(() => {
@@ -529,12 +579,12 @@
     // Reading blocks.blocks.size redraws as pictures arrive.
     blocks.blocks.size;
     hiddenLevels.size;
-    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghost, selected: selectedItem, highlight, colorFor, showBelow, hidden: hiddenLevels, theme: theme() });
+    drawLayout(ctx, size, view, placed, blocks.blocks, { level, ghosts, selected: selectedItems, box, highlight, colorFor, showBelow, hidden: hiddenLevels, theme: theme() });
   });
 
   // ---- Pointer and keys ----
 
-  let drag = null; // { kind: 'pan' | 'move', ... }
+  let drag = null; // { kind: 'pan' | 'move' | 'box' | 'paint' | 'erase', ... }
 
   function pointerCell(event) {
     const rect = canvas.getBoundingClientRect();
@@ -560,17 +610,38 @@
       change(addTile(layout, level, { element: layoutCodeFor(brush, index), ...tileOrigin(brush, brushTurn, cell.x, cell.y), orientation: brushTurn }));
       return;
     }
+    if (tool === 'paste') {
+      const items = groupAt(pasting, cell);
+      if (!event.shiftKey && blockedItems(placed, level, items).length) {
+        say('Some of these spots are taken on this level. Hold Shift to paste over other blocks.', true);
+        return;
+      }
+      const first = layout.levels.find((entry) => entry.index === level)?.tiles.length ?? 0;
+      change(addGroup(layout, level, items));
+      // The pasted blocks are selected, ready to be moved or turned.
+      tool = 'select';
+      selection = items.map((_, i) => ({ level, position: first + i }));
+      return;
+    }
     const item = tileAt(placed, level, cell.x, cell.y);
     if (tool === 'erase') {
       drag = { kind: 'erase', before: layout, recorded: false };
       if (item) eraseItem(item);
       return;
     }
-    if (item) {
-      selected = { level: item.level, position: item.position };
-      drag = { kind: 'move', item, start: cell, moved: false, before: layout };
+    // Ctrl draws a selection box from anywhere, Shift from empty space. Either one adds
+    // the clicked block to the selection, or takes it out; Shift+drag moves blocks over others.
+    const boxing = event.ctrlKey || event.metaKey;
+    if (boxing || (event.shiftKey && !item)) {
+      drag = { kind: 'box', start: cell, item, kept: selection.filter((entry) => entry.level === level), moved: false };
+    } else if (item) {
+      const inGroup = selection.some((entry) => entry.level === item.level && entry.position === item.position);
+      const items = inGroup ? selectedItems : [item];
+      if (!inGroup && !event.shiftKey) selection = [place(item)];
+      // Which block a click without a drag means is settled on release.
+      drag = { kind: 'move', item, items, adding: event.shiftKey, start: cell, moved: false, before: layout };
     } else {
-      selected = null;
+      selection = [];
       drag = { kind: 'pan', startX: event.clientX, startY: event.clientY, view: { ...view } };
     }
   }
@@ -585,18 +656,26 @@
     } else if (drag.kind === 'move') {
       const dx = cell.x - drag.start.x;
       const dy = cell.y - drag.start.y;
-      // A tile is not moved onto another; it waits at its last free spot.
-      const blocked = !event.shiftKey && overlaps(placed, drag.item.level, drag.item.x + dx, drag.item.y + dy, drag.item.width, drag.item.height, drag.item);
+      const items = moveGroup(drag.items, dx, dy);
+      // Tiles are not moved onto others; they wait at their last free spot.
+      const blocked = !event.shiftKey && blockedItems(placed, drag.item.level, items, drag.items).length > 0;
       if ((dx || dy || drag.moved) && !blocked) {
-        const next = updateTile(drag.before, drag.item.level, drag.item.position, { x: drag.item.tile.x + dx, y: drag.item.tile.y + dy });
+        const next = replaceGroup(drag.before, drag.item.level, items);
         if (!drag.moved) {
           undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), drag.before];
           redoStack = [];
           drag.moved = true;
+          selection = drag.items.map(place);
         }
         layout = next;
         dirty = true;
       }
+    } else if (drag.kind === 'box') {
+      if (cell.x !== drag.start.x || cell.y !== drag.start.y) drag.moved = true;
+      if (!drag.moved || (box && box.b.x === cell.x && box.b.y === cell.y)) return;
+      box = { a: drag.start, b: cell };
+      const kept = new Set(drag.kept.map((entry) => entry.position));
+      selection = [...drag.kept, ...itemsInBox(placed, level, drag.start, cell).filter((item) => !kept.has(item.position)).map(place)];
     } else if (drag.kind === 'paint' && brush) {
       // Dragging with a brush paints more tiles, one footprint apart, on free cells.
       const key = `${cell.x},${cell.y}`;
@@ -619,10 +698,16 @@
       drag.recorded = true;
     }
     layout = removeTile(layout, item.level, item.position);
+    selection = []; // the tiles after it move up a place
     dirty = true;
   }
 
   function onpointerup() {
+    if (drag && !drag.moved && drag.item) {
+      if (drag.kind === 'box' || drag.adding) toggleSelected(drag.item);
+      else if (drag.kind === 'move') selection = [place(drag.item)];
+    }
+    box = null;
     drag = null;
   }
 
@@ -639,28 +724,27 @@
 
   function turn(force = false) {
     if (tool === 'place' && brush) brushTurn = (brushTurn + 1) % 4;
-    else if (selectedItem) {
-      // A long tile turned in place must not end up over its neighbours.
-      const orientation = (selectedItem.tile.orientation + 1) % 4;
-      const [width, height] = selectedItem.version ? tileSize(selectedItem.version, orientation) : [1, 1];
-      if (!force && overlaps(placed, selectedItem.level, selectedItem.x, selectedItem.y, width, height, selectedItem)) {
-        say('Turned, this block would cover another on this level. Hold Shift and press R to turn it anyway.', true);
+    else if (tool === 'paste') pasting = turnGroup(pasting);
+    else if (selectedItems.length) {
+      // The blocks turn as one piece, in place: the top-left of their cells stays put.
+      const turned = turnGroup(selectedItems);
+      if (!force && blockedItems(placed, selection[0].level, turned, selectedItems).length) {
+        say(`Turned, ${selectedItem ? 'this block' : 'these blocks'} would cover another on this level. Hold Shift and press R to turn ${selectedItem ? 'it' : 'them'} anyway.`, true);
         return;
       }
-      // The block turns in place: the top-left of its cells stays put.
-      change(updateTile(layout, selectedItem.level, selectedItem.position, { orientation, ...tileOrigin(selectedItem.version, orientation, selectedItem.x, selectedItem.y) }));
+      change(replaceGroup(layout, selection[0].level, turned));
     }
   }
 
   function deleteSelected() {
-    if (!selectedItem) return;
-    change(removeTile(layout, selectedItem.level, selectedItem.position));
-    selected = null;
+    if (!selectedItems.length) return;
+    change(removeGroup(layout, selection[0].level, selectedItems));
+    selection = [];
   }
 
   function goLevel(next) {
     level = next;
-    selected = null;
+    selection = [];
   }
 
   function addLevelAbove() {
@@ -679,6 +763,8 @@
 
   function onkeydown(event) {
     if (event.key === 'Shift') shiftHeld = true;
+    // Keys pressed in the print plates dialog are not for the map under it.
+    if (platesOpen) return;
     if (event.target.closest?.('input, textarea, select')) return;
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && key === 'z') {
@@ -690,12 +776,25 @@
     } else if ((event.ctrlKey || event.metaKey) && key === 's') {
       event.preventDefault();
       save();
+    } else if ((event.ctrlKey || event.metaKey) && key === 'a') {
+      event.preventDefault();
+      selectAll();
+    } else if ((event.ctrlKey || event.metaKey) && (key === 'c' || key === 'x')) {
+      // Text marked on the page is copied as usual.
+      if (String(window.getSelection())) return;
+      if (copySelected()) {
+        event.preventDefault();
+        if (key === 'x') deleteSelected();
+      }
+    } else if ((event.ctrlKey || event.metaKey) && key === 'v') {
+      event.preventDefault();
+      startPaste();
     } else if (key === 'r') turn(event.shiftKey);
     else if (key === 'delete' || key === 'backspace') deleteSelected();
     else if (key === 'escape') {
       // Escape never closes the map builder: that is easy to do by accident.
       if (tool !== 'select') tool = 'select';
-      else if (selected) selected = null;
+      else if (selection.length) selection = [];
       else highlightChoice = null;
     } else if (key === 'v') tool = 'select';
     else if (key === 'b' && brush) tool = 'place';
@@ -704,11 +803,12 @@
     else if (key === 'pageup') goLevel(levels.find((entry) => entry.index > level)?.index ?? level);
     else if (key === 'pagedown') goLevel([...levels].reverse().find((entry) => entry.index < level)?.index ?? level);
     else if (key === 'f') fitBoth();
-    else if (selectedItem && key.startsWith('arrow')) {
+    else if (selectedItems.length && key.startsWith('arrow')) {
       event.preventDefault();
       const [dx, dy] = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
-      if (!event.shiftKey && overlaps(placed, selectedItem.level, selectedItem.x + dx, selectedItem.y + dy, selectedItem.width, selectedItem.height, selectedItem)) return;
-      change(updateTile(layout, selectedItem.level, selectedItem.position, { x: selectedItem.tile.x + dx, y: selectedItem.tile.y + dy }));
+      const items = moveGroup(selectedItems, dx, dy);
+      if (!event.shiftKey && blockedItems(placed, selection[0].level, items, selectedItems).length) return;
+      change(replaceGroup(layout, selection[0].level, items));
     }
   }
 
@@ -738,18 +838,19 @@
     if (!sceneReady || !scene) return;
     blocks.blocks.size;
     hiddenLevels.size;
-    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, hidden: hiddenLevels, selected, highlight });
+    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, hidden: hiddenLevels, selected: selection, highlight });
   });
 
   // A tile clicked in the 3D view is selected, on its level, as if clicked in the grid.
-  function pickFrom3d(tile) {
+  function pickFrom3d(tile, adding = false) {
     if (!tile) {
-      selected = null;
+      if (!adding) selection = [];
       return;
     }
     tool = 'select';
     level = tile.level;
-    selected = tile;
+    if (adding) toggleSelected(tile);
+    else selection = [tile];
   }
 
   function close() {
@@ -923,7 +1024,7 @@
     <main class="le-main" class:split={show3d}>
       <div class="le-toolbar">
         <div class="segmented" role="group" aria-label="Tool">
-          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move tiles (V)">Select <kbd>V</kbd></button>
+          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move blocks (V). Shift+click adds one, Ctrl+drag draws a box, Ctrl+A takes the whole level">Select <kbd>V</kbd></button>
           <button type="button" class:active={tool === 'place'} disabled={!brush} onclick={() => (tool = 'place')} title="Place the chosen block (B)">Place <kbd>B</kbd></button>
           <button type="button" class:active={tool === 'erase'} onclick={() => (tool = 'erase')} title="Erase tiles (E)">Erase <kbd>E</kbd></button>
         </div>
@@ -938,8 +1039,17 @@
       </div>
 
       <!-- Always there, so the views do not move when a block is selected. -->
-      <div class="le-selected" role="group" aria-label="Selected block">
-        {#if selectedItem}
+      <div class="le-selected" role="group" aria-label="Selected blocks">
+        {#if tool === 'paste'}
+          <p class="le-selected-name"><strong>Pasting {blockCount(pasting.length)}</strong></p>
+          <p class="le-selected-place muted small">Click the grid to place on {nameOf(level)} · <kbd>R</kbd> turns · Page Up and Page Down change level</p>
+          <button class="button ghost small" type="button" onclick={() => (tool = 'select')} title="Stop pasting (Esc)">Cancel <kbd>Esc</kbd></button>
+        {:else if selectedItems.length > 1}
+          <p class="le-selected-name"><strong>{blockCount(selectedItems.length)} selected</strong></p>
+          <p class="le-selected-place muted small">{nameOf(selection[0].level)} · drag or use the arrow keys to move them, <kbd>R</kbd> to turn them together</p>
+          <button class="button ghost small" type="button" onclick={copySelected} title="Copy the blocks, to paste on any level or in another map (Ctrl+C)">Copy <kbd>Ctrl C</kbd></button>
+          <button class="button ghost small" type="button" onclick={deleteSelected} title="Delete the blocks (Delete)">Delete <kbd>Del</kbd></button>
+        {:else if selectedItem}
           {#if selectedItem.version?.picture}<img src={libraryUrl(selectedItem.version.picture)} alt="" />{/if}
           {#if selectedItem.version}
             <p class="le-selected-name"><strong>{modelCode(selectedItem.version) || setNames.get(selectedItem.version.set)}</strong> {selectedItem.version.name}{#if selectedItem.tile.element !== modelCode(selectedItem.version)}{' '}<span class="muted small">(builder {selectedItem.tile.element})</span>{/if}</p>
@@ -950,7 +1060,7 @@
           {#if selectedItem.version}<button class="button ghost small" type="button" onclick={placeMore} title="Place more of this block, turned the same way (C)">Place more <kbd>C</kbd></button>{/if}
           <button class="button ghost small" type="button" onclick={deleteSelected} title="Delete the block (Delete)">Delete <kbd>Del</kbd></button>
         {:else}
-          <p class="muted small">Click a block in the grid or 3D view to select it, then press <kbd>C</kbd> to place more of it.</p>
+          <p class="muted small">Click a block in the grid or 3D view to select it, then press <kbd>C</kbd> to place more of it. <kbd>Ctrl</kbd>+drag selects several.</p>
         {/if}
       </div>
 
@@ -958,7 +1068,7 @@
         <div class="le-canvas" bind:this={canvasBox}>
           <canvas
             bind:this={canvas}
-            style:cursor={tool === 'place' ? 'copy' : tool === 'erase' ? 'not-allowed' : 'default'}
+            style:cursor={tool === 'place' || tool === 'paste' ? 'copy' : tool === 'erase' ? 'not-allowed' : 'default'}
             {onpointerdown}
             {onpointermove}
             {onpointerup}
@@ -966,7 +1076,7 @@
             {onwheel}
             oncontextmenu={(event) => event.preventDefault()}
           ></canvas>
-          <p class="le-hint">{nameOf(level)} (level {level}) · Scroll to zoom · Drag empty space or right-drag to pan · R turns · Shift places over another block · PageUp/PageDown change level</p>
+          <p class="le-hint">{nameOf(level)} (level {level}) · Scroll to zoom · Drag empty space or right-drag to pan · Ctrl+drag selects several · R turns · Shift places over another block · PageUp/PageDown change level</p>
         </div>
         {#if show3d}
           <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

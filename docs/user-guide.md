@@ -95,17 +95,22 @@ Keep the original outside your STL folder if you want a backup. Blockwright read
 
   | Key | Tool or action |
   |-----|----------------|
-  | V | Select and move blocks (arrow keys move the selected block) |
+  | V | Select and move blocks (arrow keys move the selected blocks) |
   | B | Place the chosen block |
   | C | Place more of the block selected in the grid or the 3D view, or of the one under the pointer in the grid, turned the same way |
   | E | Erase blocks |
-  | R | Turn the block (Shift+R turns the other way) |
-  | Delete | Remove the selected block |
+  | R | Turn the block, or all the selected blocks together (Shift+R turns them even over other blocks) |
+  | Delete | Remove the selected blocks |
+  | Shift+click | Add a block to the selection, or take it out (in the grid or the 3D view) |
+  | Ctrl+drag | Select every block in a box, starting anywhere; Shift+drag does the same from empty space |
+  | Ctrl+A | Select the whole level |
+  | Ctrl+C / Ctrl+X / Ctrl+V | Copy / cut / paste the selected blocks |
   | F | Fit the map in both views |
   | Page Up / Page Down | Go up or down a level |
   | Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y | Undo / redo |
   | Ctrl+S | Save |
 
+- **Several blocks at once**: select them, then drag one to move them all, or turn, copy or delete them together; each is one step to undo. A selection is always on one level. After **Ctrl+V** the copied blocks follow the pointer: go to the level you want, turn them with R, and click to place them. They can also go into another map: copy, open the other map, then paste. A spot that is taken shows red; hold Shift to place over it.
 - **Levels**: **Add level** builds upward. **Show levels below** draws the levels under the one you are editing, faded, and each level can be hidden in both views.
 - **The 3D view**: drag to orbit, right-drag to pan, scroll to zoom. Clicking a block there selects it.
 - **Resizing the views**: drag the line between the 2D grid and the 3D view to give either one more room (or focus it and use the arrow keys). Double-click it for half and half. Blockwright remembers the split.

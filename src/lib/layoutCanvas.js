@@ -86,15 +86,16 @@ function facing(ctx, view, item) {
 
 // options:
 //   level        the level being edited
-//   ghost        a tile to preview where it would go: { x, y, width, height, tile, version, blocked }
-//   selected     the placed item that is selected, or null
+//   ghosts       tiles to preview where they would go: [{ x, y, width, height, tile, version, blocked }]
+//   selected     the placed items that are selected
+//   box          the selection box being drawn, from cell a to cell b: { a, b }, or null
 //   highlight    a version id whose tiles are outlined: solid on the edited
 //                level and below it, dashed above it (where tiles are hidden)
 //   colorFor     version -> CSS color or null
 //   showFacing   draw the facing notch on tiles of the edited level
 //   showBelow    draw the levels below the edited one, faded
 //   hidden       a Set of level indexes not to draw (the edited level is always drawn)
-export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = null, selected = null, highlight = null, colorFor = () => null, showFacing = true, showBelow = true, hidden = null, theme }) {
+export function drawLayout(ctx, size, view, placed, blocks, { level, ghosts = [], selected = [], box = null, highlight = null, colorFor = () => null, showFacing = true, showBelow = true, hidden = null, theme }) {
   const { width, height } = size;
   ctx.clearRect(0, 0, width, height);
 
@@ -160,13 +161,29 @@ export function drawLayout(ctx, size, view, placed, blocks, { level, ghost = nul
     ctx.setLineDash([]);
   }
 
-  if (selected) {
+  for (const item of selected) {
+    const at = [view.x + item.x * view.cell + 1, view.y + item.y * view.cell + 1, item.width * view.cell - 2, item.height * view.cell - 2];
+    if (selected.length > 1) {
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(...at);
+      ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 2;
-    ctx.strokeRect(view.x + selected.x * view.cell + 1, view.y + selected.y * view.cell + 1, selected.width * view.cell - 2, selected.height * view.cell - 2);
+    ctx.strokeRect(...at);
   }
 
-  if (ghost) {
+  if (box) {
+    const { a, b } = box;
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(view.x + Math.min(a.x, b.x) * view.cell, view.y + Math.min(a.y, b.y) * view.cell, (Math.abs(a.x - b.x) + 1) * view.cell, (Math.abs(a.y - b.y) + 1) * view.cell);
+    ctx.setLineDash([]);
+  }
+
+  for (const ghost of ghosts) {
     ctx.globalAlpha = 0.6;
     drawTile(ctx, view, ghost, ghost.version && blocks.get(ghost.version.id), colorFor);
     ctx.globalAlpha = 1;

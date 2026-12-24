@@ -15,10 +15,10 @@ const MISSING_COLOR = 0xc0392b;
 // Returns { update(placed, heights, blocks, options), fit(), fitNext(), destroy() }.
 // fitNext() fits the camera again after the next update, for a newly opened layout.
 // `blocks` is the layout block loader's map (see layoutBlocks.svelte.js).
-// options: { colorFor(version) -> CSS color or null, hideAbove, hidden (a Set of level indexes not to draw), selected: { level, position } or null,
+// options: { colorFor(version) -> CSS color or null, hideAbove, hidden (a Set of level indexes not to draw), selected: the selected tiles, [{ level, position }],
 //   highlight: a version id whose tiles are lit, with the rest faded, or null }
-// onpick({ level, position }) is called when a tile is clicked, and onpick(null)
-// for a click on empty space; a drag that turns the camera is not a click.
+// onpick({ level, position }, adding) is called when a tile is clicked, and onpick(null, adding)
+// for a click on empty space (`adding`: with Shift or Ctrl held); a drag that turns the camera is not a click.
 const SELECTED_COLOR = 0xe8a33d;
 const CLICK_SLOP_PX = 5;
 const HIGHLIGHT_COLOR = 0x3fb6d4;
@@ -64,7 +64,7 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     const pointer = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects(group.children.filter((child) => child.isMesh), false)[0];
-    onpick(hit ? hit.object.userData.tile : null);
+    onpick(hit ? hit.object.userData.tile : null, event.shiftKey || event.ctrlKey || event.metaKey);
   }
   renderer.domElement.addEventListener('pointerdown', onpointerdown);
   renderer.domElement.addEventListener('pointerup', onpointerup);
@@ -93,9 +93,10 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     return material;
   }
 
-  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, hidden = null, selected = null, highlight = null } = {}) {
+  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, hidden = null, selected = [], highlight = null } = {}) {
     for (const child of group.children) if (child.isLineSegments) child.geometry.dispose(); // selection outlines
     group.clear();
+    const chosen = new Set(selected.map((tile) => `${tile.level}/${tile.position}`));
     placed.forEach((item, i) => {
       if (hideAbove !== null && item.level > hideAbove) return;
       if (hidden?.has(item.level)) return;
@@ -118,7 +119,7 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
       mesh.position.z += heights[i];
       mesh.rotation.z = (-drawnTurns(item.tile.orientation, item.version) * Math.PI) / 2;
       mesh.userData.tile = { level: item.level, position: item.position };
-      if (selected && selected.level === item.level && selected.position === item.position) {
+      if (chosen.has(`${item.level}/${item.position}`)) {
         mesh.material = selectedMaterial;
         group.add(new THREE.BoxHelper(mesh, SELECTED_COLOR));
       }

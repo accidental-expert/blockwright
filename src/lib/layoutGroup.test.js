@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { codeIndex, placeTiles } from './layout.js';
+import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup } from './layoutGroup.js';
+
+const catalog = {
+  models: [
+    { id: 'wall', set: 'UD', number: '001', name: 'Wall', size: [35, 35, 49], alternates: [] },
+    { id: 'long', set: 'UD', number: '002', name: 'Long', size: [105, 35, 20], alternates: [] }
+  ]
+};
+const index = codeIndex(catalog);
+const tile = (element, x, y, orientation = 0) => ({ element, x, y, orientation });
+// Level 1: a long block on cells 0-2,0 with a wall under its left end, a wall far off, and an unknown block.
+const layout = {
+  title: 'T',
+  levels: [
+    { index: 0, tiles: [tile('UD-001', 0, 0)] },
+    { index: 1, tiles: [tile('UD-002', 0, 0), tile('UD-001', 0, 1, 1), tile('UD-001', 6, 0), tile('ZZ-009', 3, 1)] }
+  ]
+};
+const place = (l) => placeTiles(l, index);
+const at = (l, level = 1) => place(l).filter((item) => item.level === level);
+const cells = (items) => items.map((item) => [item.x, item.y, item.width, item.height, item.tile.orientation]);
+
+describe('a group of blocks', () => {
+  it('is what a box touches on one level, drawn in any direction', () => {
+    expect(itemsInBox(place(layout), 1, { x: 2, y: 1 }, { x: 0, y: 0 }).map((item) => item.position)).toEqual([0, 1]);
+    expect(itemsInBox(place(layout), 1, { x: 2, y: 0 }, { x: 2, y: 0 }).map((item) => item.position)).toEqual([0]);
+  });
+
+  it('moves together and leaves the rest and the original alone', () => {
+    const before = structuredClone(layout);
+    const group = at(layout).slice(0, 2);
+    const next = replaceGroup(layout, 1, moveGroup(group, 1, 2));
+    expect(cells(at(next))).toEqual([[1, 2, 3, 1, 0], [1, 3, 1, 1, 1], [6, 0, 1, 1, 0], [3, 1, 1, 1, 0]]);
+    expect(at(next, 0)).toEqual(at(layout, 0));
+    expect(layout).toEqual(before);
+  });
+
+  it('turns as one piece, and four turns give the start again, long blocks included', () => {
+    let group = at(layout).slice(0, 2);
+    const once = replaceGroup(layout, 1, turnGroup(group));
+    // The long block now stands on the right, the wall at the top left.
+    expect(cells(at(once)).slice(0, 2)).toEqual([[1, 0, 1, 3, 1], [0, 0, 1, 1, 2]]);
+    let turned = layout;
+    for (let i = 0; i < 4; i++) turned = replaceGroup(turned, 1, turnGroup(at(turned).slice(0, 2)));
+    expect(turned).toEqual(layout);
+  });
+
+  it('is blocked by other blocks of the level, not by its own old places', () => {
+    const placed = place(layout);
+    const group = at(layout).slice(0, 2);
+    expect(blockedItems(placed, 1, moveGroup(group, 1, 0), group)).toEqual([]);
+    expect(blockedItems(placed, 1, moveGroup(group, 3, 0), group).map((item) => item.position)).toEqual([0, 1].slice(1));
+    expect(blockedItems(placed, 1, moveGroup(group, 4, 0), group).map((item) => item.position)).toEqual([0]);
+  });
+
+  it('pastes on another level, keeping codes the catalog does not have', () => {
+    const copy = copyGroup(moveGroup(at(layout), 5, 5));
+    expect(cells(copy)).toEqual(cells(at(layout)));
+    const pasted = addGroup(layout, 0, groupAt(copy, { x: 13, y: 10 }));
+    expect(cells(at(pasted, 0)).slice(1)).toEqual([[10, 10, 3, 1, 0], [10, 11, 1, 1, 1], [16, 10, 1, 1, 0], [13, 11, 1, 1, 0]]);
+    expect(pasted.levels[0].tiles.at(-1).element).toBe('ZZ-009');
+  });
+
+  it('is removed in one go', () => {
+    const [a, , c] = at(layout);
+    expect(at(removeGroup(layout, 1, [a, c])).map((item) => item.tile.element)).toEqual(['UD-001', 'ZZ-009']);
+  });
+});
