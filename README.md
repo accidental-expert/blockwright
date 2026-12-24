@@ -17,12 +17,6 @@ Add your own notes and tags, set a picture for blocks the PDF does not show, and
 
 ![A block in the viewer](docs/screenshots/viewer.png)
 
-### Colors from the set pictures
-
-**Colorize** paints a block from its picture, then shows it in full color or in your filaments. Download it as a painted 3MF for Orca-based slicers.
-
-![A block colored from its picture](docs/screenshots/colorize.png)
-
 ### A map builder
 
 Lay out a dungeon in 2D on several levels, and see it in 3D as you go. Open and save designs in the dungeonblocksbuilder.com format, so maps you made there open here.

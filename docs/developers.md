@@ -119,30 +119,6 @@ An old `dblocks.config.json` is renamed to `blockwright.config.json` the first t
 The setup API (settings, layouts, collection, plates and the rest) answers only the computer that runs the catalog, even when `host` is `0.0.0.0`; other devices get the read-only catalog. The server also answers only to IP addresses and `localhost`, so that a web site cannot point its own name at it; to open it by another name, such as `blocks.home.arpa`, list it in `allowedHosts`.
 It refuses a library folder that holds other files, or one inside the STL folder, because the build writes into it.
 
-## Colors from the set pictures
-
-The viewer's **Colorize** button colors a block from its picture, in the browser.
-It works on a static copy of the page too.
-It takes about 15 seconds for an Ultimate Dungeon block and about 40 seconds for an XL block, which also colors its classic grid version.
-A bar shows the progress and the time left.
-
-When it is done, choose **Plain**, **Full color** or **Filaments**.
-The Standard and Classic grid buttons keep the colors, and the view stays where it is.
-**Download painted 3MF** saves the version on screen with each triangle painted with its filament, for Snapmaker Orca and other Orca-based slicers.
-Add the filaments in the listed order.
-
-A set can have a filament scheme in `tools/colorize-schemes/`, so that the same color prints with the same filament on every block of the set.
-Without one, each block gets the filaments that best fit its own picture.
-Make or update a scheme with:
-
-```sh
-node tools/colorize.js scheme <SET>
-```
-
-This analyzes every block of the set, which takes about 10 minutes for 200 blocks, and writes `colorize-out/<SET>/set.html` with every block in its filaments.
-A rule in the scheme file sets the filament of a color whose nearest filament looks wrong, such as the water in Maxi Jungle.
-Rebuild the page after a scheme changes, because the page includes the schemes.
-
 ## The library folder
 
 | Path | Contents |

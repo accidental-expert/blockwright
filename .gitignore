@@ -4,5 +4,4 @@ build/
 blockwright.config.json
 dblocks.config.json
 library/
-colorize-out/
 dist-app/

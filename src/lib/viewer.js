@@ -4,7 +4,7 @@
 //
 // Resolves to { show(parts, fileName, { keepCamera }), capture(longSide), destroy() }.
 // With keepCamera, the new model is shown from the camera of the one before,
-// such as when switching between colored versions of the same block.
+// such as when switching between versions of the same block.
 // onLoaded() runs when a model is on screen; onFailed() when it cannot be read.
 export async function createViewer(element, { onLoaded, onFailed }) {
   const OV = await import('online-3d-viewer');
@@ -40,8 +40,7 @@ export async function createViewer(element, { onLoaded, onFailed }) {
     // `parts` is anything the File constructor takes, such as a list of chunks.
     show(parts, fileName, { keepCamera = false } = {}) {
       keptCamera = keepCamera ? embedded.GetViewer().GetCamera().Clone() : null;
-      const type = fileName.toLowerCase().endsWith('.ply') ? 'application/octet-stream' : 'model/stl';
-      embedded.LoadModelFromFileList([new File(parts, fileName, { type })]);
+      embedded.LoadModelFromFileList([new File(parts, fileName, { type: 'model/stl' })]);
     },
     // Renders the view as it is on screen, camera and colors included, with a
     // transparent background, and trims the empty space around the block.

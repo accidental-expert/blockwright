@@ -55,7 +55,6 @@ The catalog shows every block in your STL folder with its picture from the set P
 The viewer shows the block in 3D: drag to turn it, scroll to zoom, right-drag to move it.
 
 - **Versions**: an XL block also has a **Classic grid** version, converted to stand on the classic grid. Some sets have alternate versions, such as the Haunted Graveyard non-denominational blocks.
-- **Colorize** paints the block from its picture. When it is done, choose **Plain**, **Full color** or **Filaments**, and **Download painted 3MF** for Orca-based slicers. It takes 15 to 40 seconds.
 - **Picture**: when the set PDF has no picture of a block, **Add picture** uses an image file, **Use this view** uses the 3D view as you have turned it, and pasting an image works too. The picture is saved next to the STL file.
 - **Notes** and **My tags** are yours: print settings, paint schemes, "printed", "boss room". They are saved in a small text file next to the STL.
 - **Show in folder** opens the folder with the block's STL file.
