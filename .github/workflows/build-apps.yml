@@ -1,6 +1,9 @@
 # Builds the desktop app: the Linux AppImage and the Windows installer and
 # portable exe. Run it from the Actions tab ("Run workflow"), or push a tag
-# such as v0.2.0. The files are attached to the run as artifacts.
+# such as v0.2.0. The files are attached to the run as artifacts. A tag also makes
+# a draft release with the files; the desktop app offers it as an update once it is
+# published. The latest*.yml files tell the app which version is newest, so a release
+# needs them (see tools/updates.js).
 name: Build apps
 
 on:
@@ -19,11 +22,16 @@ jobs:
         include:
           - os: ubuntu-latest
             target: --linux AppImage
-            files: dist-app/*.AppImage
+            files: |
+              dist-app/*.AppImage
+              dist-app/latest-linux.yml
             name: Blockwright-linux
           - os: windows-latest
             target: --win nsis portable
-            files: dist-app/*.exe
+            files: |
+              dist-app/*.exe
+              dist-app/*.exe.blockmap
+              dist-app/latest.yml
             name: Blockwright-windows
     runs-on: ${{ matrix.os }}
     steps:
@@ -32,6 +40,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check that the tag is the version in package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm test
       - run: npx vite build
@@ -41,3 +53,22 @@ jobs:
           name: ${{ matrix.name }}
           path: ${{ matrix.files }}
           if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -f files/latest.yml && test -f files/latest-linux.yml
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "Blockwright ${GITHUB_REF_NAME#v}" --generate-notes

@@ -78,6 +78,24 @@ export function stopBuild() {
   return postJson('./api/build/stop', {});
 }
 
+const UPDATE_URL = './api/update';
+
+// The desktop app's self-update state (see tools/updates.js), or null when this copy does not update itself.
+export async function fetchUpdate() {
+  try {
+    const response = await fetch(UPDATE_URL, { cache: 'no-store' });
+    if (!response.ok || !/application\/json/.test(response.headers.get('content-type') ?? '')) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+// Sends { action: 'check' | 'download' | 'install' } or { auto }. Returns { ok: true, body: state } or { ok: false, message }.
+export function sendUpdate(request) {
+  return postJson(UPDATE_URL, request);
+}
+
 // Bytes as "61.2 GB" or "350 MB".
 export function formatBytes(bytes) {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;

@@ -15,6 +15,7 @@ How to use each part of Blockwright. To install it, see the [README](../README.m
 - [Merge blocks](#merge-blocks)
 - [Make a grid](#make-a-grid)
 - [Checking the catalog](#checking-the-catalog)
+- [Updates](#updates)
 - [Where your files go](#where-your-files-go)
 
 ## Setting up
@@ -189,6 +190,14 @@ After each library update, Blockwright checks the catalog and shows what it foun
 - **No picture** and **No category**.
 
 The **Review** page goes further: it shows each block's picture from the PDF next to a render of its STL, set by set. Mark each one **Looks right** or **Something's wrong** with a note, or **Mark the rest shown as right** once you have looked over a page. The filters show the blocks not marked yet, those the check flagged, and those you marked wrong.
+
+## Updates
+
+When the desktop app starts, it asks GitHub whether there is a new version, and shows a bar at the top when there is. Nothing is downloaded until you click **Update**. When the download is done, click **Restart now**, or keep working: the update goes in when you close the app.
+
+- The Windows portable app cannot replace itself, so its bar links to the download instead. So does an AppImage in a folder you cannot write to.
+- An AppImage with the version in its name gets the new version's name, so a menu entry or shortcut to the old name stops working. Rename the file to `Blockwright.AppImage` first, and the name stays the same.
+- To stop the check at startup, click **Settings** and untick **Look for a new version on GitHub when Blockwright starts**. **Check now** still works.
 
 ## Where your files go
 

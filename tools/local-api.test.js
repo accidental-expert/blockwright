@@ -316,3 +316,39 @@ describe('set download maps in the map list', () => {
     expect((await call({ url: `/layout?path=${encodeURIComponent('Set downloads/PS/../../../secret.json')}` })).status).toBe(404);
   });
 });
+
+describe('/api/update', () => {
+  const post = (body, headers = GOOD_HEADERS) => call({ method: 'POST', url: '/update', headers, body: JSON.stringify(body) });
+  let updates;
+  beforeEach(() => {
+    updates = { state: { status: 'available', version: '0.1.2', latest: '0.1.3' }, check: vi.fn(async () => {}), download: vi.fn(() => true), install: vi.fn(() => false) };
+    handler = createApiHandler({ configPath, runner, updates });
+  });
+
+  it('answers 404 in a copy that does not update itself', async () => {
+    handler = createApiHandler({ configPath, runner });
+    expect((await call({ url: '/update' })).status).toBe(404);
+  });
+
+  it('sends the state, and passes on what the page asks', async () => {
+    expect((await call({ url: '/update' })).body).toMatchObject({ latest: '0.1.3', auto: true });
+    expect((await post({ action: 'check' })).status).toBe(200);
+    expect(updates.check).toHaveBeenCalled();
+    expect((await post({ action: 'download' })).status).toBe(200);
+    expect((await post({ action: 'install' })).status).toBe(409);
+    expect((await post({ action: 'other' })).status).toBe(400);
+  });
+
+  it('refuses another site', async () => {
+    expect((await post({ action: 'download' }, { ...GOOD_HEADERS, origin: 'https://example.com' })).status).toBe(403);
+    expect(updates.download).not.toHaveBeenCalled();
+  });
+
+  it('turns the startup check off and on, and keeps the other settings', async () => {
+    writeFileSync(configPath, JSON.stringify({ stlFolder, port: 9000 }));
+    expect((await post({ auto: false })).body.auto).toBe(false);
+    expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ stlFolder, port: 9000, checkForUpdates: false });
+    expect((await post({ auto: true })).body.auto).toBe(true);
+    expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ stlFolder, port: 9000 });
+  });
+});

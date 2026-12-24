@@ -19,6 +19,7 @@ import { trashWithGio } from '../tools/custom-blocks.js';
 import { createLibraryRunner } from '../tools/library-runner.js';
 import { readStatus } from '../tools/local-api.js';
 import { startServer } from '../tools/serve.js';
+import { createUpdates, updateMode } from '../tools/updates.js';
 
 export const APP_PORT = 47615;
 
@@ -90,22 +91,40 @@ function createWindow(url) {
   window.loadURL(url);
 }
 
+// The self-update, or null in a copy that cannot update (run from source, or not
+// an AppImage). electron-updater is loaded only when it is used.
+async function setUpUpdates() {
+  const mode = updateMode({ packaged: app.isPackaged });
+  if (!mode) return null;
+  try {
+    const { default: electronUpdater } = await import('electron-updater');
+    return createUpdates({ autoUpdater: electronUpdater.autoUpdater, version: app.getVersion(), mode });
+  } catch (error) {
+    console.error(`Updates are off: ${error.message}`);
+    return null;
+  }
+}
+
 async function start() {
   const configPath = process.env.BLOCKWRIGHT_CONFIG || defaultConfigPath();
   runner = createLibraryRunner();
-  const { url } = await startServer({ host: '127.0.0.1', port: APP_PORT, fallbackPort: true, configPath, runner, reveal, trash });
+  const updates = await setUpUpdates();
+  const { url } = await startServer({ host: '127.0.0.1', port: APP_PORT, fallbackPort: true, configPath, runner, reveal, trash, updates });
   origin = new URL(url).origin;
   console.log(`Blockwright is running at ${url}`);
 
   // As `npm start` does: update the library in the background when it is set up.
   let status = { configured: false };
+  let checkForUpdates = true;
   try {
-    loadConfig(configPath);
+    ({ checkForUpdates } = loadConfig(configPath));
     status = readStatus(configPath, runner);
   } catch {
     // A broken settings file shows on the setup page.
   }
   if (status.configured) runner.start(status.settings);
+
+  if (checkForUpdates) updates?.check();
 
   createWindow(url);
 }

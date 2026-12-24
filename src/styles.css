@@ -1930,6 +1930,45 @@ svg {
   white-space: nowrap;
 }
 
+.update-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  padding: 0.6rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+  font-size: 0.9rem;
+}
+
+.update-bar p {
+  margin: 0;
+}
+
+.update-bar a {
+  color: var(--accent);
+}
+
+.update-bar progress {
+  width: 12rem;
+  accent-color: var(--accent);
+}
+
+.setup-updates {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.setup-updates h3,
+.setup-updates p {
+  margin: 0;
+}
+
 .setup .button:disabled,
 .setup input:disabled {
   opacity: 0.55;

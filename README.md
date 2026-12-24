@@ -72,6 +72,8 @@ Get the latest version from the [Releases page](https://github.com/accidental-ex
 
 The Windows files are not signed yet, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
 
+From version 0.1.3 on, the AppImage and the installed Windows app update themselves: see [Updates](docs/user-guide.md#updates).
+
 ## Getting started
 
 1. Start Blockwright.

@@ -90,11 +90,11 @@ function mounted(prefix, handler, request, response, next) {
 
 // Starts the server. `runner` is the library runner (library-runner.js);
 // `reveal(path)` replaces how files are shown in the file manager (see
-// local-api.js). Resolves { server, url, port } once it listens. With
+// local-api.js); `updates` is the desktop app's self-update (updates.js). Resolves { server, url, port } once it listens. With
 // `fallbackPort`, a port that is taken is replaced by any free port.
-export function startServer({ host = '127.0.0.1', port = 8080, allowedHosts = [], configPath, runner, reveal, trash, root = BUILD_DIR, fallbackPort = false }) {
+export function startServer({ host = '127.0.0.1', port = 8080, allowedHosts = [], configPath, runner, reveal, trash, updates, root = BUILD_DIR, fallbackPort = false }) {
   if (!existsSync(join(root, 'index.html'))) throw new Error(`The page is not built: ${join(root, 'index.html')} is missing. Run npm run build.`);
-  const api = createApiHandler({ ...(configPath ? { configPath } : {}), runner, ...(reveal ? { reveal } : {}), ...(trash ? { trash } : {}) });
+  const api = createApiHandler({ ...(configPath ? { configPath } : {}), runner, ...(reveal ? { reveal } : {}), ...(trash ? { trash } : {}), ...(updates ? { updates } : {}) });
   const library = createLibraryMiddleware({ configPath });
 
   const server = createServer((request, response) => {

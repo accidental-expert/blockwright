@@ -19,6 +19,7 @@
     "stored-data": "node tools/write-stored-data.js"
   },
   "dependencies": {
+    "electron-updater": "6.8.11",
     "jpeg-js": "0.4.4",
     "manifold-3d": "3.5.5"
   },
@@ -85,10 +86,18 @@
     },
     "portable": {
       "artifactName": "Blockwright-${version}-portable.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "accidental-expert",
+      "repo": "blockwright"
     }
   },
   "desktopName": "io.github.accidental_expert.Blockwright.desktop",
   "overrides": {
-    "fflate": "^0.8.4"
+    "fflate": "^0.8.4",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   }
 }

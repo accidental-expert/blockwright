@@ -7,7 +7,8 @@
   // status: what GET /api/status returned (see localApi.js).
   // onsaved(status): called with the new status after the server saved the settings.
   // onclose: shown as a "Back to the catalog" button when given.
-  let { status, onsaved, onclose = null } = $props();
+  // update: the desktop app's self-update state, or null (see tools/updates.js); onupdate(request) changes it.
+  let { status, onsaved, onclose = null, update = null, onupdate = null } = $props();
 
   // The form starts with the saved settings and is not reset when the status updates.
   let stlFolder = $state(untrack(() => status.settings.stlFolder));
@@ -163,6 +164,25 @@
       {#if build.log.length > 0}
         <pre class="setup-log">{build.log.slice(-12).join('\n')}</pre>
       {/if}
+    </div>
+  {/if}
+
+  {#if update}
+    <div class="setup-updates">
+      <h3>Updates</h3>
+      <p aria-live="polite">
+        You have Blockwright {update.version}.
+        {#if update.status === 'checking'}Checking…
+        {:else if update.status === 'current'}This is the newest version.
+        {:else if update.latest}Version {update.latest} is out.
+        {:else if update.status === 'failed'}<span class="error">The check failed: {update.error}</span>
+        {/if}
+      </p>
+      <label class="generator-check">
+        <input type="checkbox" name="checkForUpdates" checked={update.auto} onchange={(event) => onupdate({ auto: event.currentTarget.checked })} />
+        <span>Look for a new version on GitHub when Blockwright starts</span>
+      </label>
+      <button class="button ghost small" type="button" disabled={['checking', 'downloading', 'ready'].includes(update.status)} onclick={() => onupdate({ action: 'check' })}>Check now</button>
     </div>
   {/if}
 </section>

@@ -37,6 +37,9 @@
 //   GET  /api/collection  the owner's printed and painted counts (see collection.js): { blocks, file }
 //   POST /api/collection  { changes: [{ id, printed, painted } or { id, addPrinted, addPainted }], replace }
 //                       changes them; answers { blocks }
+//   GET  /api/update    the desktop app's self-update (see updates.js): its state and { auto }, whether
+//                       it checks at startup. 404 when this copy cannot update itself, as under `npm start`
+//   POST /api/update    { action: "check" | "download" | "install" } or { auto: true | false }; answers like GET
 //
 // The API exists only under `npm start`. A static copy of the page gets a 404
 // for /api/status and then loads the library directly. So does a device on the
@@ -51,7 +54,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { MAX_CUSTOM_STL_BYTES, deleteCustomBlock, saveCustomBlock, trashWithGio } from './custom-blocks.js';
-import { defaultConfigPath, loadConfig, pathExample, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
+import { defaultConfigPath, loadConfig, pathExample, saveCheckForUpdates, saveSettings, saveSlicerProfiles, validateSettings } from './config.js';
 import { folderSize, freeSpace, listFolders, makeFolder } from './folders.js';
 import { MAX_PICTURE_BYTES, setCustomPicture, sourcePathFor, stlPathFor } from './custom-pictures.js';
 import { MAX_NOTES_LENGTH, setBlockNotes } from './block-notes.js';
@@ -165,7 +168,7 @@ function printerList(chosen) {
 
 // `reveal(path)` shows a file in the file manager and resolves { ok, message };
 // the desktop app passes Electron's own (see electron/main.js).
-export function createApiHandler({ configPath = defaultConfigPath(), runner, reveal = revealFile, trash = trashWithGio }) {
+export function createApiHandler({ configPath = defaultConfigPath(), runner, reveal = revealFile, trash = trashWithGio, updates = null }) {
   let platesBusy = false; // one set of plates at a time: each reads hundreds of MB of STLs
   return async (request, response, next) => {
     if (!LOOPBACK.has(request.socket?.remoteAddress)) return send(response, 404, { message: 'The setup API answers only the computer that runs Blockwright.' });
@@ -174,6 +177,47 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
     if (path === '/status') {
       if (request.method !== 'GET') return send(response, 405, { message: 'Use GET.' });
       return send(response, 200, readStatus(configPath, runner));
+    }
+
+    if (path === '/update') {
+      if (!updates) return send(response, 404, { message: 'This copy of Blockwright does not update itself.' });
+      const answer = () => {
+        let auto = true;
+        try {
+          auto = loadConfig(configPath).checkForUpdates;
+        } catch {
+          // A broken settings file shows on the setup page.
+        }
+        return send(response, 200, { ...updates.state, auto });
+      };
+      if (request.method === 'GET') return answer();
+      if (request.method !== 'POST') return send(response, 405, { message: 'Use GET or POST.' });
+      const refusal = refusalFor(request);
+      if (refusal) return send(response, refusal[0], { message: refusal[1] });
+      let input;
+      try {
+        input = JSON.parse(await readBody(request));
+      } catch {
+        return send(response, 400, { message: 'The request was not valid JSON.' });
+      }
+      if (typeof input?.auto === 'boolean') {
+        try {
+          saveCheckForUpdates(input.auto, configPath);
+        } catch (error) {
+          return send(response, 500, { message: `The setting was not saved: ${error.message}` });
+        }
+        return answer();
+      }
+      if (input?.action === 'check') {
+        await updates.check();
+        return answer();
+      }
+      if (input?.action === 'download') return updates.download() ? answer() : send(response, 409, { message: 'There is no update to download.' });
+      if (input?.action === 'install') {
+        if (platesBusy) return send(response, 409, { message: 'Print plates are being made. Wait for them to finish, then restart.' });
+        return updates.install() ? answer() : send(response, 409, { message: 'The update is not downloaded yet.' });
+      }
+      return send(response, 400, { message: 'Say what to do: check, download or install.' });
     }
 
     if (path === '/settings') {

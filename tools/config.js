@@ -23,6 +23,7 @@
 //   allowedHosts   names other than localhost that the page may be opened by, such as
 //                  ["blocks.home.arpa"] (default: none); an IP address always works. Other
 //                  names are refused, so a web site cannot point its own name at this server.
+//   checkForUpdates  false stops the desktop app from asking GitHub for a new version when it starts (default: true)
 //   deployFolder   the site folder that `npm run deploy` copies the page to (optional)
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
@@ -59,7 +60,7 @@ export function moveLegacyConfig(path) {
   if (!existsSync(path) && existsSync(legacy)) renameSync(legacy, path);
 }
 
-const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {}, platesFolder: null, allowedHosts: [] };
+const DEFAULTS = { stlFolder: null, organize: false, libraryFolder: 'library', host: '127.0.0.1', port: 8080, deployFolder: null, slicerProfiles: {}, platesFolder: null, allowedHosts: [], checkForUpdates: true };
 
 // Returns the settings with defaults filled in and folders made absolute.
 // A missing file gives the defaults. A file that is not valid JSON, or has a
@@ -86,6 +87,9 @@ export function loadConfig(path = defaultConfigPath()) {
   }
   if (typeof config.organize !== 'boolean') {
     throw new Error(`In ${path}, "organize" must be true or false.`);
+  }
+  if (typeof config.checkForUpdates !== 'boolean') {
+    throw new Error(`In ${path}, "checkForUpdates" must be true or false.`);
   }
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
     throw new Error(`In ${path}, "port" must be a whole number from 1 to 65535.`);
@@ -190,6 +194,16 @@ export function saveSlicerProfiles(id, folder, path = defaultConfigPath()) {
   else delete profiles[id];
   const next = { ...current, slicerProfiles: profiles };
   if (!Object.keys(profiles).length) delete next.slicerProfiles;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(next, null, 2) + '\n');
+}
+
+// Turns the check for a new version at startup on or off, and keeps the other settings.
+// A settings file that is not valid JSON is left alone, and throws.
+export function saveCheckForUpdates(on, path = defaultConfigPath()) {
+  const next = existsSync(path) ? { ...JSON.parse(readFileSync(path, 'utf8')) } : {};
+  if (on) delete next.checkForUpdates;
+  else next.checkForUpdates = false;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(next, null, 2) + '\n');
 }

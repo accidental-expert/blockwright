@@ -12,11 +12,12 @@
   import ModelViewer from './components/ModelViewer.svelte';
   import SetupPanel from './components/SetupPanel.svelte';
   import BuildProgress from './components/BuildProgress.svelte';
+  import UpdateBar from './components/UpdateBar.svelte';
   import { createCart } from './lib/cart.svelte.js';
   import { createCollection } from './lib/collection.svelte.js';
   import { blockTotals, countsOf, haveValues, matchesHave } from './lib/collection.js';
   import { GENERATORS } from './lib/generators.js';
-  import { fetchStatus } from './lib/localApi.js';
+  import { fetchStatus, fetchUpdate, sendUpdate } from './lib/localApi.js';
   import {
     compareFootprints,
     displayedVersion,
@@ -43,6 +44,10 @@
   let loadError = $state('');
   // The local server's status under `npm start`, or null for a static copy of the page (see localApi.js).
   let local = $state(null);
+  // The desktop app's self-update, or null in a copy that does not update itself (see tools/updates.js).
+  let update = $state(null);
+  let updateMessage = $state('');
+  let updateLater = $state(false);
   let settingsOpen = $state(false);
   let filters = $state(emptyFilters());
   let viewingId = $state(null);
@@ -125,6 +130,7 @@
   onMount(() => {
     applyHash();
     window.addEventListener('hashchange', applyHash);
+    fetchUpdate().then((state) => (update = state));
     (async () => {
       local = await fetchStatus();
       if (!local || local.hasCatalog) await loadCatalog();
@@ -176,6 +182,26 @@
       clearTimeout(timer);
     };
   });
+
+  // Follows the check at startup and a download until they finish.
+  const updateBusy = $derived(update?.status === 'checking' || update?.status === 'downloading');
+  $effect(() => {
+    if (!updateBusy) return;
+    const timer = setInterval(async () => {
+      const next = await fetchUpdate();
+      if (next) update = next;
+    }, 1000);
+    return () => clearInterval(timer);
+  });
+
+  async function changeUpdate(request) {
+    updateMessage = '';
+    if (request.action === 'check') update = { ...update, status: 'checking' };
+    const result = await sendUpdate(request);
+    if (result.ok) update = result.body;
+    else updateMessage = result.message;
+    if (request.action === 'check') updateLater = false;
+  }
 
   // The local server makes a classic grid block the first time someone asks for
   // it. A HEAD request for each queued one starts that early, so the zip does
@@ -312,9 +338,14 @@
     </div>
   </header>
 
+  <!-- A check that failed shows only in the settings: being offline is not news. -->
+  {#if update?.latest && update.status !== 'checking' && !updateLater}
+    <UpdateBar {update} message={updateMessage} onaction={(action) => changeUpdate({ action })} onlater={() => (updateLater = true)} />
+  {/if}
+
   {#if showSetup}
     <main class="setup-page">
-      <SetupPanel status={local} onsaved={(status) => (local = status)} onclose={catalog && !building ? () => (settingsOpen = false) : null} />
+      <SetupPanel status={local} {update} onupdate={changeUpdate} onsaved={(status) => (local = status)} onclose={catalog && !building ? () => (settingsOpen = false) : null} />
     </main>
   {:else if loadError}
     <p class="notice error">{loadError}</p>
