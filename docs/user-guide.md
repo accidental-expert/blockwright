@@ -101,8 +101,8 @@ Keep the original outside your STL folder if you want a backup. Blockwright read
   | E | Erase blocks |
   | R | Turn the block, or all the selected blocks together (Shift+R turns them even over other blocks) |
   | Delete | Remove the selected blocks |
-  | Shift+click | Add a block to the selection, or take it out (in the grid or the 3D view) |
-  | Ctrl+drag | Select every block in a box, starting anywhere; Shift+drag does the same from empty space |
+  | Ctrl+click | Add a block to the selection, or take it out (in the grid or the 3D view) |
+  | Ctrl+drag | Select every block in a box, starting anywhere |
   | Ctrl+A | Select the whole level |
   | Ctrl+C / Ctrl+X / Ctrl+V | Copy / cut / paste the selected blocks |
   | F | Fit the map in both views |

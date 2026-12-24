@@ -1,7 +1,7 @@
 {
   "name": "blockwright",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "description": "Self-hosted catalog, map builder and print-plate maker for Dungeon Blocks STL files.",
   "license": "GPL-2.0-or-later",

@@ -629,6 +629,7 @@
       if (item) eraseItem(item);
       return;
     }
+    // Ctrl is the documented key; Shift works too, for people used to it from other programs.
     // Ctrl draws a selection box from anywhere, Shift from empty space. Either one adds
     // the clicked block to the selection, or takes it out; Shift+drag moves blocks over others.
     const boxing = event.ctrlKey || event.metaKey;
@@ -1024,7 +1025,7 @@
     <main class="le-main" class:split={show3d}>
       <div class="le-toolbar">
         <div class="segmented" role="group" aria-label="Tool">
-          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move blocks (V). Shift+click adds one, Ctrl+drag draws a box, Ctrl+A takes the whole level">Select <kbd>V</kbd></button>
+          <button type="button" class:active={tool === 'select'} onclick={() => (tool = 'select')} title="Select and move blocks (V). Ctrl+click adds one, Ctrl+drag draws a box, Ctrl+A takes the whole level">Select <kbd>V</kbd></button>
           <button type="button" class:active={tool === 'place'} disabled={!brush} onclick={() => (tool = 'place')} title="Place the chosen block (B)">Place <kbd>B</kbd></button>
           <button type="button" class:active={tool === 'erase'} onclick={() => (tool = 'erase')} title="Erase tiles (E)">Erase <kbd>E</kbd></button>
         </div>
