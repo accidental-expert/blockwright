@@ -950,7 +950,7 @@
           {#if selectedItem.version}<button class="button ghost small" type="button" onclick={placeMore} title="Place more of this block, turned the same way (C)">Place more <kbd>C</kbd></button>{/if}
           <button class="button ghost small" type="button" onclick={deleteSelected} title="Delete the block (Delete)">Delete <kbd>Del</kbd></button>
         {:else}
-          <p class="muted small">Click a block to select it, or point at one and press <kbd>C</kbd> to place more of it.</p>
+          <p class="muted small">Click a block in the grid or 3D view to select it, then press <kbd>C</kbd> to place more of it.</p>
         {/if}
       </div>
 

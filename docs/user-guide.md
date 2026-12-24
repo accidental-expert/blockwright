@@ -97,7 +97,7 @@ Keep the original outside your STL folder if you want a backup. Blockwright read
   |-----|----------------|
   | V | Select and move blocks (arrow keys move the selected block) |
   | B | Place the chosen block |
-  | C | Place more of the selected block, or of the one under the pointer, turned the same way |
+  | C | Place more of the block selected in the grid or the 3D view, or of the one under the pointer in the grid, turned the same way |
   | E | Erase blocks |
   | R | Turn the block (Shift+R turns the other way) |
   | Delete | Remove the selected block |
