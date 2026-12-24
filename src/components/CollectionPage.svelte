@@ -39,8 +39,17 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
 
-  // Asks whether the collection on the site is simple or advanced before exporting for it.
+  // With painted blocks, asks whether the collection on the site is advanced: only then does
+  // the site show them. Without any, the file is the same either way and is saved at once.
   let choosingExport = $state(false);
+  let siteAdvanced = $state(false);
+
+  function startExportForBuilder() {
+    pendingImport = null;
+    message = '';
+    if (totals.painted > 0) choosingExport = true;
+    else exportForBuilder(false);
+  }
 
   function exportForBuilder(advanced) {
     choosingExport = false;
@@ -110,7 +119,7 @@
     </span>
     <div class="le-bar-actions">
       <button class="button ghost" type="button" onclick={exportCsv} disabled={owned.byId.size === 0} title="Save the counts as a CSV file, for a spreadsheet or a backup">Export CSV</button>
-      <button class="button ghost" type="button" onclick={() => { choosingExport = true; pendingImport = null; message = ''; }} disabled={owned.byId.size === 0} title="Save the counts as a collection file that dungeonblocksbuilder.com can import">Export for builder site…</button>
+      <button class="button ghost" type="button" onclick={startExportForBuilder} disabled={owned.byId.size === 0} title="Save the counts as a collection file that dungeonblocksbuilder.com can import">Export for builder site…</button>
       <button class="button ghost" type="button" onclick={() => fileInput.click()} title="Read counts from a collection saved from dungeonblocksbuilder.com (JSON), or from a CSV file with a code (or id) column and printed and/or painted columns">Import…</button>
       <input class="visually-hidden" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv" bind:this={fileInput} onchange={readFile} />
       <button class="button ghost" type="button" onclick={onclose}>Close</button>
@@ -123,14 +132,16 @@
     {#if choosingExport}
       <section class="collection-import" aria-label="Export for the builder site">
         <h3>Export for dungeonblocksbuilder.com</h3>
-        <p>Which kind of collection do you have on the site? It is simple unless you turned on advanced.</p>
-        <ul class="small">
-          <li><strong>Simple</strong> has only a Printed column. Every print is counted there, painted or not.</li>
-          <li><strong>Advanced</strong> has Planned, Printed and Painted columns. The site counts a painted block only as painted, so its Printed is lower than here.</li>
-        </ul>
+        <label class="le-check"><input type="checkbox" bind:checked={siteAdvanced} /> My collection on the site is set to Advanced (keeps painted blocks separate)</label>
+        <p class="muted small">
+          {#if siteAdvanced}
+            The site counts a painted block only as painted, so its Printed number will be lower than here.
+          {:else}
+            Every print is saved as printed, painted or not, so the totals on the site match the ones here.
+          {/if}
+        </p>
         <div class="collection-import-actions">
-          <button class="button" type="button" onclick={() => exportForBuilder(false)}>Save for a simple collection</button>
-          <button class="button" type="button" onclick={() => exportForBuilder(true)}>Save for an advanced collection</button>
+          <button class="button" type="button" onclick={() => exportForBuilder(siteAdvanced)}>Save</button>
           <button class="link" type="button" onclick={() => (choosingExport = false)}>Cancel</button>
         </div>
         <p class="muted small">Importing the file replaces the whole collection on the site, planned counts included.</p>
