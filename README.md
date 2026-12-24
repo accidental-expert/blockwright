@@ -62,12 +62,12 @@ A check runs after each library update: it finds files that are copies of other 
 
 ## Download
 
-Get the latest version from the [Releases page](https://github.com/accidental-expert/blockwright/releases):
+Download the latest version (older ones are on the [Releases page](https://github.com/accidental-expert/blockwright/releases)):
 
 | System | File |
 |--------|------|
-| Linux | `Blockwright-<version>-x86_64.AppImage`: make it executable, then run it. |
-| Windows | `Blockwright-<version>-setup.exe` to install, or `Blockwright-<version>-portable.exe` to run without installing. |
+| Linux | [`Blockwright-x86_64.AppImage`](https://github.com/accidental-expert/blockwright/releases/latest/download/Blockwright-x86_64.AppImage): make it executable, then run it. |
+| Windows | [`Blockwright-setup.exe`](https://github.com/accidental-expert/blockwright/releases/latest/download/Blockwright-setup.exe) to install, or [`Blockwright-portable.exe`](https://github.com/accidental-expert/blockwright/releases/latest/download/Blockwright-portable.exe) to run without installing. |
 | macOS | No app yet: [run it from source](docs/developers.md#run-it-on-your-computer). |
 
 The Windows files are not signed yet, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.

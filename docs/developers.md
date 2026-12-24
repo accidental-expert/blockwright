@@ -74,13 +74,14 @@ It runs the same server as `npm start`, on 127.0.0.1 port 47615 (another free po
 Only one copy runs at a time; starting it again brings its window to the front.
 Closing the window stops the app and any library build, which continues at the next start.
 
-`npm run dist:linux` builds `dist-app/Blockwright-<version>-x86_64.AppImage`, one file that runs on most Linux desktops without Node.js.
+`npm run dist:linux` builds `dist-app/Blockwright-x86_64.AppImage`, one file that runs on most Linux desktops without Node.js.
 The packaged app keeps its settings and library in `~/.config/Blockwright`.
-`npm run dist:win` builds the Windows installer (`Blockwright-<version>-setup.exe`) and a portable `Blockwright-<version>-portable.exe` that runs without installing; build it on Windows.
+`npm run dist:win` builds the Windows installer (`Blockwright-setup.exe`) and a portable `Blockwright-portable.exe` that runs without installing; build it on Windows.
 The "Build apps" GitHub Actions workflow builds the AppImage and both Windows files: run it from the Actions tab and download the files from the run.
 
 To release a version, set it in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit, and push a tag such as `v0.2.0`. The workflow then makes a draft release with the files; write its notes and publish it.
-Installed apps offer a release as an update once it is published. They read `latest.yml` and `latest-linux.yml` from it, so keep those files in the release.
+Installed apps offer a release as an update once it is published. The file names have no version in them, so an AppImage keeps its name when it updates itself and links to `releases/latest/download/<file>` always work.
+They read `latest.yml` and `latest-linux.yml` from it, so keep those files in the release.
 The self-update is in `tools/updates.js` (electron-updater). It is off when the app runs from source, and `"checkForUpdates": false` in the settings file stops the check at startup.
 The Windows files are not signed yet, so Windows SmartScreen warns before the first start ("More info", then "Run anyway").
 The app's files are not packed into an asar archive, because the library build runs as a separate process and cuts pictures in worker threads, which both load their code from plain files.

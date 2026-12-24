@@ -196,7 +196,7 @@ The **Review** page goes further: it shows each block's picture from the PDF nex
 When the desktop app starts, it asks GitHub whether there is a new version, and shows a bar at the top when there is. Nothing is downloaded until you click **Update**. When the download is done, click **Restart now**, or keep working: the update goes in when you close the app.
 
 - The Windows portable app cannot replace itself, so its bar links to the download instead. So does an AppImage in a folder you cannot write to.
-- An AppImage with the version in its name gets the new version's name, so a menu entry or shortcut to the old name stops working. Rename the file to `Blockwright.AppImage` first, and the name stays the same.
+- An AppImage keeps its file name when it updates, so shortcuts to it keep working. (Only a name with a version number in it, such as `Blockwright-0.1.2-x86_64.AppImage`, changes.)
 - To stop the check at startup, click **Settings** and untick **Look for a new version on GitHub when Blockwright starts**. **Check now** still works.
 
 ## Where your files go

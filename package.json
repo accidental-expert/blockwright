@@ -44,7 +44,7 @@
   "build": {
     "appId": "io.github.accidental_expert.Blockwright",
     "productName": "Blockwright",
-    "artifactName": "Blockwright-${version}-${arch}.${ext}",
+    "artifactName": "Blockwright-${arch}.${ext}",
     "directories": {
       "output": "dist-app",
       "buildResources": "build-resources"
@@ -82,10 +82,10 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Blockwright-${version}-setup.${ext}"
+      "artifactName": "Blockwright-setup.${ext}"
     },
     "portable": {
-      "artifactName": "Blockwright-${version}-portable.${ext}"
+      "artifactName": "Blockwright-portable.${ext}"
     },
     "publish": {
       "provider": "github",
