@@ -352,6 +352,13 @@
     refreshFiles();
   }
 
+  // Saves the map as a file in the builder's format. Codes such as "CUSTOM:tower" exist only here.
+  function exportMap() {
+    download();
+    const own = placed.filter((item) => item.tile.element.includes(':')).length;
+    if (own) say(`Exported. ${own} ${own === 1 ? 'block has' : 'blocks have'} no code on dungeonblocksbuilder.com (such as custom blocks), so ${own === 1 ? 'it' : 'they'} will not show there.`);
+  }
+
   function download() {
     const blob = new Blob([`${JSON.stringify(writeLayout(layout), null, 2)}\n`], { type: 'application/json' });
     const link = document.createElement('a');
@@ -403,6 +410,14 @@
   });
   // Blocks already in the layout, most used first, for quick picking.
   const usedVersions = $derived(list.map((entry) => entry.version));
+
+  // Takes the selected block, or else the one under the pointer, as the block to place, turned the same way.
+  function placeMore() {
+    const item = selectedItem ?? (hover ? tileAt(placed, level, hover.x, hover.y) : null);
+    if (!item?.version) return;
+    pick(item.version);
+    brushTurn = item.tile.orientation;
+  }
 
   function pick(version) {
     brush = version;
@@ -684,6 +699,7 @@
       else highlightChoice = null;
     } else if (key === 'v') tool = 'select';
     else if (key === 'b' && brush) tool = 'place';
+    else if (key === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey) placeMore();
     else if (key === 'e') tool = 'erase';
     else if (key === 'pageup') goLevel(levels.find((entry) => entry.index > level)?.index ?? level);
     else if (key === 'pagedown') goLevel([...levels].reverse().find((entry) => entry.index < level)?.index ?? level);
@@ -753,10 +769,10 @@
       {#if hasServer}
         <button class="button ghost" type="button" onclick={() => { filesOpen = !filesOpen; if (filesOpen) refreshFiles(); }} aria-expanded={filesOpen}>Open…</button>
       {/if}
-      <button class="button ghost" type="button" onclick={() => importInput.click()}>Import file</button>
+      <button class="button ghost" type="button" onclick={() => importInput.click()} title="Open a map file from anywhere, such as a design saved from dungeonblocksbuilder.com">Import from builder site…</button>
       <input bind:this={importInput} type="file" accept=".json,application/json" hidden onchange={(event) => { importFile(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
       <button class="button ghost" type="button" onclick={newLayout}>New</button>
-      <button class="button ghost" type="button" onclick={download} title="Download in the builder's format">Download</button>
+      <button class="button ghost" type="button" onclick={exportMap} title="Save the map as a file that dungeonblocksbuilder.com can open">Export for builder site</button>
       {#if hasServer}
         <button class="button" type="button" onclick={save} disabled={saving} title="Save to Maps/Your-Maps/ in the STL folder (Ctrl+S)">{saving ? 'Saving…' : 'Save'}</button>
       {/if}
@@ -774,7 +790,7 @@
       {#if files === null}
         <p class="muted small">The layout files could not be listed.</p>
       {:else if files.length === 0}
-        <p class="muted small">No maps yet. Put official maps in Maps/Official and maps other people shared in Maps/Community (Show Maps folder opens it); your saves go to Maps/Your-Maps. Import file opens a map from anywhere.</p>
+        <p class="muted small">No maps yet. Put official maps in Maps/Official and maps other people shared in Maps/Community (Show Maps folder opens it); your saves go to Maps/Your-Maps. Import from builder site opens a map file from anywhere.</p>
       {:else if shownFiles.length === 0}
         <p class="muted small">No maps match.</p>
       {:else}
@@ -921,6 +937,23 @@
         {#if blocks.pending}<span class="muted small">Loading {blocks.pending} blocks…</span>{/if}
       </div>
 
+      <!-- Always there, so the views do not move when a block is selected. -->
+      <div class="le-selected" role="group" aria-label="Selected block">
+        {#if selectedItem}
+          {#if selectedItem.version?.picture}<img src={libraryUrl(selectedItem.version.picture)} alt="" />{/if}
+          {#if selectedItem.version}
+            <p class="le-selected-name"><strong>{modelCode(selectedItem.version) || setNames.get(selectedItem.version.set)}</strong> {selectedItem.version.name}{#if selectedItem.tile.element !== modelCode(selectedItem.version)}{' '}<span class="muted small">(builder {selectedItem.tile.element})</span>{/if}</p>
+          {:else}
+            <p class="le-selected-name error">{selectedItem.tile.element} is not in the catalog.</p>
+          {/if}
+          <p class="le-selected-place muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · {nameOf(selectedItem.level)}</p>
+          {#if selectedItem.version}<button class="button ghost small" type="button" onclick={placeMore} title="Place more of this block, turned the same way (C)">Place more <kbd>C</kbd></button>{/if}
+          <button class="button ghost small" type="button" onclick={deleteSelected} title="Delete the block (Delete)">Delete <kbd>Del</kbd></button>
+        {:else}
+          <p class="muted small">Click a block to select it, or point at one and press <kbd>C</kbd> to place more of it.</p>
+        {/if}
+      </div>
+
       <div class="le-views" class:dragging={splitDragging} bind:this={viewsBox} style:grid-template-columns={show3d ? `minmax(0, ${split}fr) auto minmax(0, ${1 - split}fr)` : null}>
         <div class="le-canvas" bind:this={canvasBox}>
           <canvas
@@ -960,25 +993,6 @@
     </main>
 
     <aside class="le-palette">
-      {#if selectedItem}
-        <section class="le-selected">
-          <h3>Selected</h3>
-          {#if selectedItem.version}
-            {#if selectedItem.version.picture}<img src={libraryUrl(selectedItem.version.picture)} alt="" />{/if}
-            <p><strong>{modelCode(selectedItem.version) || setNames.get(selectedItem.version.set)}</strong> {selectedItem.version.name}</p>
-            {#if selectedItem.tile.element !== modelCode(selectedItem.version)}<p class="muted small">Builder code {selectedItem.tile.element}</p>{/if}
-          {:else}
-            <p class="error">{selectedItem.tile.element} is not in the catalog.</p>
-          {/if}
-          <p class="muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · {nameOf(selectedItem.level)} (level {selectedItem.level})</p>
-          <div class="le-selected-actions">
-            <button class="button ghost small" type="button" onclick={(event) => turn(event.shiftKey)}>Turn</button>
-            <button class="button ghost small" type="button" onclick={deleteSelected}>Delete</button>
-            {#if selectedItem.version}<button class="button ghost small" type="button" onclick={() => pick(selectedItem.version)}>Place more</button>{/if}
-          </div>
-        </section>
-      {/if}
-
       <section>
         <h3>Blocks</h3>
         {#if brush}
