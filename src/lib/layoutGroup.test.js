@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codeIndex, placeTiles } from './layout.js';
-import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup, turnGroupAround } from './layoutGroup.js';
+import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, swapGroup, turnGroup, turnGroupAround } from './layoutGroup.js';
 
 const catalog = {
   models: [
@@ -71,6 +71,22 @@ describe('a group of blocks', () => {
     const pasted = addGroup(layout, 0, groupAt(copy, { x: 13, y: 10 }));
     expect(cells(at(pasted, 0)).slice(1)).toEqual([[10, 10, 3, 1, 0], [10, 11, 1, 1, 1], [16, 10, 1, 1, 0], [13, 11, 1, 1, 0]]);
     expect(pasted.levels[0].tiles.at(-1).element).toBe('ZZ-009');
+  });
+
+  it('swaps blocks in place, turned the same way, but not over a neighbour', () => {
+    const [long, wall] = [index.get('UD-002'), index.get('UD-001')];
+    // The turned wall at 0,1 becomes long downwards; the one at 6,0 to the right; the unknown block at 3,1 too.
+    const all = swapGroup(place(layout), 1, at(layout).slice(1), long, 'UD-002');
+    expect(cells(all.items)).toEqual([[0, 1, 1, 3, 1], [6, 0, 3, 1, 0], [3, 1, 3, 1, 0]]);
+    expect(all.skipped).toEqual([]);
+    expect(cells(at(replaceGroup(layout, 1, all.items))).slice(1)).toEqual(cells(all.items));
+    // Two walls side by side: the first cannot grow over the second, the second can grow.
+    const row = { title: 'R', levels: [{ index: 1, tiles: [tile('UD-001', 0, 0), tile('UD-001', 1, 0)] }] };
+    const grown = swapGroup(place(row), 1, at(row), long, 'UD-002');
+    expect([cells(grown.skipped), cells(grown.items)]).toEqual([[[0, 0, 1, 1, 0]], [[1, 0, 3, 1, 0]]]);
+    // Blocks that overlap in the design already can still be swapped.
+    const over = { title: 'O', levels: [{ index: 1, tiles: [tile('UD-002', 0, 0), tile('UD-001', 1, 0)] }] };
+    expect(swapGroup(place(over), 1, at(over), wall, 'UD-001').skipped).toEqual([]);
   });
 
   it('is removed in one go', () => {

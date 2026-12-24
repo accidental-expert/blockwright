@@ -5,7 +5,7 @@
 // { tile, version, x, y, width, height } and, once on a level, { level, position }.
 // Nothing here changes the layout or the items it is given.
 
-import { tileOrigin, withLevel } from './layout.js';
+import { tileOrigin, tileSize, withLevel } from './layout.js';
 
 const touches = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
@@ -66,6 +66,26 @@ export function replaceGroup(layout, level, items) {
 export function removeGroup(layout, level, items) {
   const gone = new Set(items.map((item) => item.position));
   return withLevel(layout, level, (tiles) => tiles.filter((_, position) => !gone.has(position)));
+}
+
+// The group with every block swapped for `version` (its layout code is `element`), at the
+// same top-left cell and turned the same way: { items, skipped }. A block is skipped when
+// the new one would cover a neighbour that the old one did not. `items` are the swapped ones.
+export function swapGroup(placed, level, items, version, element) {
+  const now = new Map(placed.filter((item) => item.level === level).map((item) => [item.position, item]));
+  const swapped = [];
+  const skipped = [];
+  for (const item of items) {
+    const [width, height] = tileSize(version, item.tile.orientation);
+    const next = { ...item, version, tile: { ...item.tile, element }, width, height };
+    const covers = [...now.values()].some((other) => other.position !== item.position && touches(next, other) && !touches(item, other));
+    if (covers) skipped.push(item);
+    else {
+      swapped.push(next);
+      now.set(item.position, next); // the next blocks must fit beside the new one
+    }
+  }
+  return { items: swapped, skipped };
 }
 
 // A copy to paste: the group without its level, its box starting at cell (0, 0).

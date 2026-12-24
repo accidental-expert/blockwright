@@ -110,6 +110,7 @@ Keep the original outside your STL folder if you want a backup. Blockwright read
   | Ctrl+S | Save |
 
 - **Several blocks at once**: select them, then drag one to move them all, or turn, copy or delete them together; each is one step to undo. A selection is always on one level. After **Ctrl+V** the copied blocks follow the pointer: go to the level you want, turn them with R, and click to place them. They can also go into another map: copy, open the other map, then paste. A spot that is taken shows red; hold Shift to place over it.
+- **Swapping blocks**: select one or more blocks, click **Replace…** above the map, then pick the new block in the panel on the right. It goes in the same place, turned the same way. To change every block of one kind on a level, click one, then **Select all**, then **Replace…**. A block is left alone when the new one is larger and would cover a neighbour.
 - **Levels**: **Add level** builds upward. **Show levels below** draws the levels under the one you are editing, faded, and each level can be hidden in both views.
 - **The 3D view**: drag to orbit, right-drag to pan, scroll to zoom. Clicking a block there selects it.
 - **Resizing the views**: drag the line between the 2D grid and the 3D view to give either one more room (or focus it and use the arrow keys). Double-click it for half and half. Blockwright remembers the split.

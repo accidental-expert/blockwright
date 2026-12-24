@@ -2454,6 +2454,12 @@ svg {
   font-size: 0.85rem;
 }
 
+.le-replacing {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+
 .le-selected {
   display: flex;
   flex: none;

@@ -40,7 +40,7 @@
     tileSize,
     writeLayout
   } from '../lib/layout.js';
-  import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup, turnGroupAround } from '../lib/layoutGroup.js';
+  import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, swapGroup, turnGroup, turnGroupAround } from '../lib/layoutGroup.js';
   import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
   import PlatesDialog from './PlatesDialog.svelte';
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
@@ -482,7 +482,31 @@
 
   const blockCount = (count) => `${count.toLocaleString()} ${count === 1 ? 'block' : 'blocks'}`;
 
+  // ---- Swapping blocks for another ----
+
+  // While this is on, the next block picked in a panel replaces the selected ones.
+  let replacing = $state(false);
+  $effect(() => {
+    if (!selection.length || tool !== 'select') replacing = false;
+  });
+
+  function replaceSelected(version) {
+    replacing = false;
+    const old = selectedItems.filter((item) => item.version?.id !== version.id);
+    const name = `${labelOf(version).code || modelCode(version)} ${version.name}`.trim();
+    if (!old.length) return say(`${selectedItem ? 'This is' : 'These are'} already ${name}.`);
+    const { items, skipped } = swapGroup(placed, selection[0].level, old, version, layoutCodeFor(version, index));
+    if (items.length) change(replaceGroup(layout, selection[0].level, items));
+    const left = skipped.length ? `${blockCount(skipped.length)} ${skipped.length === 1 ? 'was' : 'were'} left alone, because the new one is larger and would cover a neighbour.` : '';
+    say(items.length ? `Replaced ${blockCount(items.length)} with ${name}. ${left}`.trim() : left, !items.length);
+  }
+
+  // Every tile of the selected tile's level with the same block.
+  const alike = (item) => placed.filter((other) => other.level === item.level && (item.version ? other.version?.id === item.version.id : other.tile.element === item.tile.element));
+  const alikeCount = $derived(selectedItem ? alike(selectedItem).length : 0);
+
   function pick(version) {
+    if (replacing) return replaceSelected(version);
     brush = version;
     tool = 'place';
     selection = [];
@@ -833,7 +857,8 @@
     else if (key === 'delete' || key === 'backspace') deleteSelected();
     else if (key === 'escape') {
       // Escape never closes the map builder: that is easy to do by accident.
-      if (tool !== 'select') tool = 'select';
+      if (replacing) replacing = false;
+      else if (tool !== 'select') tool = 'select';
       else if (selection.length) selection = [];
       else highlightChoice = null;
     } else if (key === 'v') tool = 'select';
@@ -1084,9 +1109,14 @@
           <p class="le-selected-name"><strong>Pasting {blockCount(pasting.length)}</strong></p>
           <p class="le-selected-place muted small">Click the grid to place on {nameOf(level)} · <kbd>R</kbd> turns · Page Up and Page Down change level</p>
           <button class="button ghost small" type="button" onclick={() => (tool = 'select')} title="Stop pasting (Esc)">Cancel <kbd>Esc</kbd></button>
+        {:else if replacing}
+          <p class="le-selected-name"><strong>Replacing {blockCount(selectedItems.length)}</strong></p>
+          <p class="le-selected-place muted small">Pick the new block in the panel on the right. It keeps the place and the turn of the old one.</p>
+          <button class="button ghost small" type="button" onclick={() => (replacing = false)} title="Keep the blocks (Esc)">Cancel <kbd>Esc</kbd></button>
         {:else if selectedItems.length > 1}
           <p class="le-selected-name"><strong>{blockCount(selectedItems.length)} selected</strong></p>
           <p class="le-selected-place muted small">{nameOf(selection[0].level)} · drag or use the arrow keys to move them, <kbd>R</kbd> to turn them together</p>
+          <button class="button ghost small" type="button" onclick={() => (replacing = true)} title="Swap the blocks for another, in the same place">Replace…</button>
           <button class="button ghost small" type="button" onclick={copySelected} title="Copy the blocks, to paste on any level or in another map (Ctrl+C)">Copy <kbd>Ctrl C</kbd></button>
           <button class="button ghost small" type="button" onclick={deleteSelected} title="Delete the blocks (Delete)">Delete <kbd>Del</kbd></button>
         {:else if selectedItem}
@@ -1097,6 +1127,8 @@
             <p class="le-selected-name error">{selectedItem.tile.element} is not in the catalog.</p>
           {/if}
           <p class="le-selected-place muted small">Cell {selectedItem.x}, {selectedItem.y} · turned {selectedItem.tile.orientation * 90}° · {nameOf(selectedItem.level)}</p>
+          {#if alikeCount > 1}<button class="button ghost small" type="button" onclick={() => (selection = alike(selectedItem).map(place))} title="Select every one of this block on this level">Select all {alikeCount.toLocaleString()}</button>{/if}
+          <button class="button ghost small" type="button" onclick={() => (replacing = true)} title="Swap the block for another, in the same place">Replace…</button>
           {#if selectedItem.version}<button class="button ghost small" type="button" onclick={placeMore} title="Place more of this block, turned the same way (C)">Place more <kbd>C</kbd></button>{/if}
           <button class="button ghost small" type="button" onclick={deleteSelected} title="Delete the block (Delete)">Delete <kbd>Del</kbd></button>
         {:else}
@@ -1146,7 +1178,9 @@
     <aside class="le-palette">
       <section>
         <h3>Blocks</h3>
-        {#if brush}
+        {#if replacing}
+          <p class="le-brush le-replacing"><strong>Pick the new block</strong> for the {blockCount(selectedItems.length)} you selected.</p>
+        {:else if brush}
           <p class="le-brush">Placing <strong>{labelOf(brush).code || modelCode(brush) || brush.name}</strong> {brush.name} · {brushTurn * 90}°</p>
         {/if}
         <div class="segmented le-palette-tabs" role="tablist">
