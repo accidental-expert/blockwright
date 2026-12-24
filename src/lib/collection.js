@@ -7,6 +7,7 @@
 // shared), and saving that block moves the entry to the new id.
 
 import { modelCode, versionsOf } from './catalog.js';
+import { layoutCodeFor } from './layout.js';
 
 export const NO_COUNTS = Object.freeze({ printed: 0, painted: 0 });
 
@@ -233,4 +234,78 @@ export function importCsv(text, versionsById, builderIndex = null) {
   }
   const changes = [...merged.values()].map((entry) => ({ ...entry, printed: Math.max(entry.printed, entry.painted) }));
   return { changes, unmatched, problem: null };
+}
+
+// ---- The collection file of dungeonblocksbuilder.com ----
+//
+//   { title, advanced, entries: [{ code, planned, printed, painted }] }
+//
+// There, a block is in one place at a time: painting one moves it from printed
+// to painted. Here painted blocks are counted in printed too, so printed here is
+// printed + painted there. Without `advanced` the site shows and counts only
+// `printed`, whatever painted says. Blockwright keeps no planned counts.
+// `index` is codeIndex(catalog): the site's codes, which differ from the file
+// codes for a few blocks (see BUILDER_CODES in layout.js).
+
+const wholeCount = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Math.round(Number(value))) : 0);
+
+// Returns { changes, unmatched, problem, planned } like importCsv; planned is how many planned blocks were left out.
+export function importBuilderCollection(data, index) {
+  const failed = (problem) => ({ changes: [], unmatched: [], problem, planned: 0 });
+  if (Array.isArray(data?.levels)) return failed('This is a map, not a collection. Open it in the map builder with Import from builder site.');
+  if (!Array.isArray(data?.entries)) return failed('This is not a collection from dungeonblocksbuilder.com.');
+  if (!data.entries.length) return failed('The collection in this file is empty.');
+  const merged = new Map();
+  const unmatched = [];
+  let planned = 0;
+  for (const entry of data.entries) {
+    const code = String(entry?.code ?? '').trim();
+    const painted = data.advanced === false ? 0 : wholeCount(entry?.painted);
+    const printed = wholeCount(entry?.printed) + painted;
+    planned += data.advanced === false ? 0 : wholeCount(entry?.planned);
+    if (!printed) continue;
+    const version = index.get(code) ?? index.get(code.toUpperCase());
+    if (!version) {
+      unmatched.push(`${code || '(no code)'}: ${printed} printed, ${painted} painted`);
+      continue;
+    }
+    const sum = merged.get(version.id) ?? { id: version.id, printed: 0, painted: 0 };
+    sum.printed += printed;
+    sum.painted += painted;
+    merged.set(version.id, sum);
+  }
+  const changes = [...merged.values()];
+  return { changes, unmatched, problem: changes.length || unmatched.length ? null : 'Nothing in this collection is printed yet.', planned };
+}
+
+// The collection as the site's file: { data, left }, where left is how many kinds of block have no code there.
+export function builderCollection(byId, versionsById, index) {
+  const entries = new Map();
+  let left = 0;
+  for (const [id, { printed, painted }] of byId) {
+    const version = versionsById.get(id);
+    if (!version || !printed) continue;
+    const code = layoutCodeFor(version, index);
+    if (code.includes(':')) {
+      left++;
+      continue;
+    }
+    const entry = entries.get(code) ?? { code, planned: 0, printed: 0, painted: 0 };
+    entry.printed += printed - Math.min(painted, printed);
+    entry.painted += Math.min(painted, printed);
+    entries.set(code, entry);
+  }
+  return { data: { title: 'My Collection', advanced: true, entries: [...entries.values()].sort((a, b) => a.code.localeCompare(b.code)) }, left };
+}
+
+// Reads a chosen file: the site's JSON, or a CSV.
+export function importCollectionFile(text, versionsById, index) {
+  if (!/^\uFEFF?\s*[{[]/.test(text)) return importCsv(text, versionsById, index);
+  let data;
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return { changes: [], unmatched: [], problem: 'The file is not valid JSON.' };
+  }
+  return importBuilderCollection(data, index);
 }

@@ -1,9 +1,9 @@
 <script>
   // The collection page: how far along each set is (blocks printed and
-  // painted), CSV export and import, and stored entries that no longer match a
+  // painted), export and import (CSV and dungeonblocksbuilder.com's file), and stored entries that no longer match a
   // block. The counts themselves are changed in the block viewer, the map
   // builder and after making print plates (see lib/collection.js).
-  import { collectionCsv, importCsv, setProgress } from '../lib/collection.js';
+  import { builderCollection, collectionCsv, importCollectionFile, setProgress } from '../lib/collection.js';
   import { codeIndex } from '../lib/layout.js';
 
   // `collection` is the store (lib/collection.svelte.js); `owned` its resolved { byId, orphans }.
@@ -31,13 +31,24 @@
     messageIsError = isError;
   }
 
-  function exportCsv() {
-    const text = collectionCsv(owned.byId, versionsById, setNames);
+  function saveFile(text, type, extension) {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-    link.download = `Blockwright collection ${new Date().toISOString().slice(0, 10)}.csv`;
+    link.href = URL.createObjectURL(new Blob([text], { type }));
+    link.download = `Blockwright collection ${new Date().toISOString().slice(0, 10)}.${extension}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }
+
+  function exportForBuilder() {
+    const { data, left } = builderCollection(owned.byId, versionsById, codeIndex(catalog));
+    saveFile(`${JSON.stringify(data, null, 2)}\n`, 'application/json', 'json');
+    say(
+      `Saved ${data.entries.length.toLocaleString()} blocks for dungeonblocksbuilder.com.${left ? ` ${left.toLocaleString()} without a code there, such as custom blocks, were left out.` : ''} Importing it there replaces the collection on the site, planned counts included. Turn on the site's advanced collection to see the painted blocks.`
+    );
+  }
+
+  function exportCsv() {
+    saveFile(collectionCsv(owned.byId, versionsById, setNames), 'text/csv', 'csv');
     say(`Saved ${owned.byId.size.toLocaleString()} blocks to a CSV file.`);
   }
 
@@ -50,10 +61,10 @@
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (!file) return;
-    if (file.size > 3 * 1024 * 1024) return say('That file is too big for a collection CSV (over 3 MB).', true);
-    const result = importCsv(await file.text(), versionsById, codeIndex(catalog));
+    if (file.size > 3 * 1024 * 1024) return say('That file is too big for a collection (over 3 MB).', true);
+    const result = importCollectionFile(await file.text(), versionsById, codeIndex(catalog));
     if (result.problem) return say(`${file.name}: ${result.problem}`, true);
-    if (!result.changes.length) return say(`${file.name}: no row matched a block in the catalog.`, true);
+    if (!result.changes.length) return say(`${file.name}: nothing in it matched a block in the catalog.`, true);
     message = '';
     pendingImport = { fileName: file.name, ...result };
   }
@@ -93,8 +104,9 @@
     </span>
     <div class="le-bar-actions">
       <button class="button ghost" type="button" onclick={exportCsv} disabled={owned.byId.size === 0} title="Save the counts as a CSV file, for a spreadsheet or a backup">Export CSV</button>
-      <button class="button ghost" type="button" onclick={() => fileInput.click()} title="Read counts from a CSV file with a code (or id) column and printed and/or painted columns">Import CSV…</button>
-      <input class="visually-hidden" type="file" accept=".csv,.tsv,.txt,text/csv" bind:this={fileInput} onchange={readFile} />
+      <button class="button ghost" type="button" onclick={exportForBuilder} disabled={owned.byId.size === 0} title="Save the counts as a collection file that dungeonblocksbuilder.com can import">Export for builder site</button>
+      <button class="button ghost" type="button" onclick={() => fileInput.click()} title="Read counts from a collection saved from dungeonblocksbuilder.com (JSON), or from a CSV file with a code (or id) column and printed and/or painted columns">Import…</button>
+      <input class="visually-hidden" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv" bind:this={fileInput} onchange={readFile} />
       <button class="button ghost" type="button" onclick={onclose}>Close</button>
     </div>
   </header>
@@ -110,6 +122,7 @@
           ({pendingImport.changes.reduce((sum, change) => sum + change.printed, 0).toLocaleString()} printed,
           {pendingImport.changes.reduce((sum, change) => sum + change.painted, 0).toLocaleString()} painted).
         </p>
+        {#if pendingImport.planned}<p class="muted small">{pendingImport.planned.toLocaleString()} planned blocks are left out: Blockwright counts only what is printed.</p>{/if}
         {#if pendingImport.unmatched.length}
           <details>
             <summary class="error small">{pendingImport.unmatched.length.toLocaleString()} rows matched no block and will be left out</summary>

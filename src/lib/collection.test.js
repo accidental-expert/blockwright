@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { indexVersions } from './catalog.js';
-import { blockTotals, collectionCsv, countChanges, haveValues, importCsv, listNeeds, matchesHave, ownStatus, parseCsv, resolveCollection, setProgress } from './collection.js';
+import { codeIndex } from './layout.js';
+import { blockTotals, builderCollection, collectionCsv, countChanges, haveValues, importBuilderCollection, importCollectionFile, importCsv, listNeeds, matchesHave, ownStatus, parseCsv, resolveCollection, setProgress } from './collection.js';
 
 const models = [
   { id: 'ud-001-wall', set: 'UD', number: '001', name: 'Wall', alternates: [] },
@@ -151,5 +152,51 @@ describe('CSV', () => {
       ['a', 'b\nc', 'd"e'],
       ['1', '2', '3']
     ]);
+  });
+});
+
+describe('the dungeonblocksbuilder.com collection file', () => {
+  // The site's UD-094 is the file UD-102; the file UD-094 is a level grid the site calls UD-933.
+  const catalog = {
+    models: [
+      { id: 'wall', set: 'UD', number: '001', name: 'Wall', alternates: [] },
+      { id: 'grid', set: 'UD', number: '094', name: 'Level Grid 3X3', alternates: [] },
+      { id: 'stair', set: 'UD', number: '102', name: 'Stair Without Bones', alternates: [] },
+      { id: 'tower', set: 'CUSTOM', number: null, name: 'Tower', alternates: [] }
+    ]
+  };
+  const index = codeIndex(catalog);
+  const byId = indexVersions(catalog.models);
+  const entry = (code, planned, printed, painted) => ({ code, planned, printed, painted });
+
+  it('counts painted blocks as printed too, and reads the codes as the site means them', () => {
+    const result = importBuilderCollection({ advanced: true, entries: [entry('UD-001', 4, 5, 3), entry('UD-094', 0, 1, 0), entry('UD-933', 0, 0, 2), entry('ZZ-001', 0, 1, 1), entry('UD-102', 2, 0, 0)] }, index);
+    expect(result).toEqual({
+      changes: [{ id: 'wall', printed: 8, painted: 3 }, { id: 'stair', printed: 1, painted: 0 }, { id: 'grid', printed: 2, painted: 2 }],
+      unmatched: ['ZZ-001: 2 printed, 1 painted'],
+      planned: 6,
+      problem: null
+    });
+  });
+
+  it('counts only printed in a simple collection, as the site does', () => {
+    expect(importBuilderCollection({ advanced: false, entries: [entry('UD-001', 9, 5, 3)] }, index)).toMatchObject({ changes: [{ id: 'wall', printed: 5, painted: 0 }], planned: 0 });
+  });
+
+  it('gives the same counts after a trip to the site and back, without custom blocks', () => {
+    const counts = new Map([['wall', { printed: 8, painted: 3 }], ['grid', { printed: 2, painted: 2 }], ['stair', { printed: 1, painted: 0 }], ['tower', { printed: 1, painted: 0 }]]);
+    const { data, left } = builderCollection(counts, byId, index);
+    expect(data.entries).toEqual([entry('UD-001', 0, 5, 3), entry('UD-094', 0, 1, 0), entry('UD-933', 0, 0, 2)]);
+    expect(left).toBe(1);
+    const back = importCollectionFile(JSON.stringify(data), byId, index);
+    expect(new Map(back.changes.map(({ id, ...rest }) => [id, rest]))).toEqual(new Map([...counts].filter(([id]) => id !== 'tower')));
+  });
+
+  it('says what is wrong with other files, and still reads CSV', () => {
+    expect(importCollectionFile('{"entries":[]}', byId, index).problem).toMatch(/empty/);
+    expect(importCollectionFile('{"levels":[]}', byId, index).problem).toMatch(/map/);
+    expect(importCollectionFile('{"blocks":{}}', byId, index).problem).toMatch(/not a collection/);
+    expect(importCollectionFile('{oops', byId, index).problem).toMatch(/JSON/);
+    expect(importCollectionFile('code,printed\nUD-001,2\n', byId, index).changes).toEqual([{ id: 'wall', printed: 2, painted: 0 }]);
   });
 });

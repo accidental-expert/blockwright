@@ -132,7 +132,13 @@ Blockwright counts how many of each block you have printed, and how many of thos
 - **On the catalog cards**, a line shows the counts: blue when some are still unpainted, green when every one is painted.
 - **In the filters**, *My collection* shows the blocks that are **Not printed**, **Printed**, **Printed, not all painted** or **All painted**. Combine it with a set to see what is left to print in that set.
 - **In the map builder**, the build list shows how many you have of what the map uses (such as `10/14`, red when you are short) and how many are still to print and to paint. **Only blocks I still need** hides the rest. Click a block in the list to change its counts there. **Copy CSV** adds your counts.
-- **The Collection page** (top bar) shows each set's progress: blocks printed and blocks fully painted, with links to those blocks in the catalog. **Export CSV** saves your counts for a spreadsheet or a backup. **Import CSV…** reads them back: **Add to my counts**, **Set these blocks** (other blocks keep their counts) or **Replace my whole collection**.
+- **The Collection page** (top bar) shows each set's progress: blocks printed and blocks fully painted, with links to those blocks in the catalog. **Export CSV** saves your counts for a spreadsheet or a backup. **Import…** reads them back, or reads your collection from dungeonblocksbuilder.com: **Add to my counts**, **Set these blocks** (other blocks keep their counts) or **Replace my whole collection**.
+
+**Moving between Blockwright and dungeonblocksbuilder.com**: download your collection on the site and choose that JSON file with **Import…**. To go the other way, **Export for builder site** saves a file the site can import.
+
+- On the site a painted block no longer counts as printed; in Blockwright it counts as both. The numbers are converted, so 5 printed and 3 painted there are 8 printed, 3 of them painted, here.
+- Blockwright has no planned counts, so those are left out. Importing on the site replaces the whole collection there, planned counts included.
+- The site shows painted blocks only with its advanced collection turned on. Blocks it does not have, such as custom blocks, are left out.
 
 An imported CSV needs a header row with a `code` (or `id`) column and a `printed` and/or `painted` column (`owned`, `count` and `qty` are read as printed). Codes can be file codes such as `UD-001` or the official builder's codes such as `BB-001`. Rows that match no block are listed before anything is saved.
 
