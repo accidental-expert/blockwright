@@ -39,11 +39,15 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
 
-  function exportForBuilder() {
-    const { data, left } = builderCollection(owned.byId, versionsById, codeIndex(catalog));
+  // Asks whether the collection on the site is simple or advanced before exporting for it.
+  let choosingExport = $state(false);
+
+  function exportForBuilder(advanced) {
+    choosingExport = false;
+    const { data, left } = builderCollection(owned.byId, versionsById, codeIndex(catalog), { advanced });
     saveFile(`${JSON.stringify(data, null, 2)}\n`, 'application/json', 'json');
     say(
-      `Saved ${data.entries.length.toLocaleString()} blocks for dungeonblocksbuilder.com.${left ? ` ${left.toLocaleString()} without a code there, such as custom blocks, were left out.` : ''} Importing it there replaces the collection on the site, planned counts included. Turn on the site's advanced collection to see the painted blocks.`
+      `Saved ${data.entries.length.toLocaleString()} blocks for dungeonblocksbuilder.com.${left ? ` ${left.toLocaleString()} without a code there, such as custom blocks, were left out.` : ''} Import it on the site's collection page.`
     );
   }
 
@@ -66,6 +70,7 @@
     if (result.problem) return say(`${file.name}: ${result.problem}`, true);
     if (!result.changes.length) return say(`${file.name}: nothing in it matched a block in the catalog.`, true);
     message = '';
+    choosingExport = false;
     pendingImport = { fileName: file.name, ...result };
   }
 
@@ -90,6 +95,7 @@
   function onkeydown(event) {
     if (event.key !== 'Escape') return;
     if (pendingImport && !importing) pendingImport = null;
+    else if (choosingExport) choosingExport = false;
     else if (!pendingImport) onclose();
   }
 </script>
@@ -104,7 +110,7 @@
     </span>
     <div class="le-bar-actions">
       <button class="button ghost" type="button" onclick={exportCsv} disabled={owned.byId.size === 0} title="Save the counts as a CSV file, for a spreadsheet or a backup">Export CSV</button>
-      <button class="button ghost" type="button" onclick={exportForBuilder} disabled={owned.byId.size === 0} title="Save the counts as a collection file that dungeonblocksbuilder.com can import">Export for builder site</button>
+      <button class="button ghost" type="button" onclick={() => { choosingExport = true; pendingImport = null; message = ''; }} disabled={owned.byId.size === 0} title="Save the counts as a collection file that dungeonblocksbuilder.com can import">Export for builder site…</button>
       <button class="button ghost" type="button" onclick={() => fileInput.click()} title="Read counts from a collection saved from dungeonblocksbuilder.com (JSON), or from a CSV file with a code (or id) column and printed and/or painted columns">Import…</button>
       <input class="visually-hidden" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv" bind:this={fileInput} onchange={readFile} />
       <button class="button ghost" type="button" onclick={onclose}>Close</button>
@@ -113,6 +119,23 @@
 
   <main class="collection-body">
     {#if message}<p class="small" class:error={messageIsError} role="status">{message}</p>{/if}
+
+    {#if choosingExport}
+      <section class="collection-import" aria-label="Export for the builder site">
+        <h3>Export for dungeonblocksbuilder.com</h3>
+        <p>Which kind of collection do you have on the site? It is simple unless you turned on advanced.</p>
+        <ul class="small">
+          <li><strong>Simple</strong> has only a Printed column. Every print is counted there, painted or not.</li>
+          <li><strong>Advanced</strong> has Planned, Printed and Painted columns. The site counts a painted block only as painted, so its Printed is lower than here.</li>
+        </ul>
+        <div class="collection-import-actions">
+          <button class="button" type="button" onclick={() => exportForBuilder(false)}>Save for a simple collection</button>
+          <button class="button" type="button" onclick={() => exportForBuilder(true)}>Save for an advanced collection</button>
+          <button class="link" type="button" onclick={() => (choosingExport = false)}>Cancel</button>
+        </div>
+        <p class="muted small">Importing the file replaces the whole collection on the site, planned counts included.</p>
+      </section>
+    {/if}
 
     {#if pendingImport}
       <section class="collection-import" aria-label="Import">

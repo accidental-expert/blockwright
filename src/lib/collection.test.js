@@ -192,6 +192,11 @@ describe('the dungeonblocksbuilder.com collection file', () => {
     expect(new Map(back.changes.map(({ id, ...rest }) => [id, rest]))).toEqual(new Map([...counts].filter(([id]) => id !== 'tower')));
   });
 
+  it('counts every print as printed in a file for a simple collection, which hides painted blocks', () => {
+    const { data } = builderCollection(new Map([['wall', { printed: 2, painted: 2 }], ['stair', { printed: 3, painted: 1 }]]), byId, index, { advanced: false });
+    expect(data).toMatchObject({ advanced: false, entries: [entry('UD-001', 0, 2, 0), entry('UD-094', 0, 3, 0)] });
+  });
+
   it('says what is wrong with other files, and still reads CSV', () => {
     expect(importCollectionFile('{"entries":[]}', byId, index).problem).toMatch(/empty/);
     expect(importCollectionFile('{"levels":[]}', byId, index).problem).toMatch(/map/);

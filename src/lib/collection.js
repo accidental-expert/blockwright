@@ -279,7 +279,9 @@ export function importBuilderCollection(data, index) {
 }
 
 // The collection as the site's file: { data, left }, where left is how many kinds of block have no code there.
-export function builderCollection(byId, versionsById, index) {
+// The site's import keeps its own simple or advanced setting, whatever the file says, and a
+// simple collection hides painted blocks. So a file for one counts every print as printed.
+export function builderCollection(byId, versionsById, index, { advanced = true } = {}) {
   const entries = new Map();
   let left = 0;
   for (const [id, { printed, painted }] of byId) {
@@ -291,11 +293,12 @@ export function builderCollection(byId, versionsById, index) {
       continue;
     }
     const entry = entries.get(code) ?? { code, planned: 0, printed: 0, painted: 0 };
-    entry.printed += printed - Math.min(painted, printed);
-    entry.painted += Math.min(painted, printed);
+    const paintedThere = advanced ? Math.min(painted, printed) : 0;
+    entry.printed += printed - paintedThere;
+    entry.painted += paintedThere;
     entries.set(code, entry);
   }
-  return { data: { title: 'My Collection', advanced: true, entries: [...entries.values()].sort((a, b) => a.code.localeCompare(b.code)) }, left };
+  return { data: { title: 'My Collection', advanced, entries: [...entries.values()].sort((a, b) => a.code.localeCompare(b.code)) }, left };
 }
 
 // Reads a chosen file: the site's JSON, or a CSV.
