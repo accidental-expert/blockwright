@@ -52,6 +52,17 @@
   let { catalog, hasServer = false, initialPath = null, onclose, onqueue, owned = null, oncollect = () => {} } = $props();
 
   const DRAFT_KEY = 'blockwright-layout-draft-v1';
+  // Read here, before anything else runs: the effect that keeps the draft up to date
+  // writes the new, empty layout over it as soon as the editor is on the page.
+  const lastDraft = readDraft();
+  function readDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
+      return draft?.layout ? { ...draft, layout: readLayout(draft.layout) } : null;
+    } catch {
+      return null; // blocked storage or a broken draft starts a new layout
+    }
+  }
   const SPLIT_KEY = 'blockwright-layout-split-v1';
 
   // ---- The divider between the 2D grid and the 3D view ----
@@ -266,7 +277,7 @@
   }
 
   function confirmDiscard() {
-    return !dirty || totalBlocks === 0 || confirm(`“${layout.title}” has changes that are not saved. Open another layout anyway?`);
+    return !dirty || totalBlocks === 0 || confirm(`“${layout.title}” has changes that are not saved. They will be lost if you go on to another map. Continue?`);
   }
 
   // Messages clear themselves after a minute; a new message starts the minute again.
@@ -551,16 +562,12 @@
       };
     }
     // Opens the draft from last time.
-    try {
-      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
-      if (draft?.layout) {
-        layout = readLayout(draft.layout);
-        filePath = draft.filePath ?? null;
-        dirty = Boolean(draft.dirty);
-        level = layout.levels.find((entry) => entry.tiles.length)?.index ?? 0;
-      }
-    } catch {
-      // A broken draft starts a new layout.
+    if (lastDraft) {
+      layout = lastDraft.layout;
+      filePath = lastDraft.filePath ?? null;
+      dirty = Boolean(lastDraft.dirty);
+      level = layout.levels.find((entry) => entry.tiles.length)?.index ?? 0;
+      if (dirty && layout.levels.some((entry) => entry.tiles.length)) say(`“${layout.title}” is back as you left it. It has changes that are not saved yet.`);
     }
     return () => {
       observer.disconnect();
@@ -887,7 +894,7 @@
   }
 
   function close() {
-    if (dirty && totalBlocks > 0 && hasServer && !confirm(`“${layout.title}” has changes that are not saved. They stay in the app as a draft. Close anyway?`)) return;
+    if (dirty && totalBlocks > 0 && hasServer && !confirm(`“${layout.title}” has changes that are not saved to a file. Blockwright keeps them, and they will be here when you open the map builder again. Close it now?`)) return;
     onclose();
   }
 </script>
