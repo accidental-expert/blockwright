@@ -16,13 +16,42 @@ const MISSING_COLOR = 0xc0392b;
 // fitNext() fits the camera again after the next update, for a newly opened layout.
 // `blocks` is the layout block loader's map (see layoutBlocks.svelte.js).
 // options: { colorFor(version) -> CSS color or null, hideAbove, hidden (a Set of level indexes not to draw), selected: the selected tiles, [{ level, position }],
-//   highlight: a version id whose tiles are lit, with the rest faded, or null }
+//   highlight: a version id whose tiles are lit, with the rest faded, or null,
+//   loading: true while blocks are still loading, so a new layout is fitted again when they arrive }
 // onpick({ level, position }, adding) is called when a tile is clicked, and onpick(null, adding)
 // for a click on empty space (`adding`: with Shift or Ctrl held); a drag that turns the camera is not a click.
 const SELECTED_COLOR = 0xe8a33d;
 const CLICK_SLOP_PX = 5;
 const HIGHLIGHT_COLOR = 0x3fb6d4;
 const FADED_OPACITY = 0.25;
+
+// Where the camera looks from: the front right and above.
+const VIEW_DIRECTION = new THREE.Vector3(0.45, -0.75, 0.6).normalize();
+const FIT_MARGIN = 1.06;
+
+// Moves the camera back along VIEW_DIRECTION until the whole box is in view, both ways:
+// in a narrow view the width decides, in a wide one the height. Returns the box's middle, to look at.
+export function fitCamera(camera, box) {
+  const center = box.getCenter(new THREE.Vector3());
+  camera.position.copy(center).add(VIEW_DIRECTION);
+  camera.lookAt(center);
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix.makeRotationFromQuaternion(camera.quaternion), 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+  const tall = Math.tan((camera.fov * Math.PI) / 360) / FIT_MARGIN;
+  const wide = tall * camera.aspect;
+  let distance = 0;
+  for (const x of [box.min.x, box.max.x]) {
+    for (const y of [box.min.y, box.max.y]) {
+      for (const z of [box.min.z, box.max.z]) {
+        const corner = new THREE.Vector3(x, y, z).sub(center);
+        // A corner nearer the camera than the middle needs that much more distance.
+        distance = Math.max(distance, corner.dot(VIEW_DIRECTION) + Math.max(Math.abs(corner.dot(right)) / wide, Math.abs(corner.dot(up)) / tall));
+      }
+    }
+  }
+  camera.position.copy(center).addScaledVector(VIEW_DIRECTION, distance);
+  return center;
+}
 
 export function createLayoutScene(element, { onpick = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -40,6 +69,8 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
   camera.position.set(400, -600, 500);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  // Turning or zooming by hand ends the fitting that goes on while blocks load.
+  controls.addEventListener('start', () => (fitted = true));
 
   const group = new THREE.Group();
   scene.add(group);
@@ -93,7 +124,7 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     return material;
   }
 
-  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, hidden = null, selected = [], highlight = null } = {}) {
+  function update(placed, heights, blocks, { colorFor = () => null, hideAbove = null, hidden = null, selected = [], highlight = null, loading = false } = {}) {
     for (const child of group.children) if (child.isLineSegments) child.geometry.dispose(); // selection outlines
     group.clear();
     const chosen = new Set(selected.map((tile) => `${tile.level}/${tile.position}`));
@@ -128,17 +159,14 @@ export function createLayoutScene(element, { onpick = () => {} } = {}) {
     bounds = new THREE.Box3().setFromObject(group);
     if (!fitted && !bounds.isEmpty()) {
       fit();
-      fitted = true;
+      fitted = !loading; // blocks still to come make the layout larger
     }
   }
 
-  // Points the camera at the whole layout from the front right and above.
+  // Shows the whole layout (see fitCamera).
   function fit() {
     if (bounds.isEmpty()) return;
-    const center = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3()).length();
-    controls.target.copy(center);
-    camera.position.set(center.x + size * 0.45, center.y - size * 0.75, center.z + size * 0.6);
+    controls.target.copy(fitCamera(camera, bounds));
     fitClipping();
   }
 

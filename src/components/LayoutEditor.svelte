@@ -878,7 +878,7 @@
     if (!sceneReady || !scene) return;
     blocks.blocks.size;
     hiddenLevels.size;
-    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, hidden: hiddenLevels, selected: selection, highlight });
+    scene.update(placed, heights, blocks.blocks, { colorFor: () => null, hideAbove: hideAbove ? level : null, hidden: hiddenLevels, selected: selection, highlight, loading: blocks.pending > 0 });
   });
 
   // A tile clicked in the 3D view is selected, on its level, as if clicked in the grid.
