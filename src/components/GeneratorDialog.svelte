@@ -215,7 +215,7 @@
           <button class="button" type="button" disabled>Download STL</button>
         {/if}
       </div>
-      <p class="muted small">The model is made in your browser. The first one takes a few seconds while OpenSCAD loads.</p>
+      <p class="muted small">The model is made on your computer. The first one takes a few seconds while OpenSCAD loads.</p>
     </aside>
   </div>
 </div>

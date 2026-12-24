@@ -406,7 +406,7 @@
             <a class="button ghost wide" href={current.gridUrl} download={current.gridFileName}>Download a matching XL grid</a>
           {/if}
         {/if}
-        <p class="muted small">The piece is made in your browser. A 3x4 piece takes about 20 seconds and is over 100 MB.</p>
+        <p class="muted small">The piece is made on your computer. A 3x4 piece takes about 20 seconds and is over 100 MB.</p>
       </div>
     </section>
   </div>

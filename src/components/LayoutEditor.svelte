@@ -394,7 +394,7 @@
     const text = rows.map((row) => row.map((value) => (/[",\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : value)).join(',')).join('\n');
     navigator.clipboard?.writeText(text).then(
       () => say('Copied the build list as CSV.'),
-      () => say('The browser did not allow copying.', true)
+      () => say('The build list could not be copied.', true)
     );
   }
 
@@ -887,7 +887,7 @@
   }
 
   function close() {
-    if (dirty && totalBlocks > 0 && hasServer && !confirm(`“${layout.title}” has changes that are not saved. They stay in this browser as a draft. Close anyway?`)) return;
+    if (dirty && totalBlocks > 0 && hasServer && !confirm(`“${layout.title}” has changes that are not saved. They stay in the app as a draft. Close anyway?`)) return;
     onclose();
   }
 </script>

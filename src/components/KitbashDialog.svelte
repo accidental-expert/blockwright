@@ -666,7 +666,7 @@
         {:else if parts.length > 0 && result}
           <p class="muted small">Something changed since the last build. Build again to download it.</p>
         {/if}
-        <p class="muted small">The block is made in your browser. Big or detailed parts take longer.</p>
+        <p class="muted small">The block is made on your computer. Big or detailed parts take longer.</p>
       </div>
     </section>
   </div>
