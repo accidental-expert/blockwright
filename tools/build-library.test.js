@@ -182,6 +182,30 @@ describe('buildLibrary with stored measurements', () => {
   });
 });
 
+describe('a block that was renumbered', () => {
+  const build = async (names) => {
+    const source = join(root, 'stls');
+    const library = join(root, 'library');
+    mkdirSync(source);
+    names.forEach((name, index) => writeFileSync(join(source, name), stl(35, 35, 80 + index)));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await buildLibrary({ source, library, positionsDir: join(root, 'no-positions') });
+    return JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8')).models;
+  };
+
+  it('is the older version of its block, not a block with the wrong number', async () => {
+    const models = await build(['UD-055-Prison Cell Wall.stl', 'UD-055-Prison Cell Angle.stl', 'UD-056-Prison Cell Angle.stl']);
+    expect(models.map((model) => model.id)).toEqual(['ud-055-prison-cell-wall', 'ud-056-prison-cell-angle']);
+    expect(models[1].alternates).toMatchObject([{ id: 'ud-055-prison-cell-angle', number: '056', label: 'older version', file: 'sets/ud-ultimate-dungeon/stl/UD-055-Prison Cell Angle.stl' }]);
+  });
+
+  it('is listed on its own when the newer file is not there', async () => {
+    const models = await build(['UD-055-Prison Cell Angle.stl']);
+    expect(models).toMatchObject([{ id: 'ud-055-prison-cell-angle', set: 'UD', number: '056', variant: 'older version' }]);
+  });
+});
+
 describe('moveUserFilesToSource', () => {
   // A custom block "tower" whose copy in the library has a note and a picture made on
   // the page, and a block "wall" whose copy holds an old copy of the original's note.

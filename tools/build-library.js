@@ -589,6 +589,9 @@ async function runConversions(jobs, library) {
   });
 }
 
+// The label of a block's earlier release that had another number (see FILE_OVERRIDES).
+const OLDER_VERSION = 'older version';
+
 // The classic grid version of a catalog entry, in the form of an alternate.
 // It keeps the block's name, picture and tags. `codeSet` keeps the code on
 // the card as the block's own code, such as "CD-013".
@@ -812,7 +815,9 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     const sourceNote = () => findSidecar(file.path, NOTE_EXTENSIONS);
     const noted = dryRun ? null : readNotes(sourceNote() ?? libraryNote());
     const shownName = noted?.name && setCode === CUSTOM.code ? noted.name : displayNameFor(relative(source, file.path)) ?? name;
-    let id = slugify(`${setCode}-${number ?? ''}-${name}${file.variant ? `-${file.variant}` : ''}`);
+    // A renumbered older version keeps the id of its own file name, so saved counts and links still find it.
+    const title = file.parsed.olderVersion ? file.fileName.replace(/\.stl$/i, '') : `${setCode}-${number ?? ''}-${name}`;
+    let id = slugify(`${title}${file.variant ? `-${file.variant}` : ''}`);
     while (usedIds.has(id)) id += '-x';
     usedIds.add(id);
     const scale = setForCode(setCode).scale === 'xl' || /\bXL\b/.test(name) ? 'xl' : 'standard';
@@ -843,10 +848,12 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     };
   };
 
-  const entries = files.filter((file) => !isAlternateSet(file.parsed.set)).map((file) => ({ ...entryFor(file), alternates: [] }));
+  const isAlternate = (file) => isAlternateSet(file.parsed.set) || file.parsed.olderVersion;
+  const entries = files.filter((file) => !isAlternate(file)).map((file) => ({ ...entryFor(file), alternates: [] }));
   const alternates = files
-    .filter((file) => isAlternateSet(file.parsed.set))
+    .filter(isAlternate)
     .map((file) => {
+      if (file.parsed.olderVersion) return { ...entryFor(file), of: file.parsed.set, label: OLDER_VERSION };
       const alternateSet = setForCode(file.parsed.set);
       return { ...entryFor(file), of: alternateSet.of, label: alternateSet.label };
     });

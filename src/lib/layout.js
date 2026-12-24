@@ -43,8 +43,9 @@ const LEVEL_GRID = /level grid\D*(\d)\s*x\s*(\d)\s*$/i;
 // (aliases), the alternate sets' codes (such as "HG2-035"), level grids by
 // size, and BUILDER_CODES.
 // Codes two blocks share, with the block the builder means. UD-055 is the
-// flat Prison Cell Wall; the "Prison Cell Angle" numbered 055 is an extra
-// (the set's own angle is UD-056).
+// flat Prison Cell Wall; the "Prison Cell Angle" numbered 055 is an older
+// release of UD-056, listed as its older version (FILE_OVERRIDES in tools/sets.js);
+// a catalog built before that still has it as a block.
 export const SHARED_CODES = { 'UD-055': 'ud-055-prison-cell-wall' };
 
 export function codeIndex(catalog) {

@@ -375,7 +375,7 @@
   // ---- The palette ----
 
   let paletteText = $state('');
-  const paletteVersions = $derived(catalog.models.flatMap((model) => versionsOf(model).filter((version) => version.id === model.id || version.versionSet !== 'CLASSIC')));
+  const paletteVersions = $derived(catalog.models.flatMap((model) => versionsOf(model).filter((version) => version.id === model.id || !['CLASSIC', model.set].includes(version.versionSet))));
   const paletteIndex = $derived(paletteVersions.map((version) => ({ version, text: `${searchText(version, setNames.get(version.set))} ${labelOf(version).code.toLowerCase()}` })));
   // Browsing: a set, a purpose and the search words narrow the catalog, shown as pictures.
   const PALETTE_PAGE = 90;

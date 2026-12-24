@@ -18,7 +18,7 @@ const SPECIAL_SETS = new Map([CUSTOM].map((set) => [set.code, set]));
 export function parseFileName(fileName) {
   const override = FILE_OVERRIDES[fileName];
   if (override) {
-    return { set: override.set, number: override.number, noLock: override.noLock, name: override.name };
+    return { set: override.set, number: override.number, noLock: override.noLock, name: override.name, ...(override.olderVersion ? { olderVersion: true } : {}) };
   }
 
   const stem = fileName.replace(/\.stl$/i, '');

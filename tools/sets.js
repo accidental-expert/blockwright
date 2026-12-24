@@ -53,8 +53,12 @@ export const BASICS = { code: 'BASE', name: 'Bases & Grids', slug: 'basics', sca
 export const CUSTOM = { code: 'CUSTOM', name: 'Custom Blocks', slug: 'custom', scale: 'standard', pdf: null, folder: /^custom blocks?$/i };
 
 // Files whose names do not follow the "<SET>-<number>-<name>" pattern but belong to a set.
+// `olderVersion` marks an earlier release of a block that the set numbers differently
+// now: the block lists it as its older version instead of a block of its own.
 export const FILE_OVERRIDES = {
   'Torture Bed fixed.stl': { set: 'UD', number: '061', noLock: false, name: 'Torture Bed (fixed)' },
+  // The set's UD-055 is the Prison Cell Wall, and its angle is UD-056.
+  'UD-055-Prison Cell Angle.stl': { set: 'UD', number: '056', noLock: false, name: 'Prison Cell Angle', olderVersion: true },
   'HG2-146 NL-Mausoleum Roof.stl': { set: 'HG2', number: '146', noLock: true, name: 'Mausoleum Roof' }
 };
 
