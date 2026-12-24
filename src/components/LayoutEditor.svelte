@@ -40,7 +40,7 @@
     tileSize,
     writeLayout
   } from '../lib/layout.js';
-  import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup } from '../lib/layoutGroup.js';
+  import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup, turnGroupAround } from '../lib/layoutGroup.js';
   import { createLayoutBlocks } from '../lib/layoutBlocks.svelte.js';
   import PlatesDialog from './PlatesDialog.svelte';
   import { cellAt, drawLayout } from '../lib/layoutCanvas.js';
@@ -640,7 +640,7 @@
       const items = inGroup ? selectedItems : [item];
       if (!inGroup && !event.shiftKey) selection = [place(item)];
       // Which block a click without a drag means is settled on release.
-      drag = { kind: 'move', item, items, adding: event.shiftKey, start: cell, moved: false, before: layout };
+      drag = { kind: 'move', item, items, adding: event.shiftKey, start: cell, cell, over: event.shiftKey, moved: false, before: layout };
     } else {
       selection = [];
       drag = { kind: 'pan', startX: event.clientX, startY: event.clientY, view: { ...view } };
@@ -655,22 +655,10 @@
     if (drag.kind === 'pan') {
       view = { ...drag.view, x: drag.view.x + event.clientX - drag.startX, y: drag.view.y + event.clientY - drag.startY };
     } else if (drag.kind === 'move') {
-      const dx = cell.x - drag.start.x;
-      const dy = cell.y - drag.start.y;
-      const items = moveGroup(drag.items, dx, dy);
-      // Tiles are not moved onto others; they wait at their last free spot.
-      const blocked = !event.shiftKey && blockedItems(placed, drag.item.level, items, drag.items).length > 0;
-      if ((dx || dy || drag.moved) && !blocked) {
-        const next = replaceGroup(drag.before, drag.item.level, items);
-        if (!drag.moved) {
-          undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), drag.before];
-          redoStack = [];
-          drag.moved = true;
-          selection = drag.items.map(place);
-        }
-        layout = next;
-        dirty = true;
-      }
+      if (cell.x === drag.cell.x && cell.y === drag.cell.y && event.shiftKey === drag.over) return;
+      drag.cell = cell;
+      drag.over = event.shiftKey;
+      moveHeld();
     } else if (drag.kind === 'box') {
       if (cell.x !== drag.start.x || cell.y !== drag.start.y) drag.moved = true;
       if (!drag.moved || (box && box.b.x === cell.x && box.b.y === cell.y)) return;
@@ -689,6 +677,33 @@
       const item = tileAt(placed, level, cell.x, cell.y);
       if (item) eraseItem(item);
     }
+  }
+
+  // The blocks being dragged, where the pointer has them now.
+  const heldItems = () => moveGroup(drag.items, drag.cell.x - drag.start.x, drag.cell.y - drag.start.y);
+
+  // Puts the dragged blocks where the pointer has them. They are not moved onto others: they
+  // wait at their last free spot, and this returns false. The whole drag is one step to undo.
+  function moveHeld() {
+    const items = heldItems();
+    if (!drag.over && blockedItems(placed, drag.item.level, items, drag.items).length) return false;
+    const next = replaceGroup(drag.before, drag.item.level, items);
+    if (!drag.moved) {
+      undoStack = [...undoStack.slice(-HISTORY_LIMIT + 1), drag.before];
+      redoStack = [];
+      drag.moved = true;
+      selection = drag.items.map(place);
+    }
+    layout = next;
+    dirty = true;
+    return true;
+  }
+
+  // Turns the dragged blocks around the pointer; the drag goes on with them turned.
+  function turnHeld() {
+    drag.items = turnGroupAround(heldItems(), drag.cell);
+    drag.start = drag.cell;
+    if (!moveHeld()) say('There is no room for it turned here. Keep dragging to a free spot, or hold Shift to place it over other blocks.', true);
   }
 
   // Erasing while dragging is one step to undo.
@@ -768,6 +783,15 @@
     if (platesOpen) return;
     if (event.target.closest?.('input, textarea, select')) return;
     const key = event.key.toLowerCase();
+    if (drag?.kind === 'move') {
+      // While blocks are dragged only R works: undo, delete or paste would be put back by the next movement.
+      event.preventDefault();
+      if (key === 'r' && !event.ctrlKey && !event.metaKey) {
+        drag.over = event.shiftKey;
+        turnHeld();
+      }
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && key === 'z') {
       event.preventDefault();
       event.shiftKey ? redo() : undo();
@@ -1073,6 +1097,7 @@
             {onpointerdown}
             {onpointermove}
             {onpointerup}
+            onpointercancel={onpointerup}
             onpointerleave={() => (hover = null)}
             {onwheel}
             oncontextmenu={(event) => event.preventDefault()}

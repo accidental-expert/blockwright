@@ -99,7 +99,7 @@ Keep the original outside your STL folder if you want a backup. Blockwright read
   | B | Place the chosen block |
   | C | Place more of the block selected in the grid or the 3D view, or of the one under the pointer in the grid, turned the same way |
   | E | Erase blocks |
-  | R | Turn the block, or all the selected blocks together (Shift+R turns them even over other blocks) |
+  | R | Turn the block, or all the selected blocks together (Shift+R turns them even over other blocks). Works while dragging too |
   | Delete | Remove the selected blocks |
   | Ctrl+click | Add a block to the selection, or take it out (in the grid or the 3D view) |
   | Ctrl+drag | Select every block in a box, starting anywhere |

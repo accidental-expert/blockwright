@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codeIndex, placeTiles } from './layout.js';
-import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup } from './layoutGroup.js';
+import { addGroup, blockedItems, copyGroup, groupAt, itemsInBox, moveGroup, removeGroup, replaceGroup, turnGroup, turnGroupAround } from './layoutGroup.js';
 
 const catalog = {
   models: [
@@ -45,6 +45,16 @@ describe('a group of blocks', () => {
     let turned = layout;
     for (let i = 0; i < 4; i++) turned = replaceGroup(turned, 1, turnGroup(at(turned).slice(0, 2)));
     expect(turned).toEqual(layout);
+  });
+
+  it('turns around a held cell, which keeps the same block on it', () => {
+    const group = at(layout).slice(0, 2);
+    // Held at the right end of the long block, then at the wall below its left end.
+    expect(cells(turnGroupAround(group, { x: 2, y: 0 }))).toEqual([[2, -2, 1, 3, 1], [1, -2, 1, 1, 2]]);
+    expect(cells(turnGroupAround(group, { x: 0, y: 1 }))).toEqual([[1, 1, 1, 3, 1], [0, 1, 1, 1, 2]]);
+    let turned = group;
+    for (let i = 0; i < 4; i++) turned = turnGroupAround(turned, { x: 2, y: 0 });
+    expect(turned).toEqual(group);
   });
 
   it('is blocked by other blocks of the level, not by its own old places', () => {

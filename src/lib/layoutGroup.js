@@ -38,6 +38,13 @@ export function turnGroup(items) {
   }));
 }
 
+// The same turn with a cell as its middle: what is over that cell stays over it, for blocks held by the pointer.
+export function turnGroupAround(items, cell) {
+  if (!items.length) return [];
+  const box = groupBox(items);
+  return moveGroup(turnGroup(items), cell.x + cell.y + 1 - box.x - box.y - box.height, cell.y - cell.x + box.x - box.y);
+}
+
 // The group's items that would cover a block already on the level. `leaving` is the
 // items being moved or turned, whose old places count as free. Blocks of the group
 // that overlap each other may: they already did.
