@@ -321,6 +321,40 @@ describe('listPictures', () => {
     vi.restoreAllMocks();
   });
 
+  it('cuts the pictures again when a newer PDF has more of them, and not otherwise', () => {
+    const ts = SETS.find((set) => set.code === 'TS');
+    const pageJpegs = [[9, 9, 9], [200, 9, 9]].map((color) => Buffer.from(jpeg.encode(solid(10, 10, color), 90).data));
+    const oldPdf = join(root, 'old.pdf');
+    const newPdf = join(root, 'new.pdf');
+    writeFileSync(oldPdf, pdfWith([imageStream(pageJpegs[0])]));
+    writeFileSync(newPdf, pdfWith(pageJpegs.map(imageStream)));
+    const picture = (number, page) => ({ number, caption: `Pipe ${number}`, section: '', page, file: `${number}.jpg`, crop: [0, 0, 1, 1], hide: [] });
+    const positions = {
+      set: 'TS',
+      pdf: { name: 'new.pdf', bytes: readFileSync(newPdf).length, sha256: sha256(readFileSync(newPdf)) },
+      pages: pageJpegs.map((bytes, index) => ({ page: index + 1, image: sha256(bytes) })),
+      pictures: [picture('001', 1), picture('002', 2)]
+    };
+    writeFileSync(join(root, `${ts.slug}.json`), JSON.stringify(positions));
+    const library = join(root, 'library');
+    const imagesDir = join(library, 'sets', ts.slug, 'images');
+    expect(picturesFromPositions(positions, oldPdf, imagesDir)).toEqual({ ok: true, count: 1 });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    const same = listPictures(new Map([['TS', oldPdf]]), library, { positionsDir: root });
+    expect(same.toCut).toEqual([]);
+    expect(same.pictures.map((record) => record.number)).toEqual(['001']);
+
+    const newer = listPictures(new Map([['TS', newPdf]]), library, { positionsDir: root });
+    expect(newer.toCut).toEqual([ts]);
+    expect(newer.pictures.map((record) => record.number)).toEqual(['001', '002']);
+
+    // With every picture cut, a PDF with fewer changes nothing.
+    picturesFromPositions(positions, newPdf, imagesDir);
+    expect(listPictures(new Map([['TS', oldPdf]]), library, { positionsDir: root }).toCut).toEqual([]);
+    vi.restoreAllMocks();
+  });
+
   it('keeps the pictures in an existing thumbs.json, unless forced', () => {
     const ts = SETS.find((set) => set.code === 'TS');
     const library = join(root, 'library');

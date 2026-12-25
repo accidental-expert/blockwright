@@ -450,6 +450,10 @@ export function listPictures(pdfFor, library, { force = false, positionsDir } = 
       console.log(`  ${set.code}: the stored picture positions changed, so its pictures are cut again`);
       removeCutPictures(imagesDir);
     }
+    if (!force && existsSync(listPath) && hasMorePictures(listPath, loadPositions(set, positionsDir), pdfFor.get(set.code))) {
+      console.log(`  ${set.code}: the PDF has more pictures than before, so its pictures are cut again`);
+      removeCutPictures(imagesDir);
+    }
     if (!force && existsSync(listPath)) {
       records = JSON.parse(readFileSync(listPath, 'utf8'));
     } else {
@@ -480,6 +484,17 @@ export function thumbsOutdated(imagesDir, positions) {
   if (!positions) return false;
   const stampPath = join(imagesDir, THUMBS_SOURCE);
   return !existsSync(stampPath) || readFileSync(stampPath, 'utf8').trim() !== positionsStamp(positions);
+}
+
+// True when `pdfPath` gives more pictures than thumbs.json lists: the pictures were
+// cut from another version of the PDF, without all pages, and the owner added a
+// newer one. The PDF is only read when some pictures are missing.
+function hasMorePictures(listPath, positions, pdfPath) {
+  if (!positions) return false;
+  const count = JSON.parse(readFileSync(listPath, 'utf8')).length;
+  if (count >= positions.pictures.length) return false;
+  const check = checkPdf(positions, readFileSync(pdfPath));
+  return check.ok && check.positions.pictures.length > count;
 }
 
 // Removes the pictures cut from a PDF (listed in thumbs.json) and the list itself.
