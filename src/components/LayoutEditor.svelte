@@ -19,6 +19,7 @@
   import { listNeeds } from '../lib/collection.js';
   import {
     addTile,
+    asNewLayout,
     buildList,
     levelName,
     nextLevel,
@@ -253,10 +254,14 @@
     }
   });
 
+  const isOwnMap = (path) => /^(Maps\/Your-Maps|Layouts)\//.test(path); // see tools/layout-files.js
+
   function open(data, path) {
     let next;
     try {
       next = readLayout(data);
+      // Saving an official or community map makes a copy, which is a map of its own.
+      if (path && !isOwnMap(path)) next = asNewLayout(next);
     } catch (error) {
       say(`That file did not open: ${error.message}`, true);
       return false;
@@ -375,7 +380,7 @@
     const result = await saveLayoutFile(filePath, writeLayout(layout));
     saving = false;
     if (!result.ok) return say(`The layout was not saved: ${result.message}`, true);
-    const copied = filePath && !/^(Maps\/Your-Maps|Layouts)\//.test(filePath); // see tools/layout-files.js
+    const copied = filePath && !isOwnMap(filePath);
     filePath = result.path;
     dirty = false;
     say(copied ? `Saved a copy to ${result.path}. The original is unchanged.` : `Saved to ${result.path}.`, false, result.path);

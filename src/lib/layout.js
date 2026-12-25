@@ -365,6 +365,22 @@ export function tileOrigin(version, orientation, x, y) {
   return { x: x - dx, y: y - dy };
 }
 
+// A new map id, a UUID as the builder gives its maps. crypto.randomUUID is missing
+// on a page opened over plain http from another device.
+export function newLayoutId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+}
+
+// The layout as a map of its own, with a new id and creation date: for a copy of
+// someone else's map, which must not pass for the original.
+export function asNewLayout(layout) {
+  return { ...layout, id: newLayoutId(), creationDate: new Date().toISOString() };
+}
+
 // Checks a parsed design file and returns a clean layout, or throws an Error that says what is wrong.
 export function readLayout(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.levels)) throw new Error('This is not a layout: it has no levels.');
@@ -379,8 +395,10 @@ export function readLayout(data) {
   });
   levels.sort((a, b) => a.index - b.index);
   return {
+    id: typeof data.id === 'string' && data.id.trim() ? data.id : newLayoutId(),
     title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : 'Untitled layout',
     description: typeof data.description === 'string' ? data.description : '',
+    creationDate: typeof data.creationDate === 'string' && data.creationDate ? data.creationDate : new Date().toISOString(),
     levels
   };
 }
@@ -389,6 +407,7 @@ export function readLayout(data) {
 export function writeLayout(layout) {
   const now = new Date().toISOString();
   return {
+    id: layout.id ?? newLayoutId(),
     title: layout.title,
     description: layout.description ?? '',
     creationDate: layout.creationDate ?? now,
@@ -398,7 +417,7 @@ export function writeLayout(layout) {
 }
 
 export function emptyLayout(title = 'Untitled layout') {
-  return { title, description: '', levels: [{ index: 0, tiles: [] }] };
+  return { id: newLayoutId(), title, description: '', creationDate: new Date().toISOString(), levels: [{ index: 0, tiles: [] }] };
 }
 
 // Every tile of a layout with its catalog version and the cells it covers:

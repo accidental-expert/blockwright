@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   addTile,
+  asNewLayout,
   buildList,
   codeIndex,
+  emptyLayout,
   layoutBounds,
   layoutCodeFor,
   blockLabel,
   builderCodesById,
   missingCodes,
+  newLayoutId,
   overlaps,
   placeTiles,
   readLayout,
@@ -131,6 +134,31 @@ describe('readLayout and writeLayout', () => {
     const written = writeLayout(layout);
     expect(written.ownerId).toBeUndefined();
     expect(written.levels[1].tiles[0]).toEqual({ element: 'UD-001', x: 1, y: 2, orientation: 1 });
+  });
+
+  it('keeps the id and creation date of a map through edits and saves', () => {
+    const layout = readLayout({ id: 'abc', creationDate: '2026-01-02T03:04:05.000Z', title: 'Keep', levels: [{ index: 0, tiles: [] }] });
+    const edited = addTile(layout, 0, { element: 'UD-001', x: 0, y: 0, orientation: 0 });
+    expect(writeLayout(edited)).toMatchObject({ id: 'abc', creationDate: '2026-01-02T03:04:05.000Z' });
+    expect(readLayout(writeLayout(edited)).id).toBe('abc');
+  });
+
+  it('gives a map without an id one, and a copy its own', () => {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    const layout = readLayout({ title: 'Old', levels: [] });
+    expect(layout.id).toMatch(uuid);
+    expect(writeLayout(layout).id).toBe(layout.id);
+    expect(emptyLayout().id).not.toBe(emptyLayout().id);
+    const original = readLayout({ id: 'abc', creationDate: '2020', title: 'Theirs', levels: [] });
+    const copy = asNewLayout(original);
+    expect(copy.id).toMatch(uuid);
+    expect(copy.creationDate > '2026').toBe(true);
+    expect(writeLayout(copy).creationDate).toBe(copy.creationDate);
+    expect(writeLayout(layout).creationDate).toBe(layout.creationDate);
+    expect(copy.title).toBe('Theirs');
+    vi.stubGlobal('crypto', { getRandomValues: (bytes) => bytes.fill(255) });
+    expect(newLayoutId()).toMatch(uuid);
+    vi.unstubAllGlobals();
   });
 
   it('refuses a file that is not a layout', () => {
