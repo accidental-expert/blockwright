@@ -63,6 +63,13 @@ describe('codeIndex', () => {
     expect(index.get('UD-933').id).toBe('ud-094');
   });
 
+  it('reads BB-004, the XL Basic Grid of the builder, as XL Lock Grid', () => {
+    const xl = codeIndex({ models: [model({ id: 'xl-grid', set: 'BASE', number: null, name: 'XL Lock Grid' })] });
+    expect(xl.get('BB-004').id).toBe('xl-grid');
+    expect(xl.get('BASE:XL Lock Grid').id).toBe('xl-grid');
+    expect(layoutCodeFor(xl.get('BB-004'), xl)).toBe('BB-004');
+  });
+
   it('finds custom blocks by their file name, also after a rename', () => {
     const renamed = codeIndex({ models: [model({ id: 'custom-tower', set: 'CUSTOM', number: null, name: 'Wizard Tower', fileTitle: 'tower' })] });
     expect(renamed.get('CUSTOM:tower').id).toBe('custom-tower');

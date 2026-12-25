@@ -22,6 +22,7 @@ Blockwright's maps use the builder's codes, so a map opens the same here and in 
 | Level Grid 3X6 | UD-097 | UD-936 |
 | Grid 3X3 | (no code) | BB-001 |
 | Key 2 | UD-108 | BB-003 |
+| XL Lock Grid ("XL Basic Grid" in the builder) | (no code) | BB-004 |
 
 The Ultimate Dungeon PDF numbers its pictures the builder's way: picture 093 is Wall Round Angle, not the file UD-093.
 

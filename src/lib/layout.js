@@ -20,6 +20,8 @@ export const CELL_MM = 35;
 export const BUILDER_CODES = {
   'BB-001': { name: 'Grid 3X3', set: 'BASE', note: 'confirmed' },
   'BB-003': { code: 'UD-108', note: 'confirmed: Key 2' },
+  // The builder calls it "XL Basic Grid", the 3x3 grid for the XL blocks.
+  'BB-004': { name: 'XL Lock Grid', set: 'BASE', note: 'confirmed: XL Basic Grid' },
   'UD-093': { code: 'UD-101', note: 'inferred: Wall Round Angle' },
   'UD-094': { code: 'UD-102', note: 'confirmed: Stair Without Bones' },
   'UD-095': { code: 'UD-103', note: 'inferred: Stair Angle Without Bones' },
