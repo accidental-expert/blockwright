@@ -73,7 +73,7 @@ export function versionsToCheck(catalog) {
 }
 
 // Problems that are in the files as published, confirmed against a fresh
-// download, so re-downloading will not fix them. They are listed apart, not
+// download, so downloading the same file again will not fix them. They are listed apart, not
 // flagged again on every check.
 export const KNOWN_SAME_MODEL = [
   {
@@ -82,7 +82,7 @@ export const KNOWN_SAME_MODEL = [
   },
   {
     codes: ['ET-154', 'ET-157'],
-    note: 'Published this way: the ET-154 Tall Opened Entrance file holds the same model as ET-157 (by its shape, the Tall Angle Ladder; checked against a fresh download, 2026-12-14). Only the author can fix it.'
+    note: 'Published this way: the ET-154 Tall Opened Entrance file holds the same model as ET-157 (by its shape, the Tall Angle Ladder; checked against a fresh download, 2026-12-14). The right ET-154 is in the set\'s bonus download, "DB9 - Bonus.7z": put that file in place of this one.'
   }
 ];
 
