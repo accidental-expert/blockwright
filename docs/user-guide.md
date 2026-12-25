@@ -30,7 +30,7 @@ The first time Blockwright starts, it asks for your **STL folder**: the folder w
 
 **Keep a local copy of the STL files** copies them to a folder on your own disk and works from there. Tick it when your STL folder is on a cloud drive (pCloud, Dropbox, OneDrive) or a network share: reading thousands of files over the network is slow. The copy needs about as much space as the STL folder. It is only a cache: your notes, pictures and custom blocks always stay next to the original files, so the copy can be deleted at any time and is made again at the next start.
 
-**Save print plates in another folder** is for print plates only; by default they go to `Builds/` in your STL folder.
+**Save print plates in another folder** is for print plates only; by default they go to `3mf-Plates/` in your STL folder.
 
 Click **Save and build the library**. The first build reads every file and can take a while, most of all with a local copy of a cloud drive; you can stop it and it continues where it stopped at the next start. Every later start only looks at new or changed files.
 
@@ -123,7 +123,7 @@ Keep the original outside your STL folder if you want a backup. Blockwright read
 
 1. Choose the printer: **Bambu Lab A1**, **Bambu Lab A1 mini** (Bambu Studio) or **Elegoo Centauri Carbon** (ElegooSlicer).
 2. Blockwright needs the slicer's printer profiles. It finds them in the usual places; if the slicer is installed somewhere else, choose its profile folder.
-3. It writes a 3MF project with every plate, and a plate list, to `Builds/<map name>/` in your STL folder. **Show in folder** opens it.
+3. It writes a 3MF project with every plate, and a plate list, to `3mf-Plates/<map name>/` in your STL folder. **Show in folder** opens it.
 
 Reading the STL files takes a minute or two for a big map. Open the 3MF in the slicer, check the plates, and slice.
 
@@ -221,7 +221,7 @@ Blockwright only reads your STL folder, except for these files it writes there:
 | Pictures you add | An image next to the block's STL |
 | Kitbash blocks you save | The `Custom Blocks` folder |
 | Saved maps | `Maps/Your-Maps/` (it only reads `Maps/Official/` and `Maps/Community/`) |
-| Print plates | `Builds/`, or the folder you chose |
+| Print plates | `3mf-Plates/`, or the folder you chose |
 | Your printed and painted counts | `Blockwright collection.json` |
 
 Everything else (the catalog, the pictures cut from the PDFs, and the local copy) is in Blockwright's library folder, and can be made again from the STL folder at any time.

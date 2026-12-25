@@ -23,7 +23,7 @@
 //   GET  /api/plates    the printers plates can be made for, and where their slicer profiles are
 //   POST /api/plates    { title, printer, blocks: [{ id, qty }], skipped: [{ id, qty }] } packs the
 //                       blocks onto print plates and writes a project 3MF and a plate list to
-//                       Builds/<title>/ in the STL folder, or <platesFolder>/<title>/ (see
+//                       3mf-Plates/<title>/ in the STL folder, or <platesFolder>/<title>/ (see
 //                       plates.js); answers { folder, build, file, list, plates }
 //   POST /api/slicer-profiles { slicer, path } uses the folder `path` for the slicer's printer
 //                       profiles (null goes back to looking in the usual places); answers like
@@ -33,7 +33,7 @@
 //                       (see custom-blocks.js); answers { path }. 409 with exists: true when the name is taken.
 //   POST /api/custom-block/delete { id } moves a custom block's STL, notes and picture to the
 //                       system trash and rebuilds the library; answers { moved }
-//   POST /api/reveal    { build: path } shows a file in Builds/ (path relative to Builds/)
+//   POST /api/reveal    { build: path } shows a file in 3mf-Plates/ (path relative to 3mf-Plates/)
 //   GET  /api/collection  the owner's printed and painted counts (see collection.js): { blocks, file }
 //   POST /api/collection  { changes: [{ id, printed, painted } or { id, addPrinted, addPainted }], replace }
 //                       changes them; answers { blocks }
@@ -67,10 +67,10 @@ import { ensureMapFolders, layoutPath, listLayouts, MAX_LAYOUT_BYTES, readLayout
 import { PRINTERS, MARGIN_MM, SLICERS, findProfiles, missingProfilesMessage, safeName, slicerFolder, writePlates } from './plates.js';
 import { modelCode } from '../src/lib/catalog.js';
 
-export const BUILDS_FOLDER = 'Builds';
+export const PLATES_FOLDER = '3mf-Plates';
 
-// Where print plates go: platesFolder when set, or else Builds/ in the STL folder.
-export const platesRoot = (config) => config.platesFolder ?? join(config.stlFolder, BUILDS_FOLDER);
+// Where print plates go: platesFolder when set, or else 3mf-Plates/ in the STL folder.
+export const platesRoot = (config) => config.platesFolder ?? join(config.stlFolder, PLATES_FOLDER);
 
 const MAX_BODY_BYTES = 16 * 1024;
 // Base64 makes an image a third larger.
@@ -423,7 +423,7 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
         const folder = join(platesRoot(config), folderName);
         const result = await writePlates({ title, printerId: input.printer, blocks, skipped, folder, profiles: config.slicerProfiles });
         // `folder` is shown on the page; `build` is the 3MF's path for /api/reveal.
-        return send(response, 200, { folder: config.platesFolder ? join(config.platesFolder, folderName) : `${BUILDS_FOLDER}/${folderName}`, build: `${folderName}/${result.file}`, ...result });
+        return send(response, 200, { folder: config.platesFolder ? join(config.platesFolder, folderName) : `${PLATES_FOLDER}/${folderName}`, build: `${folderName}/${result.file}`, ...result });
       } catch (error) {
         return send(response, error.status ?? 500, { message: `The plates were not made: ${error.message}`, ...(error.slicer ? { slicer: error.slicer } : {}) });
       } finally {
@@ -471,7 +471,7 @@ export function createApiHandler({ configPath = defaultConfigPath(), runner, rev
       }
       try {
         if (typeof input?.build === 'string') {
-          // Only a file inside the plates folder: Builds/ in the STL folder, or platesFolder.
+          // Only a file inside the plates folder: 3mf-Plates/ in the STL folder, or platesFolder.
           const builds = resolve(platesRoot(loadConfig(configPath)));
           const file = resolve(builds, input.build);
           if (!file.startsWith(builds + sep) || !existsSync(file)) return send(response, 404, { message: 'That is not a file in the plates folder.' });

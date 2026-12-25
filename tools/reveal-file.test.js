@@ -10,8 +10,8 @@ describe('revealCommands', () => {
   });
 
   it('encodes a comma, which dbus-send would take as the end of the array item', () => {
-    const [dbus] = revealCommands('/stls/Builds/Keep/Keep [A1, 2 plates].3mf', 'linux');
-    expect(dbus[1]).toContain('array:string:file:///stls/Builds/Keep/Keep%20%5BA1%2C%202%20plates%5D.3mf');
+    const [dbus] = revealCommands('/stls/3mf-Plates/Keep/Keep [A1, 2 plates].3mf', 'linux');
+    expect(dbus[1]).toContain('array:string:file:///stls/3mf-Plates/Keep/Keep%20%5BA1%2C%202%20plates%5D.3mf');
   });
 
   it('uses the system tools on macOS and Windows', () => {

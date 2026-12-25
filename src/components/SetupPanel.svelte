@@ -15,7 +15,7 @@
   let organize = $state(untrack(() => status.settings.organize === true));
   // Without organize, the server uses the library folder in the project, so the field starts empty.
   let libraryFolder = $state(untrack(() => (status.settings.organize ? status.settings.libraryFolder : '')));
-  // Print plates go to Builds/ in the STL folder unless the owner chooses another folder.
+  // Print plates go to 3mf-Plates/ in the STL folder unless the owner chooses another folder.
   let otherPlates = $state(untrack(() => !!status.settings.platesFolder));
   let platesFolder = $state(untrack(() => status.settings.platesFolder ?? ''));
   let errors = $state({});
@@ -123,10 +123,10 @@
     </label>
     <p class="setup-note muted">
       {#if otherPlates}
-        <strong>Not recommended.</strong> Print plates normally go to Builds/ in your STL folder, next to your layouts and block notes, so they are kept with your STL files.
+        <strong>Not recommended.</strong> Print plates normally go to 3mf-Plates/ in your STL folder, next to your layouts and block notes, so they are kept with your STL files.
         When this option is ticked, don't choose a folder inside the local copy folder. That only holds files Blockwright can regenerate from your STL folder.
       {:else}
-        When unticked, print plates (a 3MF and a plate list) go into Builds/ in the STL folder you chose above.
+        When unticked, print plates (a 3MF and a plate list) go into 3mf-Plates/ in the STL folder you chose above.
       {/if}
     </p>
     {#if otherPlates}

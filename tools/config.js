@@ -166,7 +166,7 @@ export function validateSettings(input, { home = homedir(), base = projectDir, p
     errors.libraryFolder = 'This folder holds other files. Choose an empty folder, a new one, or an existing library.';
   }
 
-  // Print plates go to Builds/ in the STL folder unless another folder is given.
+  // Print plates go to 3mf-Plates/ in the STL folder unless another folder is given.
   const platesText = expand(text(input?.platesFolder));
   const platesFolder = platesText || null;
   if (platesFolder) {

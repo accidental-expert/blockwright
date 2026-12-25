@@ -1,7 +1,7 @@
 <script>
   // Makes print plates from a layout's build list: pick a printer and the
   // blocks to print, and the server packs them onto plates and writes a
-  // project 3MF and a plate list to Builds/<title>/ (see tools/plates.js).
+  // project 3MF and a plate list to 3mf-Plates/<title>/ (see tools/plates.js).
   import { onMount } from 'svelte';
   import { libraryUrl, modelCode } from '../lib/catalog.js';
   import { makePlates, plateOptions, revealBuild, setSlicerProfiles } from '../lib/localApi.js';
@@ -188,7 +188,7 @@
       </ul>
 
       {#if status === 'error'}<p class="error small">{errorText}</p>{/if}
-      <p class="muted small">Blocks keep {options.margin} mm from the plate edge. The 3MF and a plate list go to {options.platesFolder ?? 'Builds/ in the STL folder'}; open the 3MF in {slicerName}.</p>
+      <p class="muted small">Blocks keep {options.margin} mm from the plate edge. The 3MF and a plate list go to {options.platesFolder ?? '3mf-Plates/ in the STL folder'}; open the 3MF in {slicerName}.</p>
       <div class="plates-actions">
         <button class="button" type="button" onclick={make} disabled={status === 'working' || pickedCount === 0 || !current?.profiles}>
           {status === 'working' ? `Making plates… ${elapsed} s` : 'Make plates'}

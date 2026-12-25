@@ -236,7 +236,7 @@ export function setSlicerProfiles(slicer, path) {
   return postJson('./api/slicer-profiles', { slicer, path });
 }
 
-// Packs blocks onto print plates and writes a 3MF and a plate list to Builds/<title>/.
+// Packs blocks onto print plates and writes a 3MF and a plate list to 3mf-Plates/<title>/.
 // `blocks` and `skipped` are [{ id, qty }]. Returns { ok: true, folder, file, list, plates }
 // or { ok: false, message }.
 export async function makePlates(title, printer, blocks, skipped) {
@@ -249,7 +249,7 @@ export async function makePlates(title, printer, blocks, skipped) {
   }
 }
 
-// Shows a file in Builds/ (a path relative to Builds/) in the file manager.
+// Shows a file in 3mf-Plates/ (a path relative to 3mf-Plates/) in the file manager.
 export function revealBuild(path) {
   return reveal({ build: path });
 }

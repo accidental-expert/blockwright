@@ -17,7 +17,7 @@ The README shows these pictures. Save each one here under its file name, as a PN
 | `catalog.png` | The catalog full of blocks, with the filter panel open | Filter to one or two sets so the grid is all pictures (no drawn boxes). Open Filters so the categories show. |
 | `viewer.png` | One block in the viewer | A detailed block (a statue, a door, a tower) turned to a nice angle in 3D, with its picture, notes and tags visible on the right. |
 | `map-builder.png` | A real map in the map builder | A finished room or two with walls, doors and furniture, the 2D grid and the 3D view side by side, and the build list visible. A map with two levels shows off levels. |
-| `plates.png` | Print plates in the slicer | Open a map's 3MF from `Builds/` in Bambu Studio or ElegooSlicer and take the plate view with several full plates. The Print plates window with its result works too. |
+| `plates.png` | Print plates in the slicer | Open a map's 3MF from `3mf-Plates/` in Bambu Studio or ElegooSlicer and take the plate view with several full plates. The Print plates window with its result works too. |
 | `collection.png` | The Collection page | A few sets with progress bars part filled, so printed (blue) and painted (green) both show. |
 | `kitbash.png` | Kitbash with a block being made | A plain or catalog base with two or three parts on it, one part selected, in the 3D view. Another creator's model (a statue, a crate, a tree) on a ground block tells the story best. |
 | `merge.png` | Merge blocks after a build | A 2x2 or 3x2 piece of floor blocks, built, with the result in the 3D view. |
