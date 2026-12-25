@@ -1,9 +1,9 @@
 {
  "set": "MT2",
  "pdf": {
-  "name": "MT2 PDF.pdf",
-  "bytes": 16329435,
-  "sha256": "5fca3357e440ea41013e477619c7182e178066402319ff6600bd34b41921a102"
+  "name": "07-Medieval Town 2-PDF V2.pdf",
+  "bytes": 17465523,
+  "sha256": "3b16cde1f3c6f8612e10cebe0e6a900da9a28620272613e8ed9345b01bc9a83b"
  },
  "pages": [
   {
@@ -111,28 +111,36 @@
    "page": 26
   },
   {
-   "image": "b2b3f0572801c80c2af00b7b198ad9c2f3d996a6d3fb130c110fb8d8d8a40172",
+   "image": "749d3d910bcf92e25ab8beb513914cb85e15e45d87a65c6217a9c34b063f6372",
    "page": 27
   },
   {
-   "image": "8cd19ca28d0654aa7cb0683e5023d320989450dc1d2fc02edf17b21a7e8e77de",
+   "image": "5d1b34eeef6c8b80b33feaec684f16cb30bc492d64d2f48225a68d1117907879",
    "page": 28
   },
   {
-   "image": "f9e7889d6a83bc4c6b2dd1cb3244bf76e81ba8ea7f648c2451c739d776c05047",
+   "image": "b2b3f0572801c80c2af00b7b198ad9c2f3d996a6d3fb130c110fb8d8d8a40172",
    "page": 29
   },
   {
-   "image": "f3e8a50f450ee7adc3ff0831ca4e4c7a496af5f73603f178b46b87a6791a2033",
+   "image": "8cd19ca28d0654aa7cb0683e5023d320989450dc1d2fc02edf17b21a7e8e77de",
    "page": 30
   },
   {
-   "image": "71567671e6c552eadbdb50567326260642f858b2df481bbbb6eb75376dbf0254",
+   "image": "f9e7889d6a83bc4c6b2dd1cb3244bf76e81ba8ea7f648c2451c739d776c05047",
    "page": 31
   },
   {
-   "image": "3fb3331dbfa0e0045410fb7ec2bb612f86d8e46ac41a22dcd426e2fdcb38124c",
+   "image": "f3e8a50f450ee7adc3ff0831ca4e4c7a496af5f73603f178b46b87a6791a2033",
    "page": 32
+  },
+  {
+   "image": "71567671e6c552eadbdb50567326260642f858b2df481bbbb6eb75376dbf0254",
+   "page": 33
+  },
+  {
+   "image": "3fb3331dbfa0e0045410fb7ec2bb612f86d8e46ac41a22dcd426e2fdcb38124c",
+   "page": 34
   }
  ],
  "pictures": [
@@ -2364,6 +2372,202 @@
    "section": ""
   },
   {
+   "caption": "Paved Ground",
+   "crop": [
+    0.052667,
+    0.095238,
+    0.238667,
+    0.132013
+   ],
+   "file": "141.jpg",
+   "hide": [],
+   "number": "141",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Ground Without Symbol",
+   "crop": [
+    0.372667,
+    0.081094,
+    0.242667,
+    0.1405
+   ],
+   "file": "142.jpg",
+   "hide": [],
+   "number": "142",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Broken Balcony",
+   "crop": [
+    0.696667,
+    0.044319,
+    0.244667,
+    0.182933
+   ],
+   "file": "143.jpg",
+   "hide": [],
+   "number": "143",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Stairs Left Border",
+   "crop": [
+    0.042667,
+    0.279114,
+    0.246667,
+    0.26214
+   ],
+   "file": "144.jpg",
+   "hide": [],
+   "number": "144",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Stairs Right Border",
+   "crop": [
+    0.370667,
+    0.273456,
+    0.246667,
+    0.260726
+   ],
+   "file": "145.jpg",
+   "hide": [],
+   "number": "145",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Stairs Without Border",
+   "crop": [
+    0.712667,
+    0.311645,
+    0.242667,
+    0.222537
+   ],
+   "file": "146.jpg",
+   "hide": [],
+   "number": "146",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Door Left",
+   "crop": [
+    0.038667,
+    0.648279,
+    0.248667,
+    0.273456
+   ],
+   "file": "147.jpg",
+   "hide": [],
+   "number": "147",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Tall Door Left",
+   "crop": [
+    0.348667,
+    0.567657,
+    0.266667,
+    0.354078
+   ],
+   "file": "148.jpg",
+   "hide": [],
+   "number": "148",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Door Left Open",
+   "crop": [
+    0.684667,
+    0.646865,
+    0.248667,
+    0.27487
+   ],
+   "file": "149.jpg",
+   "hide": [],
+   "number": "149",
+   "page": 27,
+   "section": ""
+  },
+  {
+   "caption": "Tall Door Left Open",
+   "crop": [
+    0.062667,
+    0.082508,
+    0.264667,
+    0.354078
+   ],
+   "file": "150.jpg",
+   "hide": [],
+   "number": "150",
+   "page": 28,
+   "section": ""
+  },
+  {
+   "caption": "Door Right",
+   "crop": [
+    0.374667,
+    0.154644,
+    0.248667,
+    0.281942
+   ],
+   "file": "151.jpg",
+   "hide": [],
+   "number": "151",
+   "page": 28,
+   "section": ""
+  },
+  {
+   "caption": "Tall Door Right",
+   "crop": [
+    0.682667,
+    0.093824,
+    0.266667,
+    0.355493
+   ],
+   "file": "152.jpg",
+   "hide": [],
+   "number": "152",
+   "page": 28,
+   "section": ""
+  },
+  {
+   "caption": "Door Right Open",
+   "crop": [
+    0.172667,
+    0.595945,
+    0.248667,
+    0.270627
+   ],
+   "file": "153.jpg",
+   "hide": [],
+   "number": "153",
+   "page": 28,
+   "section": ""
+  },
+  {
+   "caption": "Tall Door Right Open",
+   "crop": [
+    0.510667,
+    0.515323,
+    0.266667,
+    0.355493
+   ],
+   "file": "154.jpg",
+   "hide": [],
+   "number": "154",
+   "page": 28,
+   "section": ""
+  },
+  {
    "caption": "Level Grid 1X1",
    "crop": [
     0.113889,
@@ -2374,7 +2578,7 @@
    "file": "911.jpg",
    "hide": [],
    "number": "911",
-   "page": 28,
+   "page": 30,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2388,7 +2592,7 @@
    "file": "912.jpg",
    "hide": [],
    "number": "912",
-   "page": 28,
+   "page": 30,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2415,7 +2619,7 @@
     }
    ],
    "number": "913",
-   "page": 28,
+   "page": 30,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2442,7 +2646,7 @@
     }
    ],
    "number": "914",
-   "page": 28,
+   "page": 30,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2469,7 +2673,7 @@
     }
    ],
    "number": "922",
-   "page": 29,
+   "page": 31,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2496,7 +2700,7 @@
     }
    ],
    "number": "923",
-   "page": 29,
+   "page": 31,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2523,7 +2727,7 @@
     }
    ],
    "number": "933",
-   "page": 29,
+   "page": 31,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2550,7 +2754,7 @@
     }
    ],
    "number": "936",
-   "page": 30,
+   "page": 32,
    "section": "LEVEL GRIDS"
   },
   {
@@ -2577,7 +2781,7 @@
     }
    ],
    "number": "944",
-   "page": 30,
+   "page": 32,
    "section": "LEVEL GRIDS"
   }
  ]
