@@ -16,9 +16,10 @@ if (major < 22 || (major === 22 && minor < 12)) {
   process.exit(1);
 }
 
+const { dirname, join } = await import('node:path');
 const { build } = await import('vite');
 const { loadConfig, projectDir } = await import('./config.js');
-const { createLibraryRunner } = await import('./library-runner.js');
+const { LOG_NAME, createLibraryRunner } = await import('./library-runner.js');
 const { readStatus } = await import('./local-api.js');
 const { startServer } = await import('./serve.js');
 
@@ -35,7 +36,7 @@ async function start(argv) {
   console.log('Building the page');
   await build({ root: projectDir, logLevel: 'warn' });
 
-  const runner = createLibraryRunner();
+  const runner = createLibraryRunner({ logPath: config.path ? join(dirname(config.path), LOG_NAME) : null });
   runner.onFinish((status) => {
     const { log, error } = runner.state;
     if (status === 'stopped') console.log('Library build stopped. The next build continues where it stopped.');

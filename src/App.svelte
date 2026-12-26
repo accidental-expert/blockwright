@@ -369,6 +369,12 @@
             The library update failed. <button class="link" type="button" onclick={() => (settingsOpen = true)}>Show the details</button>
           </p>
         {/if}
+        {#if local?.build.status === 'done' && local.build.skippedCount > 0}
+          <p class="library-update" role="status">
+            {local.build.skippedCount.toLocaleString()} {local.build.skippedCount === 1 ? 'file or folder' : 'files or folders'} could not be read, so some blocks or pictures may be missing.
+            <button class="link" type="button" onclick={() => (settingsOpen = true)}>Show the list</button>
+          </p>
+        {/if}
         {#if local && collection.error}
           <p class="library-update error" role="alert">{collection.error}</p>
         {/if}

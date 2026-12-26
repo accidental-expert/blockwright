@@ -34,6 +34,10 @@ The first time Blockwright starts, it asks for your **STL folder**: the folder w
 
 Click **Save and build the library**. The first build reads every file and can take a while, most of all with a local copy of a cloud drive; you can stop it and it continues where it stopped at the next start. Every later start only looks at new or changed files.
 
+A file or folder that Blockwright cannot read is skipped, and the catalog says how many were. Click **Show the list** to see which ones and why. The next start tries them again.
+
+If the build fails, the setup page shows the error. **Copy log** copies the details for a problem report, and the full log is in `library-build.log` beside Blockwright's settings file; the page shows where. The log contains file and folder names from your computer.
+
 To change the folders later, click **Settings** in the catalog.
 
 ## The catalog

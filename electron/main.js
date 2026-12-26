@@ -14,9 +14,10 @@
 
 import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron';
 import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { defaultConfigPath, loadConfig } from '../tools/config.js';
 import { trashWithGio } from '../tools/custom-blocks.js';
-import { createLibraryRunner } from '../tools/library-runner.js';
+import { LOG_NAME, createLibraryRunner } from '../tools/library-runner.js';
 import { readStatus } from '../tools/local-api.js';
 import { startServer } from '../tools/serve.js';
 import { createUpdates, updateMode } from '../tools/updates.js';
@@ -107,7 +108,7 @@ async function setUpUpdates() {
 
 async function start() {
   const configPath = process.env.BLOCKWRIGHT_CONFIG || defaultConfigPath();
-  runner = createLibraryRunner();
+  runner = createLibraryRunner({ logPath: join(dirname(configPath), LOG_NAME) });
   const updates = await setUpUpdates();
   const { url } = await startServer({ host: '127.0.0.1', port: APP_PORT, fallbackPort: true, configPath, runner, reveal, trash, updates });
   origin = new URL(url).origin;

@@ -62,7 +62,8 @@ import {
   tagsFor
 } from './catalog-lib.js';
 import { checkStlFolder, loadConfig } from './config.js';
-import { createProgressReporter } from './build-progress.js';
+import { createProgressReporter, errorLine, skippedLine } from './build-progress.js';
+import { createSkippedFiles } from './skipped-files.js';
 import { checkLibrary, summary } from './catalog-check.js';
 import { FILE_MAP_NAME, SOURCE_MAP_NAME } from './library-files.js';
 import { THUMBS_SOURCE, checkPdf, loadPositions, pictureRecords, picturesFromPositions, positionsPath, positionsStamp, writeFileAtomic } from './pdf-pictures.js';
@@ -100,11 +101,19 @@ export function parseArgs(argv, config = loadConfig()) {
 }
 
 // Lists every file in `dir` and its subfolders whose name matches `pattern`.
-export function findFiles(dir, pattern) {
+// A subfolder that cannot be read goes to `onError(path, error)`, when given, and is left out.
+export function findFiles(dir, pattern, onError = null) {
   const found = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...findFiles(path, pattern));
+    if (entry.isDirectory()) {
+      try {
+        for (const file of findFiles(path, pattern, onError)) found.push(file);
+      } catch (error) {
+        if (!onError) throw error;
+        onError(path, error);
+      }
+    }
     else if (entry.isFile() && pattern.test(entry.name)) found.push(path);
   }
   return found;
@@ -113,9 +122,9 @@ export function findFiles(dir, pattern) {
 // Lists the STL files in the source folder. Files that the build itself makes,
 // such as "<name> (classic grid).stl", are left out, so a library folder can
 // be used as the source folder.
-export function findSourceStls(source) {
+export function findSourceStls(source, onError = null) {
   const made = `${CLASSIC_GRID.suffix}.stl`.toLowerCase();
-  return findFiles(source, /\.stl$/i).filter((path) => !basename(path).toLowerCase().endsWith(made));
+  return findFiles(source, /\.stl$/i, onError).filter((path) => !basename(path).toLowerCase().endsWith(made));
 }
 
 // Finds each set's PDF among `pdfPaths`. The exact PDF that the set's stored
@@ -211,25 +220,31 @@ const progress = createProgressReporter();
 // Gets every STL's hash, triangle count and size. Results are cached by path,
 // file size and modified time. A file that matches a stored measurement is not
 // read; verifyMeasurements checks it later.
-function measureAll(source, files, cachePath, stored) {
+// A file that cannot be read or measured is added to `skipped` and left out.
+function measureAll(source, files, cachePath, stored, skipped) {
   const cache = existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, 'utf8')) : {};
   const measured = [];
   let read = 0;
   console.log(`  found ${files.length} STL files`);
   for (const [index, path] of files.entries()) {
     if ((index + 1) % 250 === 0) console.log(`  looked up ${index + 1} of ${files.length}`);
-    const stat = statSync(path);
     const key = relative(source, path);
     progress('Measuring STL files', index, files.length, key);
     let entry = cache[key];
-    if (!entry || entry.bytes !== stat.size || entry.mtimeMs !== stat.mtimeMs) {
-      entry = storedMeasurement(stored, basename(path), stat);
-      if (!entry) {
-        entry = measureFile(path, stat);
-        read++;
-        if (read % 25 === 0) console.log(`  read ${read} files that have no stored measurement`);
+    try {
+      const stat = statSync(path);
+      if (!entry || entry.bytes !== stat.size || entry.mtimeMs !== stat.mtimeMs) {
+        entry = storedMeasurement(stored, basename(path), stat);
+        if (!entry) {
+          entry = measureFile(path, stat);
+          read++;
+          if (read % 25 === 0) console.log(`  read ${read} files that have no stored measurement`);
+        }
+        cache[key] = entry;
       }
-      cache[key] = entry;
+    } catch (error) {
+      skipped.add(path, error);
+      continue;
     }
     measured.push({ path, relativePath: key, fileName: basename(path), ...entry });
   }
@@ -243,7 +258,8 @@ function measureAll(source, files, cachePath, stored) {
 // Reads each file whose measurement came from the stored measurements without
 // a check, and fixes the cache when the file differs.
 // Returns the number of files that differed.
-function verifyMeasurements(source, cachePath) {
+// A file that cannot be read keeps its stored measurement, and the next build tries it again.
+function verifyMeasurements(source, cachePath, skipped) {
   const cache = JSON.parse(readFileSync(cachePath, 'utf8'));
   const keys = Object.keys(cache).filter((key) => cache[key].unverified);
   if (keys.length === 0) return 0;
@@ -256,7 +272,13 @@ function verifyMeasurements(source, cachePath) {
       delete cache[key];
       continue;
     }
-    const entry = measureFile(path, statSync(path));
+    let entry;
+    try {
+      entry = measureFile(path, statSync(path));
+    } catch (error) {
+      skipped.add(path, error);
+      continue;
+    }
     if (entry.hash !== cache[key].hash) {
       differed++;
       console.log(`  ${basename(path)} differs from its stored measurement`);
@@ -440,7 +462,8 @@ function canExtractPictures() {
 //   toCut      the sets to cut from their positions
 //   onDemand   { "<library path>": { pdfPath, positionsPath, page } } for on-demand.json
 //   needVision the sets for the Swift picture extractor
-export function listPictures(pdfFor, library, { force = false, positionsDir } = {}) {
+// A PDF that cannot be read is added to `skipped`, and its set gets no new pictures.
+export function listPictures(pdfFor, library, { force = false, positionsDir, skipped = createSkippedFiles() } = {}) {
   const result = { pictures: [], toCut: [], onDemand: {}, needVision: [] };
   for (const set of [...SETS, ...ALTERNATE_SETS].filter((candidate) => pdfFor.has(candidate.code))) {
     const imagesDir = join(library, 'sets', set.slug, 'images');
@@ -450,7 +473,7 @@ export function listPictures(pdfFor, library, { force = false, positionsDir } = 
       console.log(`  ${set.code}: the stored picture positions changed, so its pictures are cut again`);
       removeCutPictures(imagesDir);
     }
-    if (!force && existsSync(listPath) && hasMorePictures(listPath, loadPositions(set, positionsDir), pdfFor.get(set.code))) {
+    if (!force && existsSync(listPath) && skipped.attempt(pdfFor.get(set.code), () => hasMorePictures(listPath, loadPositions(set, positionsDir), pdfFor.get(set.code)), false)) {
       console.log(`  ${set.code}: the PDF has more pictures than before, so its pictures are cut again`);
       removeCutPictures(imagesDir);
     }
@@ -458,7 +481,8 @@ export function listPictures(pdfFor, library, { force = false, positionsDir } = 
       records = JSON.parse(readFileSync(listPath, 'utf8'));
     } else {
       const positions = loadPositions(set, positionsDir);
-      const check = checkPdf(positions, readFileSync(pdfFor.get(set.code)));
+      const check = skipped.attempt(pdfFor.get(set.code), () => checkPdf(positions, readFileSync(pdfFor.get(set.code))));
+      if (!check) continue;
       if (check.ok) {
         if (force) rmSync(imagesDir, { recursive: true, force: true });
         if (check.partial) console.log(`  ${set.code}: another version of the PDF; ${check.partial.pages} of ${check.partial.of} picture pages match, ${check.partial.dropped} pictures left out`);
@@ -644,9 +668,18 @@ function measurementsPath(library) {
 //      and fixing the catalog when one differs.
 // Without `copy`, the server makes the missing pictures and classic grid blocks
 // when the page asks for them (see on-demand.js).
-export async function buildLibrary({ source, library, copy = false, pictures: forcePictures = false, dryRun = false, stored = loadStoredMeasurements(), positionsDir }) {
+// A file that cannot be read is skipped and passed to `onSkip(path, reason)`, with `path`
+// relative to `source`, and the build goes on (see skipped-files.js).
+export async function buildLibrary({ source, library, copy = false, pictures: forcePictures = false, dryRun = false, stored = loadStoredMeasurements(), positionsDir, onSkip = () => {} }) {
   mkdirSync(library, { recursive: true });
-  const options = { source, library, copy, dryRun, stored, positionsDir, forcePictures: false };
+  const skipped = createSkippedFiles({
+    onSkip: (path, reason) => {
+      const shown = relative(source, path);
+      console.log(`  skipped ${shown}: ${reason}`);
+      onSkip(shown, reason);
+    }
+  });
+  const options = { source, library, copy, dryRun, stored, positionsDir, skipped, forcePictures: false };
   let work = await writeCatalog({ ...options, forcePictures });
 
   const convert = async () => {
@@ -665,17 +698,19 @@ export async function buildLibrary({ source, library, copy = false, pictures: fo
     console.log('Cutting pictures from the stored picture positions');
     for (const [index, set] of work.toCut.entries()) {
       progress('Cutting pictures from the set PDFs', index, work.toCut.length, set.name ?? set.code);
-      const result = picturesFromPositions(loadPositions(set, positionsDir), work.pdfFor.get(set.code), join(library, 'sets', set.slug, 'images'));
+      const pdfPath = work.pdfFor.get(set.code);
+      const result = skipped.attempt(pdfPath, () => picturesFromPositions(loadPositions(set, positionsDir), pdfPath, join(library, 'sets', set.slug, 'images')), { ok: false, reason: 'the PDF could not be read' });
       console.log(`  ${set.code}: ${result.ok ? `${result.count} pictures` : result.reason}`);
     }
     work = await writeCatalog(options);
   }
-  if (verifyMeasurements(source, measurementsPath(library)) > 0) {
+  if (verifyMeasurements(source, measurementsPath(library), skipped) > 0) {
     work = await writeCatalog(options);
     await convert();
   }
   work.report();
-  if (copy && !dryRun) {
+  // A copy whose original could not be read this time is not stale, so nothing is removed then.
+  if (copy && !dryRun && skipped.size === 0) {
     const removed = removeStaleCopies(library);
     if (removed.length > 0) console.log(`  removed ${removed.length} STL copies whose original is gone or was renamed`);
   }
@@ -684,6 +719,7 @@ export async function buildLibrary({ source, library, copy = false, pictures: fo
     const checked = await checkLibrary(library, { onProgress: (done, total, item) => progress('Checking the catalog', done, total, item) });
     console.log(summary(checked));
   }
+  if (skipped.size > 0) console.log(`${skipped.size} files or folders could not be read and were skipped`);
 }
 
 // A custom block's categories chosen in its note file (see block-notes.js) replace the
@@ -735,10 +771,15 @@ export function removeStaleCopies(library) {
 
 // Writes catalog.json and on-demand.json from what is known now.
 // Returns the slow work that is left: { toCut, needVision, classicJobs, pdfFor, report }.
-async function writeCatalog({ source, library, copy, dryRun, stored, positionsDir, forcePictures }) {
+async function writeCatalog({ source, library, copy, dryRun, stored, positionsDir, skipped, forcePictures }) {
   console.log('Measuring STL files');
-  const measured = measureAll(source, findSourceStls(source), measurementsPath(library), stored);
-  const files = resolveDuplicates(measured);
+  const measured = measureAll(source, findSourceStls(source, skipped.add), measurementsPath(library), stored, skipped);
+  // A drive that went away must not empty the catalog.
+  if (!existsSync(source)) throw new Error(`The STL folder is no longer there: ${source}`);
+  if (measured.length === 0 && skipped.size > 0) {
+    throw new Error(`None of the STL files could be read. The first one was ${relative(source, skipped.first.path)}: ${skipped.first.reason}`);
+  }
+  let files = resolveDuplicates(measured);
   console.log(`  ${measured.length} files, ${files.length} distinct models`);
 
   const findSidecar = createSidecarFinder();
@@ -753,37 +794,45 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   if (copy && !dryRun) {
     // Only files that are missing or a different size are copied, so a stopped
     // build continues where it stopped. The sizes give the page a time estimate.
-    const toCopy = files.filter((file) => needsCopy(file.path, join(library, file.libraryPath)));
-    const bytesTotal = toCopy.reduce((sum, file) => sum + statSync(file.path).size, 0);
+    const toCopy = files.filter((file) => skipped.attempt(file.path, () => needsCopy(file.path, join(library, file.libraryPath)), false));
+    const bytesTotal = toCopy.reduce((sum, file) => sum + file.bytes, 0);
     if (toCopy.length > 0) console.log(`  ${toCopy.length} of ${files.length} files to copy, ${formatBytes(bytesTotal)}`);
     const started = Date.now();
     let bytesDone = 0;
     const bytes = () => ({ bytesDone, bytesTotal, rate: bytesDone / Math.max(0.001, (Date.now() - started) / 1000) });
     for (const [index, file] of toCopy.entries()) {
       progress('Copying STL files', index, toCopy.length, file.relativePath, bytes());
-      copyIfChanged(file.path, join(library, file.libraryPath));
-      bytesDone += statSync(file.path).size;
+      skipped.attempt(file.path, () => copyIfChanged(file.path, join(library, file.libraryPath)));
+      bytesDone += file.bytes;
       if ((index + 1) % 50 === 0) console.log(`  copied ${index + 1} of ${toCopy.length}`);
     }
     progress('Copying STL files', toCopy.length, toCopy.length, null, bytes());
     console.log(`  copied ${toCopy.length} new or changed files`);
+    // A block whose file could not be copied is left out until a later build copies it.
+    const hasCopy = (file) => {
+      const path = join(library, file.libraryPath);
+      return existsSync(path) && statSync(path).size === file.bytes;
+    };
+    files = files.filter((file) => !skipped.has(file.path) || hasCopy(file));
     const userFiles = moveUserFilesToSource(files, library);
     if (userFiles.moved.length > 0) console.log(`  moved ${userFiles.moved.length} notes and pictures from the library to the STL folder`);
     if (userFiles.removed.length > 0) console.log(`  removed ${userFiles.removed.length} old copies of notes and pictures from the library`);
   }
 
   console.log(copy ? 'Copying PDFs' : 'Listing PDFs');
-  const pdfFor = findSetPdfs([...SETS, ...ALTERNATE_SETS], source, findFiles(source, /\.pdf$/i), {
+  const pdfFor = findSetPdfs([...SETS, ...ALTERNATE_SETS], source, findFiles(source, /\.pdf$/i, skipped.add), {
+    sizeOf: (path) => skipped.attempt(path, () => statSync(path).size),
+    hashOf: (path) => skipped.attempt(path, () => createHash('sha256').update(readFileSync(path)).digest('hex')),
     stored: (set) => loadPositions(set, positionsDir)?.pdf ?? null,
     score: (set, path) => {
-      const check = checkPdf(loadPositions(set, positionsDir), readFileSync(path));
-      return check.ok ? check.positions.pictures.length : 0;
+      const check = skipped.attempt(path, () => checkPdf(loadPositions(set, positionsDir), readFileSync(path)));
+      return check?.ok ? check.positions.pictures.length : 0;
     }
   });
   const pdfs = [...SETS, ...ALTERNATE_SETS].filter((set) => pdfFor.has(set.code)).map((set) => ({ libraryPath: libraryPdfPath(set), path: pdfFor.get(set.code) }));
   for (const [index, pdf] of pdfs.entries()) {
     if (copy) progress('Copying PDFs', index, pdfs.length, basename(pdf.path));
-    if (copy && !dryRun) copyIfChanged(pdf.path, join(library, pdf.libraryPath));
+    if (copy && !dryRun) skipped.attempt(pdf.path, () => copyIfChanged(pdf.path, join(library, pdf.libraryPath)));
   }
   if (copy) progress('Copying PDFs', pdfs.length, pdfs.length);
   console.log(`  found ${pdfFor.size} set PDFs`);
@@ -806,7 +855,7 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
   const hasPdf = (set) => (copy ? existsSync(join(library, libraryPdfPath(set))) : pdfFor.has(set.code));
 
   console.log('Listing pictures');
-  const listed = listPictures(pdfFor, library, { force: forcePictures, positionsDir });
+  const listed = listPictures(pdfFor, library, { force: forcePictures, positionsDir, skipped });
   const pictures = listed.pictures;
   const models = files.map((file) => ({
     key: file.libraryPath,
@@ -823,12 +872,12 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
     const pdfPicture = pictureFor.get(file.libraryPath) ?? null;
     const section = pdfPicture ? sectionFor.get(pdfPicture) : null;
     // An image next to the STL wins over the PDF picture (see custom-pictures.js).
-    const customPicture = dryRun ? null : customPictureFor(library, file, findSidecar);
+    const customPicture = dryRun ? null : skipped.attempt(findSidecar(file.path) ?? file.path, () => customPictureFor(library, file, findSidecar));
     const picture = customPicture ?? pdfPicture;
     // Notes, and a custom block's new name, from the text file next to the original STL (see block-notes.js).
     const libraryNote = () => noteFileFor(join(library, file.libraryPath));
     const sourceNote = () => findSidecar(file.path, NOTE_EXTENSIONS);
-    const noted = dryRun ? null : readNotes(sourceNote() ?? libraryNote());
+    const noted = dryRun ? null : skipped.attempt(sourceNote() ?? libraryNote(), () => readNotes(sourceNote() ?? libraryNote()));
     const shownName = noted?.name && setCode === CUSTOM.code ? noted.name : displayNameFor(relative(source, file.path)) ?? name;
     // A renumbered older version keeps the id of its own file name, so saved counts and links still find it.
     const title = file.parsed.olderVersion ? file.fileName.replace(/\.stl$/i, '') : `${setCode}-${number ?? ''}-${name}`;
@@ -975,5 +1024,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(error.message);
     process.exit(1);
   }
-  await buildLibrary(args);
+  try {
+    await buildLibrary({ ...args, onSkip: (path, reason) => console.log(skippedLine(path, reason)) });
+  } catch (error) {
+    // The runner shows the message on the page; the stack is for the log.
+    console.error(error.stack ?? String(error));
+    console.log(errorLine(error.message ?? String(error)));
+    // Not process.exit(), which can cut off output that is still being written.
+    process.exitCode = 1;
+    setTimeout(() => process.exit(1), 2000).unref();
+  }
 }

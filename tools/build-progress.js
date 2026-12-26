@@ -37,3 +37,25 @@ export function parseProgress(line) {
     return null;
   }
 }
+
+// Two more lines the runner takes out of the log: a file the build skipped, and
+// the message of the error that stopped it.
+const SKIPPED_PREFIX = '@@skipped ';
+const ERROR_PREFIX = '@@error ';
+
+export const skippedLine = (path, reason) => SKIPPED_PREFIX + JSON.stringify({ path, reason });
+export const errorLine = (message) => ERROR_PREFIX + JSON.stringify({ message });
+
+function parseLine(prefix, line) {
+  if (!line.startsWith(prefix)) return null;
+  try {
+    return JSON.parse(line.slice(prefix.length));
+  } catch {
+    return null;
+  }
+}
+
+// Returns { path, reason } or null.
+export const parseSkipped = (line) => parseLine(SKIPPED_PREFIX, line);
+// Returns the error message or null.
+export const parseError = (line) => parseLine(ERROR_PREFIX, line)?.message ?? null;

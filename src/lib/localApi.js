@@ -8,7 +8,8 @@ const SETTINGS_URL = './api/settings';
 
 // Returns the server status, or null when there is no setup API:
 //   { configured, problem, settings: { stlFolder, libraryFolder }, hasCatalog, pathExample,
-//     build: { status: 'idle' | 'running' | 'done' | 'failed', log, error, startedAt, finishedAt } }
+//     build: { status: 'idle' | 'running' | 'done' | 'failed', log, error, startedAt, finishedAt,
+//              skipped: [{ path, reason }], skippedCount, about, logFile } }
 export async function fetchStatus() {
   try {
     const response = await fetch(STATUS_URL, { cache: 'no-store' });

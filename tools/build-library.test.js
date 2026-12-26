@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -179,6 +179,60 @@ describe('buildLibrary with stored measurements', () => {
     expect(lines.some((line) => /read \d+ files/.test(line ?? ''))).toBe(false);
     // The stored measurement is used as is.
     expect(JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8')).models[0]).toMatchObject({ size: [70, 35, 20], footprint: '1x2' });
+  });
+});
+
+// Windows and root ignore these permissions.
+describe.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('files that cannot be read', () => {
+  const setUp = () => {
+    const source = join(root, 'stls');
+    mkdirSync(join(source, 'Custom Blocks'), { recursive: true });
+    mkdirSync(join(source, 'Locked'));
+    writeFileSync(join(source, 'Custom Blocks', 'Good.stl'), stl(35, 35, 10));
+    writeFileSync(join(source, 'Custom Blocks', 'Bad.stl'), stl(35, 35, 20));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    return { source, library: join(root, 'library'), bad: join(source, 'Custom Blocks', 'Bad.stl'), stored: { files: {} }, positionsDir: join(root, 'no-positions') };
+  };
+  const names = (library) => JSON.parse(readFileSync(join(library, 'catalog.json'), 'utf8')).models.map((model) => model.name).sort();
+
+  it('are skipped and reported, and the other blocks are listed', async () => {
+    const { source, library, bad, ...options } = setUp();
+    chmodSync(bad, 0o000);
+    chmodSync(join(source, 'Locked'), 0o000);
+    const onSkip = vi.fn();
+    try {
+      await buildLibrary({ source, library, ...options, onSkip });
+    } finally {
+      chmodSync(join(source, 'Locked'), 0o755);
+    }
+    expect(names(library)).toEqual(['Good']);
+    expect(onSkip.mock.calls.map(([path]) => path).sort()).toEqual([join('Custom Blocks', 'Bad.stl'), 'Locked']);
+    expect(onSkip.mock.calls[0][1]).toMatch(/no permission/);
+    // The next build picks the file up.
+    chmodSync(bad, 0o644);
+    await buildLibrary({ source, library, ...options });
+    expect(names(library)).toEqual(['Bad', 'Good']);
+  });
+
+  it('keep their copy in a library with copies', async () => {
+    const { source, library, bad, ...options } = setUp();
+    await buildLibrary({ source, library, copy: true, ...options });
+    const copied = join(library, 'sets', 'custom', 'stl', 'Bad.stl');
+    expect(existsSync(copied)).toBe(true);
+    writeFileSync(bad, stl(35, 35, 200));
+    chmodSync(bad, 0o000);
+    await buildLibrary({ source, library, copy: true, ...options });
+    expect(names(library)).toEqual(['Good']);
+    expect(existsSync(copied)).toBe(true);
+  });
+
+  it('stop the build when no STL file can be read', async () => {
+    const { source, library, bad, ...options } = setUp();
+    chmodSync(bad, 0o000);
+    chmodSync(join(source, 'Custom Blocks', 'Good.stl'), 0o000);
+    await expect(buildLibrary({ source, library, ...options })).rejects.toThrow(/None of the STL files could be read/);
+    expect(existsSync(join(library, 'catalog.json'))).toBe(false);
   });
 });
 

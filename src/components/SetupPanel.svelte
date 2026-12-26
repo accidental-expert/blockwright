@@ -25,6 +25,31 @@
   let picking = $state(null);
 
   const build = $derived(status.build);
+  const skippedCount = $derived(build.skippedCount ?? 0);
+
+  // The log box shows everything it has after a failure, and the last lines while building.
+  let logBox = $state(null);
+  $effect(() => {
+    if (logBox && build.status === 'failed') logBox.scrollTop = logBox.scrollHeight;
+  });
+
+  let copied = $state('');
+  async function copyLog() {
+    const text = [
+      build.about,
+      `Library build: ${build.status}`,
+      ...(build.error ? [build.error] : []),
+      ...(skippedCount > 0 ? ['', `Skipped: ${skippedCount}`, ...build.skipped.map(({ path, reason }) => `  ${path}: ${reason}`)] : []),
+      '',
+      ...build.log
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = 'Copied. It contains file and folder names from this computer.';
+    } catch {
+      copied = 'The log could not be copied. Select the text in the box instead.';
+    }
+  }
 
   // With organize on: how much will be copied, and whether it fits. Asked again
   // half a second after the folders stop changing.
@@ -148,7 +173,7 @@
     </div>
   </form>
 
-  {#if running || build.status === 'failed' || build.status === 'stopped'}
+  {#if running || build.status === 'failed' || build.status === 'stopped' || skippedCount > 0}
     <div class="setup-build" aria-live="polite">
       {#if running}
         <h3>Building the library</h3>
@@ -157,12 +182,31 @@
       {:else if build.status === 'stopped'}
         <h3>The library build is stopped</h3>
         <p class="muted">Click "Save and build the library", or restart Blockwright, to continue where it stopped.</p>
-      {:else}
+      {:else if build.status === 'failed'}
         <h3 class="error">The library build failed</h3>
-        <p class="error">{build.error}</p>
+        <p class="error setup-error">{build.error}</p>
+      {/if}
+      {#if skippedCount > 0}
+        <h3>{skippedCount.toLocaleString()} {skippedCount === 1 ? 'file or folder' : 'files or folders'} could not be read</h3>
+        <p class="muted">Blockwright skipped these and tries them again the next time it starts. Check that you can open them, and that files on a cloud drive are downloaded to this computer.</p>
+        <ul class="setup-skipped">
+          {#each build.skipped as file, index (index)}
+            <li><strong>{file.path}</strong>: {file.reason}</li>
+          {/each}
+          {#if skippedCount > build.skipped.length}<li>and {(skippedCount - build.skipped.length).toLocaleString()} more</li>{/if}
+        </ul>
       {/if}
       {#if build.log.length > 0}
-        <pre class="setup-log">{build.log.slice(-12).join('\n')}</pre>
+        {#if build.status !== 'done'}
+          <pre class="setup-log" bind:this={logBox}>{(build.status === 'failed' ? build.log : build.log.slice(-12)).join('\n')}</pre>
+        {/if}
+        {#if !running}
+          <div class="setup-actions">
+            <button class="button ghost small" type="button" onclick={copyLog}>Copy log</button>
+            <span class="muted small" role="status">{copied}</span>
+          </div>
+          {#if build.logFile}<p class="setup-note muted">The full log is saved in {build.logFile}</p>{/if}
+        {/if}
       {/if}
     </div>
   {/if}
