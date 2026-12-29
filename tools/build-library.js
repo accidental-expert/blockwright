@@ -41,7 +41,7 @@
 import { execFileSync } from 'node:child_process';
 import { collectSetMaps } from './set-maps.js';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -63,6 +63,7 @@ import {
 } from './catalog-lib.js';
 import { checkStlFolder, loadConfig } from './config.js';
 import { createProgressReporter, errorLine, skippedLine } from './build-progress.js';
+import { copyFile } from './copy-file.js';
 import { createSkippedFiles } from './skipped-files.js';
 import { checkLibrary, summary } from './catalog-check.js';
 import { FILE_MAP_NAME, SOURCE_MAP_NAME } from './library-files.js';
@@ -433,7 +434,7 @@ function formatBytes(bytes) {
 function copyIfChanged(from, to) {
   if (!needsCopy(from, to)) return false;
   mkdirSync(dirname(to), { recursive: true });
-  copyFileSync(from, to);
+  copyFile(from, to);
   return true;
 }
 
@@ -814,6 +815,9 @@ async function writeCatalog({ source, library, copy, dryRun, stored, positionsDi
       return existsSync(path) && statSync(path).size === file.bytes;
     };
     files = files.filter((file) => !skipped.has(file.path) || hasCopy(file));
+    if (files.length === 0 && skipped.size > 0) {
+      throw new Error(`None of the STL files could be copied. The first one was ${relative(source, skipped.first.path)}: ${skipped.first.reason}`);
+    }
     const userFiles = moveUserFilesToSource(files, library);
     if (userFiles.moved.length > 0) console.log(`  moved ${userFiles.moved.length} notes and pictures from the library to the STL folder`);
     if (userFiles.removed.length > 0) console.log(`  removed ${userFiles.removed.length} old copies of notes and pictures from the library`);

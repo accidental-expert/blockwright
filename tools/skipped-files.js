@@ -50,16 +50,25 @@ export function createSkippedFiles({ onSkip = () => {} } = {}) {
     },
     // Returns action(), which reads the file at `path`. When it fails because the file
     // cannot be read, the file is skipped and `fallback` is returned. When the file
-    // reads fine, the action is tried once more, and an error that is not about the
-    // file, such as a full library drive, still stops the build.
+    // reads fine, the action is tried once more. The file is also skipped when that ends
+    // in an error from reading it (see copy-file.js) or one the system has no name for.
+    // Any other error, such as a full library drive, still stops the build.
     attempt(path, action, fallback = null) {
       try {
         return action();
       } catch {
         const unreadable = readError(path);
-        if (!unreadable) return action();
-        add(path, unreadable);
-        return fallback;
+        if (unreadable) {
+          add(path, unreadable);
+          return fallback;
+        }
+        try {
+          return action();
+        } catch (error) {
+          if (!error.readingSource && error.code !== 'UNKNOWN') throw error;
+          add(path, error);
+          return fallback;
+        }
       }
     }
   };
